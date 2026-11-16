@@ -1,0 +1,62 @@
+/**
+ * sc-battle (shinycolors-battle.user.js v0.1.0 / 雛形) の型定義。
+ * __scProbe (sc-probe.d.ts) の上に載る自動バトル用スクリプトの骨組み。
+ * 戦略は雛形の tick() に自分で書くため、ここにあるのは土台の API のみ。
+ *
+ * 使い方 (VSCode):
+ *   /// <reference path="./sc-battle.d.ts" />
+ *   __scBattle.start();
+ */
+
+interface ScBattleConfig {
+  /** snapshot を取る間隔 ms */
+  pollMs: number;
+  /** ハードリミット (分)。過ぎたら自動停止 */
+  maxMinutes: number;
+  /** 0 = オーディション / 1 = フェス。ツリー path は内部で切り替える */
+  gamemode: number;
+  /** 審査員の狙い方: auto = 流行ベース / spec = 特化 (従来) / trend1 / trend2 */
+  plan: 'auto' | 'spec' | 'trend1' | 'trend2';
+  /** 流行順 (1位→3位の属性コード、例 ['da','vo','vi'])。null なら特化狙い */
+  trend: string[] | null;
+  /** P 本人のステータス。札の予測アピール計算用。null なら特化札優先 (従来動作) */
+  stats: { vo: number; da: number; vi: number } | null;
+  /** 思い出アピール: la = LA のとどめ用に温存 / now = 溜まったら即撃ち (従来) */
+  memory: 'la' | 'now';
+  /** memory='la' でも、これだけターン温存したら撃つ (撃ち漏らし防止) */
+  memoryHoldTurns: number;
+}
+
+interface ScBattleLogEntry {
+  at: string;
+  msg: string;
+}
+
+interface ScBattleStatus {
+  version: string;
+  running: boolean;
+  /** ループが回った回数 */
+  ticks: number;
+  elapsedMin: number;
+  stopReason: string | null;
+  config: ScBattleConfig;
+  log: ScBattleLogEntry[];
+}
+
+interface ScBattleApi {
+  readonly version: string;
+  /** 設定 (直接書き換え可。start の引数でも上書きできる) */
+  config: ScBattleConfig;
+  /** ループ開始 */
+  start(opts?: Partial<ScBattleConfig>): ScBattleStatus;
+  /** 停止 */
+  stop(reason?: string): ScBattleStatus;
+  /** 現在の状態と直近ログ */
+  status(): ScBattleStatus;
+}
+
+declare const __scBattle: ScBattleApi;
+
+interface Window {
+  __scBattle: ScBattleApi;
+}

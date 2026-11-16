@@ -1,0 +1,417 @@
+// __scAuto のプロデュース自動化 (W.I.N.G. フローチャート実行) の検証
+// 実スナップ (test/fixtures/) と、その加工フィクスチャで画面別アクションを確認する
+// node test/produce-auto.test.mjs
+import assert from 'node:assert';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const src = fs.readFileSync(new URL('../shinycolors-auto.user.js', import.meta.url), 'utf8');
+const loadFixture = (name) =>
+  JSON.parse(fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8'));
+
+class El {
+  constructor() { this.style = {}; this.children = []; }
+  addEventListener() {}
+  appendChild(c) { this.children.push(c); return c; }
+}
+const flush = async () => {
+  await new Promise((r) => setTimeout(r, 2));
+  await new Promise((r) => setImmediate(r));
+};
+
+function makeWorld() {
+  const world = {
+    active: new Set(),
+    taps: [],
+    runs: [],
+    currentSnap: { images: [], texts: [], buttons: [] },
+    intervalCb: null,
+  };
+  const sandbox = {
+    __scProbe: {
+      contexts: null,
+      getConsole: () => ({ log: () => {} }),
+      evalConditions(conds) {
+        return conds.every((c) => {
+          if (c.hasContext) return world.active.has('ctx:' + c.hasContext);
+          if (c.image) return world.active.has('img:' + c.image);
+          return false;
+        });
+      },
+      run(flow) { world.runs.push(flow); return Promise.resolve({ status: 'done' }); },
+      tap(arg) { world.taps.push(arg); return Promise.resolve({ changed: true }); },
+      snapshotWithTree() { return world.currentSnap; },
+      snapshot() { return world.currentSnap; },
+    },
+    document: {
+      body: new El(),
+      createElement: () => new El(),
+      addEventListener() {},
+    },
+    setInterval(cb) { world.intervalCb = cb; return 1; },
+    clearInterval() {},
+    setTimeout: (fn) => setTimeout(fn, 0),
+    Date, console,
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(src, sandbox);
+  world.auto = sandbox.__scAuto;
+  world.status = () => sandbox.__scAuto.status();
+  world.tick = async (n = 1) => {
+    for (let i = 0; i < n; i++) { world.intervalCb(); await flush(); }
+  };
+  return world;
+}
+
+// A. ホーム: produceButton を押し、snap が保持されて state がマージされる
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-home.json');
+  await w.tick(1);
+  assert.deepEqual(w.taps, ['produceButton'], 'A: ホームではプロデュース開始');
+  assert.deepEqual(w.status().produceSnaps, ['home'], 'A: home snap が保持される');
+  assert.equal(w.status().produceState.fans, 1, 'A: マージ state でファン数が分かる');
+  assert.deepEqual(w.status().produceState.trend, ['da', 'vo', 'vi']);
+  console.log('ok A: ホーム');
+}
+
+// B. スケジュール: メンタル 50 < 目標 100 → ラジオ → 決定。連続実行はガードされる
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-schedule.json');
+  await w.tick(1);
+  assert.equal(w.taps.length, 2, 'B: 施設タップ + 決定');
+  assert.deepEqual(w.taps[0], { x: 755, y: 475.5 }, 'B: radioWork の中心');
+  assert.equal(w.taps[1], 'decisionButton', 'B: 決定ボタン');
+  await w.tick(2);
+  assert.equal(w.taps.length, 2, 'B: 遷移待ちガードで連続実行しない');
+  console.log('ok B: スケジュール (ラジオ)');
+}
+
+// C. スケジュール + 流行 (特化 da が1位) でもメンタル 50 <= 目標 100 → オデに行かずラジオ
+{
+  const w = makeWorld();
+  w.auto.start();
+  const snap = loadFixture('produce-schedule.json');
+  snap.images.push({
+    file: 'produce_top_trend_da_vo_vi.png',
+    path: '(render-hook root)/0/0/0/0/0/2/4/2',
+    center: { x: 1006, y: 515 }, bounds: { x: 0, y: 0, width: 0, height: 0 },
+  });
+  w.currentSnap = snap;
+  await w.tick(1);
+  assert.deepEqual(w.taps, [{ x: 755, y: 475.5 }, 'decisionButton'],
+    'C: メンタル不足なら流行1位でもオーディションに行かない');
+  console.log('ok C: メンタル不足でオデ回避');
+}
+
+// C2. メンタル 150 > 目標 100 なら流行1位でオーディションタブへ
+{
+  const w = makeWorld();
+  w.auto.start();
+  const snap = loadFixture('produce-schedule.json');
+  snap.images.push({
+    file: 'produce_top_trend_da_vo_vi.png',
+    path: '(render-hook root)/0/0/0/0/0/2/4/2',
+    center: { x: 1006, y: 515 }, bounds: { x: 0, y: 0, width: 0, height: 0 },
+  });
+  snap.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '150';
+  w.currentSnap = snap;
+  await w.tick(1);
+  assert.deepEqual(w.taps, [{ x: 114, y: 420 }], 'C2: オーディションタブの中心');
+  console.log('ok C2: オーディションタブへ');
+}
+
+// C3. シーズン2・メンタル175: オデ条件 (150) を超えるので行ける
+{
+  const w = makeWorld();
+  w.auto.start();
+  const snap = loadFixture('produce-schedule.json');
+  snap.images.push({
+    file: 'produce_top_trend_da_vo_vi.png',
+    path: '(render-hook root)/0/0/0/0/0/2/4/2',
+    center: { x: 1006, y: 515 }, bounds: { x: 0, y: 0, width: 0, height: 0 },
+  });
+  snap.texts.find((t) => t.text === 'シーズン 1').text = 'シーズン 2';
+  snap.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '175';
+  w.currentSnap = snap;
+  await w.tick(1);
+  assert.deepEqual(w.taps, [{ x: 114, y: 420 }], 'C3: auditionMental (150) で判定する');
+  console.log('ok C3: オデ条件は分離した閾値');
+}
+
+// D. オーディション: 対象 (未開放を除く最高レベル Lv3) が画面外 → arrowNext で送る
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-audition.json');
+  await w.tick(1);
+  assert.deepEqual(w.taps, ['arrowNext'], 'D: 対象が画面外ならカルーセルを送る');
+  console.log('ok D: カルーセル送り');
+}
+
+// E. オーディション: 対象が表示中なら決定で出場し、今週は二度と入らない
+{
+  const shiftEntry = (snap, idx, dx) => {
+    const prefix = '(render-hook root)/0/0/0/0/0/1/1/0/' + idx;
+    for (const list of [snap.texts, snap.images, snap.buttons]) {
+      for (const e of list || []) {
+        if (e.path && e.path.indexOf(prefix + '/') === 0) {
+          if (e.center) e.center.x += dx;
+          if (e.bounds) e.bounds.x += dx;
+        }
+      }
+    }
+  };
+  const w = makeWorld();
+  w.auto.start();
+  const snap = loadFixture('produce-audition.json');
+  const b0 = snap.images.find((im) => im.file.endsWith('banner/001.jpg'));
+  const b2 = snap.images.find((im) => im.file.endsWith('banner/003.jpg'));
+  const dx = b0.center.x - b2.center.x;
+  shiftEntry(snap, 2, dx);   // Lv3 (未開放を除く最高) を表示位置へ
+  shiftEntry(snap, 0, -dx);  // Lv1 を画面外へ
+  w.currentSnap = snap;
+  await w.tick(1);
+  assert.deepEqual(w.taps, ['decisionButton'], 'E: 表示中の対象に決定で出場');
+  await w.tick(3);
+  assert.deepEqual(w.taps, ['decisionButton'], 'E: 出場済みの週は再入場しない');
+  console.log('ok E: オーディション出場');
+}
+
+// E2. オーディション: 未開放 (banner4 Lv5) が表示中でも選ばず、カルーセルを送る
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-audition2.json'); // banner4 が表示中だが未開放
+  await w.tick(1);
+  assert.deepEqual(w.taps, ['arrowNext'], 'E2: 未開放は表示中でも決定しない');
+  console.log('ok E2: 未開放をスキップ');
+}
+
+// F. トラブル率 15% → スケジュールで戻り、ホームで休む
+{
+  const w = makeWorld();
+  w.auto.start();
+  const sched = loadFixture('produce-schedule.json');
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/5/1').text = '15';
+  w.currentSnap = sched;
+  await w.tick(1);
+  assert.deepEqual(w.taps, [{ x: 51, y: 589 }], 'F: back_button で戻る');
+  w.currentSnap = loadFixture('produce-home.json');
+  await w.tick(3);
+  assert.deepEqual(w.taps.filter((t) => t === 'btnRest'), ['btnRest'], 'F: ホームで休む');
+  console.log('ok F: 休む');
+}
+
+// G. スキルボード: SP 0 では取得できるものが無く、戻る
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-skillboard.json');
+  await w.tick(1);
+  assert.deepEqual(w.taps, ['backButton'], 'G: 取得できるパネルが無ければ戻る');
+  console.log('ok G: スキルボード (戻る)');
+}
+
+// H. スキルボード: SP 50 + ロック解除済みの limit パネルがあればそれを取る
+{
+  const w = makeWorld();
+  w.auto.start();
+  const snap = loadFixture('produce-skillboard.json');
+  snap.texts.find((t) => t.path === '(render-hook root)/1/0/1/3').text = '50';
+  const limitIcon = snap.images.find((im) => /^limit_break_skills\/icon\/\d+\.png$/.test(im.file));
+  const panelPrefix = limitIcon.path.slice(0, limitIcon.path.lastIndexOf('/'));
+  // 対象パネル以外の全パネルにロック画像を合成して候補を1つに絞る
+  const bases = snap.images.filter((im) => /^skill_panel_base/.test(im.file));
+  for (const b of bases) {
+    const pp = b.path.slice(0, b.path.lastIndexOf('/')) === b.path ? b.path : b.path;
+    if (pp === panelPrefix) continue;
+    snap.images.push({
+      file: 'skill_panel_lock.png', path: pp + '/99',
+      center: b.center, bounds: b.bounds,
+    });
+  }
+  // 対象パネルのロックを外す
+  snap.images = snap.images.filter((im) =>
+    !(im.path.indexOf(panelPrefix + '/') === 0 && /^skill_panel_lock/.test(im.file)));
+  const baseImg = snap.images.find((im) => im.path === panelPrefix && /^skill_panel_base/.test(im.file));
+  w.currentSnap = snap;
+  await w.tick(1);
+  assert.deepEqual(w.taps, [baseImg.center], 'H: 候補パネルの中心をタップ');
+  console.log('ok H: スキルボード (取得)');
+}
+
+// I. SP が貯まっている週はホームから振り返りへ行く
+{
+  const w = makeWorld();
+  w.auto.start();
+  const sched = loadFixture('produce-schedule.json');
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60';
+  w.currentSnap = sched;
+  await w.tick(1); // スケジュールで SP=60 が state に入る (施設実行も走る)
+  w.currentSnap = loadFixture('produce-home.json');
+  await w.tick(3);
+  assert.ok(w.taps.includes('reflectionButton'), 'I: SP 60 → 振り返りへ');
+  assert.ok(!w.taps.includes('produceButton'), 'I: この週はスケジュールへ直行しない');
+  console.log('ok I: 振り返りへ');
+}
+
+// J. スキルボード: パネル選択中 (acquireButton 表示) なら習得する
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-skillboard2.json'); // パネル選択済み・SP 45
+  await w.tick(1);
+  assert.deepEqual(w.taps, ['acquireButton'], 'J: 習得するボタンを押す');
+  console.log('ok J: 習得する');
+}
+
+// K. 忘れるスキル選択ダイアログ: mode=2 (dance) 以外の属性を選ぶ → Vocal の行
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-skillboard3.json');
+  await w.tick(1);
+  assert.deepEqual(w.taps, [{ x: 773, y: 118 }], 'K: mode 以外 (Vocal) の selectButton');
+  console.log('ok K: 忘れるスキル (mode=2)');
+}
+
+// K2. mode=1 (vocal) なら Dance の行を選ぶ
+{
+  const w = makeWorld();
+  w.auto.start({ mode: 1 });
+  w.currentSnap = loadFixture('produce-skillboard3.json');
+  await w.tick(1);
+  assert.deepEqual(w.taps, [{ x: 773, y: 240 }], 'K2: mode 以外 (Dance) の selectButton');
+  console.log('ok K2: 忘れるスキル (mode=1)');
+}
+
+// L. ガイダンス (残り1週・ファン未達): ホームでは to_audition ボタンに従う
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-home-guidance.json');
+  await w.tick(1);
+  assert.deepEqual(w.taps, [{ x: 568, y: 494 }], 'L: ガイダンスのボタンを押す');
+  assert.ok(!w.taps.includes('produceButton'), 'L: 通常フローには進まない');
+  console.log('ok L: ガイダンス (ホーム)');
+}
+
+// M. ガイダンス: オーディション画面では to_reflection ボタンに従う
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-audition-guidance.json');
+  await w.tick(1);
+  assert.deepEqual(w.taps, [{ x: 568, y: 494 }], 'M: ガイダンスのボタンを押す');
+  assert.ok(!w.taps.includes('arrowNext'), 'M: カルーセル操作より優先');
+  console.log('ok M: ガイダンス (オーディション)');
+}
+
+// N. 残り1週・ファン未達でもスケジュールでは強制しない
+//    (強制イベント = ガイダンスに乗る。L/M で検証。ここでは通常フローを確認)
+{
+  const w = makeWorld();
+  w.auto.start();
+  const home = loadFixture('produce-home.json');
+  for (const im of home.images) {
+    if (im.file === 'text_week_8.png') im.file = 'text_week_1.png';
+  }
+  w.currentSnap = home;
+  await w.tick(1);
+  assert.deepEqual(w.taps, ['produceButton'], 'N: ホームでは通常どおり開始');
+  const sched = loadFixture('produce-schedule.json'); // メンタル 50 (オデ条件以下)
+  for (const im of sched.images) {
+    if (im.file === 'text_week_8.png') im.file = 'text_week_1.png'; // ヘッダーは全画面共通
+  }
+  w.currentSnap = sched;
+  await w.tick(3);
+  assert.deepEqual(w.taps[1], { x: 755, y: 475.5 }, 'N: スケジュールでは通常フロー (ラジオ)');
+  assert.ok(!w.taps.some((t) => t && t.x === 114 && t.y === 420), 'N: オーディションタブへは行かない');
+  console.log('ok N: 残り1週でもスケジュールは通常フロー');
+}
+
+// O. オーディション前に、このタブの振り返りボタンでスキル取得 (SP が貯まっている場合)
+//    スケジュール → オデタブ → 振り返りボタン → ボード → 戻る → オーディション選択へ
+{
+  const w = makeWorld();
+  w.auto.start();
+  const sched = loadFixture('produce-schedule.json');
+  sched.images.push({
+    file: 'produce_top_trend_da_vo_vi.png',
+    path: '(render-hook root)/0/0/0/0/0/2/4/2',
+    center: { x: 1006, y: 515 }, bounds: { x: 0, y: 0, width: 0, height: 0 },
+  });
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '150';
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60';
+  // オデタブ側のパネル SP も実機では同じ現在値を持つので揃える
+  const audSnap = () => {
+    const a = loadFixture('produce-audition.json');
+    a.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/1/3/6/1').text = '60';
+    return a;
+  };
+  w.currentSnap = sched;
+  await w.tick(1);
+  assert.deepEqual(w.taps, [{ x: 114, y: 420 }], 'O: まずオーディションタブへ (寄り道しない)');
+  w.currentSnap = audSnap();
+  await w.tick(3);
+  assert.equal(w.taps[1], 'skillBoardControllButton', 'O: オデタブの振り返りボタンでスキル取得');
+  w.currentSnap = loadFixture('produce-skillboard.json'); // SP 0 → 取得なしで戻る
+  await w.tick(3);
+  assert.ok(w.taps.includes('backButton'), 'O: ボードから戻る');
+  w.currentSnap = audSnap();
+  await w.tick(3);
+  assert.equal(w.taps[w.taps.length - 1], 'arrowNext', 'O: 取得後はオーディション選択へ');
+  console.log('ok O: オデ前のスキル取得 (オデタブの振り返りボタン)');
+}
+
+// P. ファンのペースが不足していても雑誌には行かない (ファンはオーディションから)
+//    旧仕様なら magazineWork を選ぶ条件 (S4・ノルマ残り 90000 / 残り8週) で特化レッスンになる
+{
+  const w = makeWorld();
+  w.auto.start();
+  const sched = loadFixture('produce-schedule.json');
+  sched.texts.find((t) => t.text === 'シーズン 1').text = 'シーズン 4';
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/1/0/0/4').text = '90000'; // ヘッダー = ノルマまでの残り
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '350'; // メンタル (ラジオ閾値 300 以上)
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60'; // SP (トーク閾値 50 以上)
+  w.currentSnap = sched;
+  await w.tick(1);
+  const facs = w.status().produceState.facilities;
+  const dance = facs.find((f) => f.name === 'danceLesson');
+  const magazine = facs.find((f) => f.name === 'magazineWork');
+  assert.equal(w.status().produceState.fansToQuota, 90000, 'P: 前提 (ノルマ残り 90000)');
+  assert.deepEqual(w.taps[0], dance.center, 'P: 特化レッスン (dance) を選ぶ');
+  assert.notDeepEqual(w.taps[0], magazine.center, 'P: 雑誌には行かない');
+  assert.equal(w.taps[1], 'decisionButton', 'P: 決定ボタン');
+  console.log('ok P: 雑誌には行かない');
+}
+
+// R. ノルマ達成済みなら、流行1位・メンタル条件を満たしてもオーディションに行かない
+{
+  const w = makeWorld();
+  w.auto.start();
+  const sched = loadFixture('produce-schedule.json');
+  sched.images.push({
+    file: 'produce_top_trend_da_vo_vi.png',
+    path: '(render-hook root)/0/0/0/0/0/2/4/2',
+    center: { x: 1006, y: 515 }, bounds: { x: 0, y: 0, width: 0, height: 0 },
+  });
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/1/0/0/4').text = '0'; // ヘッダー = ノルマまでの残り 0
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '150'; // メンタル (条件クリア)
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60'; // SP
+  w.currentSnap = sched;
+  await w.tick(1);
+  assert.equal(w.status().produceState.fansToQuota, 0, 'R: 前提 (ノルマ達成済み)');
+  assert.ok(!w.taps.some((t) => t && t.x === 114 && t.y === 420), 'R: オーディションタブへは行かない');
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.deepEqual(w.taps[0], dance.center, 'R: 特化レッスンを選ぶ');
+  assert.equal(w.taps[1], 'decisionButton', 'R: 決定ボタン');
+  console.log('ok R: ノルマ達成済みはオデに行かない');
+}
+
+console.log('PRODUCE-AUTO TESTS PASSED');

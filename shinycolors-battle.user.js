@@ -1,0 +1,521 @@
+/// <reference path="./sc-probe.d.ts" />
+// ==UserScript==
+// @name         sc-battle (ShinyColors auto battle via __scProbe) [template]
+// @namespace    local.sc-probe
+// @version      0.1.0
+// @description  __scProbe を使ってシャニマスのバトルを自動で回すための雛形。骨組みのみで、戦略は tick() に自分で書く
+// @match        https://shinycolors.enza.fun/*
+// @run-at       document-idle
+// @grant        none
+// ==/UserScript==
+
+(function () {
+    'use strict';
+
+    // ------------------------------------------------------ sc-battle 雛形
+    // 前提: shinycolors-pixi-probe.user.js (__scProbe) が同じページに
+    // 入っていること。画面の取得と操作は __scProbe 経由で行う。
+    //
+    // これは骨組みだけの雛形:
+    //   - 一定間隔で __scProbe.snapshotWithTree() を取るループ
+    //   - start / stop / status のライフサイクル
+    //   - 画面左下のバッジ、Alt+Shift+B (開始/停止) と Esc (停止)
+    // 戦略 (何を見て何を押すか) は tick() の TODO 部分に書くこと。
+    //
+    // 使い方:
+    //   __scBattle.start()          開始
+    //   __scBattle.stop()           停止
+    //   __scBattle.status()         状態と直近ログ
+    //   __scBattle.config           設定 (pollMs / maxMinutes / gamemode / plan / trend / stats / memory)
+    var VERSION = '0.1.0';
+
+    var config = {
+        pollMs: 700,     // snapshot を取る間隔
+        maxMinutes: 30,  // ハードリミット (分)。過ぎたら自動停止
+        gamemode: 0,     // 0 = オーディション / 1 = フェス。ツリー path は内部で切り替える
+        // ---- 戦略 (攻略Wikiの定石を反映。詳細は planTarget / shouldMemory)
+        plan: 'auto',    // 審査員の狙い方: 'auto' | 'spec' (従来どおり特化) | 'trend1' | 'trend2'
+        trend: null,     // 流行順 (1位→3位の属性コード。例 ['da','vo','vi'])。
+                         // プロデュース中は sc-auto が produceState の流行を渡す。
+                         // null の間は特化狙い (従来動作)
+        stats: null,     // P 本人のステータス {vo, da, vi}。札の予測アピール計算用。
+                         // プロデュース中は sc-auto が produceState の status を渡す。
+                         // null の間は特化札優先 (従来動作)
+        memory: 'la',    // 思い出アピール: 'la' = LA のとどめ用に温存 / 'now' = 溜まったら即撃ち (従来)
+        memoryHoldTurns: 4, // 'la' でも、これだけターン温存したら撃つ (撃ち漏らし防止)
+    };
+
+    var S = {
+        running: false,
+        timer: null,
+        busy: false,     // tick 処理中 (重なり防止)
+        startedAt: 0,
+        ticks: 0,
+        log: [],         // {at, msg} 直近100件
+        stopReason: null,
+    };
+
+    function now() { return Date.now(); }
+    function ts() { return new Date().toTimeString().slice(0, 8); }
+    var console = __scProbe.getConsole();
+    function blog(msg) {
+        S.log.push({ at: ts(), msg: msg });
+        if (S.log.length > 100) S.log.shift();
+        try { console.log('[sc-battle]', msg); } catch (e) { /* noop */ }
+        renderBadge();
+    }
+
+    /**
+     * @param {ScBounds} bounds 
+     * @returns {ScPoint}
+     */
+    function bound2center(bounds) {
+        return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }
+    }
+
+    function sleep(ms) {
+        return new Promise((resolve, reject) => {
+            setTimeout(resolve, ms)
+        })
+    }
+    /**
+     * @param {ScTreeNode} tree 
+     * @param {string} path 
+     * @returns {ScTreeNode}
+     */
+    function treePath(tree, path) {
+        path.split("/").slice(1).forEach(e => {
+            tree = tree.children[e]
+        })
+        return tree;
+    }
+
+    // テンプレート解決 ({i} → 審査員インデックス 0〜2)
+    function pathOf(template, i) {
+        return template.replace('{i}', i);
+    }
+
+    // バトル画面のツリー path (内部保持。config.gamemode で切り替える)
+    var PATHS = {
+        0: { // オーディション
+            skillLayer: '/0/0/8',         // スキル選択レイヤー (visible 判定)
+            skillBase: '/0/0/8/5',        // 手札スキルの親ノード
+            judge: '/0/0/4/{i}/0',        // 審査員 (タップ対象)
+            judgeGauge: '/0/0/4/{i}/0/2', // 審査員の興味ゲージ
+        },
+        1: { // フェス: 実機スナップショット未取得で未同定。暫定でオーディション用と同値
+            skillLayer: '/0/0/8',
+            skillBase: '/0/0/8/5',
+            judge: '/0/0/4/{i}/0',
+            judgeGauge: '/0/0/4/{i}/0/2',
+        },
+    };
+    function currentPaths() {
+        return PATHS[config.gamemode] || PATHS[0];
+    }
+
+    const battleUtil = {
+        /**
+         * @type {ScBattle.BattleState}
+         */
+        state: {
+            judge: {
+                1: {},
+                2: {},
+                3: {},
+            },
+            skills: [],
+            turn: 0,           // ゲートを通過したターン数
+            seen: {},          // 在席を確認した審査員 (退場検出用)
+            memorySince: null, // 思い出ゲージが満タンになったターン
+        },
+
+        mode: 2, // vo da vi
+
+        lastfail: 0,
+
+        /**
+         * @param {ScSnapshotWithTree} snap 
+         */
+        async run1turn(snap) {
+            if (this.run1turn.locked) {
+                return;
+            }
+            if (!snap.images.find(e => e.file.startsWith("active_skills/icon/1000"))) {
+                this.lastfail = Date.now();
+                return;
+            }
+            if (!treePath(snap.tree, currentPaths().skillLayer).visible) {
+                this.lastfail = Date.now();
+                return;
+            }
+            if ((Date.now() - this.lastfail) < 1000) {
+                return;
+            }
+
+            this.run1turn.locked = true;
+            for (var ji = 0; ji < 3; ji++) {
+                var gauge = treePath(snap.tree, pathOf(currentPaths().judgeGauge, ji));
+                this.state.judge[ji + 1].interesting = gauge.bounds.x > 0 ? gauge.bounds.width : 100
+            }
+            // ターン数と審査員の退場を記録する (思い出の温存判定に使う)
+            this.state.turn++;
+            var judgeLeft = false;
+            for (var jj = 1; jj <= 3; jj++) {
+                if (this.state.judge[jj].interesting !== 100) this.state.seen[jj] = true;
+                else if (this.state.seen[jj]) judgeLeft = true;
+            }
+            if (!!snap.images.find(e => e.file === "icon_heart_100.png")) {
+                if (this.state.memorySince === null) this.state.memorySince = this.state.turn;
+                if (this.shouldMemory(judgeLeft)) {
+                    this.state.memorySince = null;
+                    await this.mskill(snap)
+                } else {
+                    // 思い出は LA のとどめ用に温存し、このターンは通常スキルで削る
+                    await this.skill(snap)
+                }
+            } else {
+                await this.skill(snap)
+            }
+
+            this.run1turn.locked = false;
+        },
+        /**
+         * 思い出アピールを撃つべきか。定石は「基本は LA のとどめ用に温存」
+         * (溜まった直後に撃つのはライブオートの仕様であって手動の正解ではない)。
+         * config.memory = 'now' なら従来どおり即撃ち。'la' では次のいずれか:
+         *   - 残りの審査員が1人だけ (最後の LA を取り切る)
+         *   - 誰か退場した (終盤。残り全員への同時 LA を狙える)
+         *   - 温存が config.memoryHoldTurns ターンを超えた (撃ち漏らし防止)
+         * @param {boolean} judgeLeft このバトルで退場した審査員がいるか
+         */
+        shouldMemory(judgeLeft) {
+            if (config.memory === 'now') return true;
+            var present = 0;
+            for (var j = 1; j <= 3; j++) {
+                if (this.state.judge[j].interesting !== 100) present++;
+            }
+            if (present <= 1) return true;
+            if (judgeLeft) return true;
+            return this.state.memorySince !== null &&
+                (this.state.turn - this.state.memorySince) >= config.memoryHoldTurns;
+        },
+        /**
+         * 本命審査員 (番号 1=Vo / 2=Da / 3=Vi)。戦略は TA から組むのが定石:
+         * 流1TA が基本、特化が流2位なら Excellent で流2TA を取りにいく、
+         * 特化が流3位の週は流3TA が基本非推奨なので流1を狙う。
+         * config.plan = 'spec' または trend 未設定なら従来どおり特化審査員。
+         * config.plan = 'trend1' / 'trend2' で固定もできる。
+         */
+        planTarget() {
+            if (config.plan === 'spec' || !config.trend) return this.mode;
+            var num = { vo: 1, da: 2, vi: 3 };
+            var judgeOf = {}; // 流行順位 -> 審査員番号
+            var rankOf = {};  // 属性コード -> 流行順位
+            config.trend.forEach(function (code, i) {
+                rankOf[code] = i + 1;
+                if (num[code]) judgeOf[i + 1] = num[code];
+            });
+            if (config.plan === 'trend1') return judgeOf[1] || this.mode;
+            if (config.plan === 'trend2') return judgeOf[2] || this.mode;
+            // auto
+            var myCode = { 1: 'vo', 2: 'da', 3: 'vi' }[this.mode];
+            if (rankOf[myCode] === 2) return judgeOf[2] || this.mode;
+            return judgeOf[1] || this.mode;
+        },
+        /**
+         * 実際にアピールする審査員。本命が退場済みなら流行順 → 番号順に
+         * 在席している審査員を選ぶ。誰もいなければ null。
+         */
+        pickJudge() {
+            var order = [this.planTarget()];
+            if (config.trend && config.plan !== 'spec') {
+                var num = { vo: 1, da: 2, vi: 3 };
+                config.trend.forEach(function (code) {
+                    if (num[code] && order.indexOf(num[code]) < 0) order.push(num[code]);
+                });
+            }
+            [1, 2, 3].forEach(function (j) {
+                if (order.indexOf(j) < 0) order.push(j);
+            });
+            for (var i = 0; i < order.length; i++) {
+                if (this.state.judge[order[i]].interesting !== 100) return order[i];
+            }
+            return null;
+        },
+        /**
+         * アピール先の審査員をタップする (pickJudge で選んだ審査員)。
+         * @param {ScSnapshotWithTree} snap 
+         */
+        async tapJudge(snap) {
+            var target = this.pickJudge();
+            if (target === null) return;
+            await __scProbe.tap(bound2center(treePath(snap.tree, pathOf(currentPaths().judge, target - 1)).bounds))
+        },
+        /**
+         * @param {ScSnapshotWithTree} snap 
+         */
+        async skill(snap) {
+            const skillbase = treePath(snap.tree, currentPaths().skillBase);
+            const skills = []
+            skillbase.children.forEach(e => {
+                const f = e.children.find(e => e && e.name === "skillIcon" && e.texture)
+                f && skills.push(f)
+            })
+            this.__skills = skills
+
+            // 札の選択: 属性ラベルではなく予測アピールで決める (攻略Wikiの結論)。
+            // 基礎値は「札の属性のステータス」から計算され、Excellent は後段の
+            // 2 倍にすぎないため、1極特化では特化札の不一致撃ちが同属性札に勝つ。
+            // 予測 = 基礎値 × Excellent (対象審査員と一致なら 2 倍)。倍率はアイコン
+            // から読めないので基本札 (10001〜10003) は同倍率とみなし、基礎値は
+            // P 本人のステータス (config.stats) の 2 倍で近似する (サポ合計分は
+            // produceState で読めないため含まない)。同点なら特化札 → 属性番号順。
+            // stats が無い場面では特化札優先 (従来動作) にフォールバックする。
+            // 対象審査員はプランで固定する (手札が別属性でも対象は変えない)。
+            const target = this.pickJudge();
+            const texOf = (e) => e.texture.textureCacheIds[0];
+            const attrOf = (e) => {
+                const m = /active_skills\/icon\/1000(\d)\.png/.exec(texOf(e) || '');
+                return m ? parseInt(m[1], 10) : null;
+            };
+            let skill = null;
+            const st = (config.stats && config.stats.vo != null &&
+                config.stats.da != null && config.stats.vi != null) ? config.stats : null;
+            if (st && target !== null) {
+                const statOf = { 1: st.vo, 2: st.da, 3: st.vi };
+                const cands = [];
+                skills.forEach((e) => {
+                    const a = attrOf(e);
+                    if (a === null) return;
+                    cands.push({ e: e, attr: a, score: 2 * statOf[a] * (a === target ? 2 : 1) });
+                });
+                cands.sort((x, y) => (y.score - x.score) ||
+                    ((y.attr === this.mode ? 1 : 0) - (x.attr === this.mode ? 1 : 0)) ||
+                    (x.attr - y.attr));
+                if (cands.length) skill = cands[0].e;
+            }
+            if (!skill) {
+                skill = skills.find(e => texOf(e) === "active_skills/icon/1000" + this.mode + ".png")
+                    || skills.find(e => texOf(e) === "active_skills/icon/10001.png")
+                    || skills.find(e => texOf(e) === "active_skills/icon/10002.png")
+                    || skills.find(e => texOf(e) === "active_skills/icon/10003.png");
+            }
+            await __scProbe.tap(bound2center(skill.bounds))
+            await sleep(500)
+            await this.tapJudge(snap)
+            await sleep(700);
+            await this.timingGauge();
+            await sleep(3000);
+        },
+        async mskill(snap) {
+            await __scProbe.run([{ tapImage: "icon_heart_100.png" }])
+
+            await this.tapJudge(snap)
+            await sleep(500);
+            await this.memoryRoulette()
+            await sleep(2000);
+            await __scProbe.tap({ x: 100, y: 100 });
+            await sleep(3000);
+
+        },
+        timingGauge() {
+            return new Promise((resolve, reject) => {
+                const cb = () => {
+                    try {
+                        const snap = __scProbe.snapshotWithTree()
+                        const gaugePos = snap.images.find(e => e.file === "timing_gauge_slider.png").center.x
+                        const perfect = treePath(snap.tree, snap.images.find(e => e.file === "gauge_perfect.png").path).children[0].bounds
+
+                        if ((((perfect.x + perfect.width) - gaugePos) < 15) && (((perfect.x + perfect.width) - gaugePos) > 0)) {
+                            __scProbe.tap({ x: 100, y: 100 });
+                            resolve();
+                        } else {
+                            requestAnimationFrame(cb);
+                        }
+                    } catch (_) {
+                        resolve();
+                    }
+                }
+                requestAnimationFrame(cb);
+            })
+        },
+        /**
+         * 思い出アピール ルーレットの目押し。timingGauge と同じ形。
+         * 画面中央 (選択フレームの中心) に good パネルが来た瞬間に
+         * 中央を1回タップする。ルーレットが出ていない / 終わった
+         * 場合はタップせずに終わる。
+         * @returns {Promise<boolean>} タップしたら true
+         */
+        memoryRoulette() {
+            return new Promise((resolve) => {
+                const cb = () => {
+                    try {
+                        const snap = __scProbe.snapshot()
+                        const panels = snap.images.filter(e => e.file.includes("memory_roulette_"))
+                        if (panels.length === 0) {
+                            resolve(false);
+                            return;
+                        }
+                        const cx = snap.coordinate.logical.width / 2
+                        const cy = snap.coordinate.logical.height / 2
+                        const center = panels.find(e =>
+                            e.bounds.x <= cx && cx < e.bounds.x + e.bounds.width &&
+                            e.bounds.y <= cy && cy < e.bounds.y + e.bounds.height)
+                        if (center && center.file.includes("memory_roulette_good")) {
+                            __scProbe.tap({ x: cx, y: cy });
+                            resolve(true);
+                        } else {
+                            requestAnimationFrame(cb);
+                        }
+                    } catch (_) {
+                        resolve(false);
+                    }
+                }
+                requestAnimationFrame(cb);
+            })
+        }
+    }
+    window.__battleUtil = battleUtil;
+
+    function probe() {
+        var p = window.__scProbe;
+        return (p && typeof p.snapshot === 'function' &&
+            typeof p.tap === 'function') ? p : null;
+    }
+
+    // ------------------------------------------------------------ メインループ
+    // pollMs ごとに呼ばれる。引数 snap は __scProbe.snapshotWithTree() の結果:
+    //   snap.buttons / snap.candidates  {name, id, path, labels, texture, center, bounds}
+    //   snap.texts                      {text, path, center, bounds}
+    //   snap.images                     {file, key, path, center, bounds}
+    //   snap.coordinate.logical         {width, height} 論理座標系
+    //   snap.tree                       シリアライズ済みツリー (ルートノード)。
+    //                                   各ノードは {path, ctor, name?, text?,
+    //                                   texture?, events?, bounds?, global?,
+    //                                   visible?, children?} を持つ
+    // 押すときは __scProbe.tap(ボタン名 or {x, y}) が Promise を返す。
+    /**
+     * 
+     * @param {ScSnapshotWithTree} snap 
+     */
+    function tick(snap) {
+        battleUtil.run1turn(snap);
+    }
+
+    function loop() {
+        if (!S.running || S.busy) return;
+        S.busy = true;
+        try {
+            var p = probe();
+            if (!p) { stop('__scProbe が見つからない'); return; }
+            if ((now() - S.startedAt) / 60000 >= config.maxMinutes) {
+                stop('時間上限 ' + config.maxMinutes + '分'); return;
+            }
+            var snap = null;
+            try {
+                // ツリー付きで取る (古いプローブでは snapshot() にフォールバック)
+                snap = typeof p.snapshotWithTree === 'function'
+                    ? p.snapshotWithTree() : p.snapshot();
+            } catch (e) { /* 遷移中は次 tick で */ }
+            if (!snap) return;
+            S.ticks++;
+            tick(snap);
+        } finally {
+            S.busy = false;
+            renderBadge();
+        }
+    }
+
+    // ------------------------------------------------------------ 開始 / 停止
+    function start(opts) {
+        if (S.running) { blog('既に実行中です'); return status(); }
+        if (opts) {
+            Object.keys(opts).forEach(function (k) {
+                if (k in config) config[k] = opts[k];
+            });
+        }
+        if (!probe()) {
+            blog('エラー: __scProbe が見つかりません。プローブを先に入れてください');
+            return status();
+        }
+        S.running = true;
+        S.startedAt = now();
+        S.ticks = 0;
+        S.stopReason = null;
+        S.timer = setInterval(loop, config.pollMs);
+        blog('開始');
+        renderBadge();
+        return status();
+    }
+    function stop(reason) {
+        if (!S.running) return status();
+        S.running = false;
+        if (S.timer) { clearInterval(S.timer); S.timer = null; }
+        S.stopReason = reason || '手動停止';
+        blog('停止: ' + S.stopReason + ' (ticks ' + S.ticks + ')');
+        renderBadge();
+        return status();
+    }
+    function status() {
+        return {
+            version: VERSION,
+            running: S.running,
+            ticks: S.ticks,
+            elapsedMin: S.startedAt
+                ? Math.round((now() - S.startedAt) / 600) / 100 : 0,
+            stopReason: S.stopReason,
+            config: Object.assign({}, config),
+            log: S.log.slice(-20),
+        };
+    }
+
+    // ------------------------------------------------------------ バッジ UI
+    var badge = null;
+    function renderBadge() {
+        try {
+            if (!badge) {
+                if (!document.body) return;
+                badge = document.createElement('div');
+                badge.id = 'sc-battle-badge';
+                badge.style.cssText =
+                    'position:fixed;left:8px;bottom:8px;z-index:99999;cursor:pointer;' +
+                    'background:rgba(20,20,30,.85);color:#eee;border:1px solid #556;' +
+                    'border-radius:6px;padding:4px 8px;font:11px monospace';
+                badge.addEventListener('click', function () {
+                    if (S.running) stop('バッジから停止');
+                });
+                document.body.appendChild(badge);
+            }
+            badge.textContent = '⚔ scBattle ' +
+                (S.running ? '実行中 ticks=' + S.ticks : '停止') +
+                (S.running ? ' (クリックで停止)' : ' (__scBattle.start())');
+        } catch (e) { /* バッジは無くても動く */ }
+    }
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && S.running) { stop('Esc'); return; }
+        if (ev.altKey && ev.shiftKey &&
+            (ev.key === 'B' || ev.key === 'b')) {
+            if (S.running) stop('Alt+Shift+B'); else start();
+        }
+    });
+
+    window.__scBattle = {
+        version: VERSION,
+        config: config,
+        start: start,
+        stop: stop,
+        status: status,
+        battleUtil: battleUtil,
+    };
+    renderBadge();
+    try {
+        console.log('[sc-battle] template loaded v' + VERSION +
+            ' — __scBattle.start() で開始');
+        if (!probe()) {
+            blog("probeが見つかりません")
+        } else {
+
+        }
+    } catch (e) { /* noop */ }
+})();

@@ -1,0 +1,3253 @@
+{
+  "scene": {
+    "path": "/home",
+    "href": "https://shinycolors.enza.fun/home",
+    "capturedAt": "2026-11-13T06:53:39.909Z",
+    "rootChildren": 1,
+    "layers": [
+      "bg",
+      "uiLayer",
+      "produceResumePop",
+      "produceRetirePopContent",
+      "maintenancePop"
+    ]
+  },
+  "coordinate": {
+    "logical": {
+      "width": 1136,
+      "height": 640
+    },
+    "cssRect": {
+      "x": 85,
+      "y": 0,
+      "width": 1510,
+      "height": 851
+    },
+    "toClient": {
+      "scaleX": 1.329225352112676,
+      "scaleY": 1.3296875,
+      "offsetX": 85,
+      "offsetY": 0,
+      "formula": "clientX = offsetX + logicalX * scaleX"
+    }
+  },
+  "texts": [
+    {
+      "text": "プロデューサーさんと\n一緒ならどこまでも頑張れ\nそうです",
+      "path": "(render-hook root)/0/0/1/0/5/1",
+      "center": {
+        "x": 115,
+        "y": 454.5
+      },
+      "bounds": {
+        "x": 19,
+        "y": 421.5,
+        "width": 192,
+        "height": 66
+      }
+    },
+    {
+      "text": "真乃",
+      "path": "(render-hook root)/0/0/1/0/5/2",
+      "center": {
+        "x": 35,
+        "y": 503.5
+      },
+      "bounds": {
+        "x": 19,
+        "y": 492.5,
+        "width": 32,
+        "height": 22
+      }
+    },
+    {
+      "text": "ゲスト",
+      "path": "(render-hook root)/0/0/1/2/0/1/0/3",
+      "center": {
+        "x": 80,
+        "y": 29
+      },
+      "bounds": {
+        "x": 50,
+        "y": 14,
+        "width": 60,
+        "height": 30
+      }
+    },
+    {
+      "text": "0",
+      "path": "(render-hook root)/0/0/1/2/0/1/1/1",
+      "center": {
+        "x": 401,
+        "y": 29
+      },
+      "bounds": {
+        "x": 396,
+        "y": 19,
+        "width": 10,
+        "height": 20
+      }
+    },
+    {
+      "text": "0",
+      "path": "(render-hook root)/0/0/1/2/0/1/1/2",
+      "center": {
+        "x": 525,
+        "y": 29
+      },
+      "bounds": {
+        "x": 520,
+        "y": 19,
+        "width": 10,
+        "height": 20
+      }
+    },
+    {
+      "text": "Lv.1",
+      "path": "(render-hook root)/0/0/1/2/0/1/2/2",
+      "center": {
+        "x": 794,
+        "y": 28.5
+      },
+      "bounds": {
+        "x": 774,
+        "y": 16,
+        "width": 40,
+        "height": 25
+      }
+    },
+    {
+      "text": "初心者ミッションでSSRガシャチケットをGETしましょう",
+      "path": "(render-hook root)/0/0/1/2/0/1/2/3/0",
+      "center": {
+        "x": 1086.5,
+        "y": 28
+      },
+      "bounds": {
+        "x": 845,
+        "y": 15,
+        "width": 483,
+        "height": 26
+      }
+    },
+    {
+      "text": "77,090",
+      "path": "(render-hook root)/0/0/1/2/0/1/3/2",
+      "center": {
+        "x": 682.5,
+        "y": 29
+      },
+      "bounds": {
+        "x": 655,
+        "y": 19,
+        "width": 55,
+        "height": 20
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/0/0/1/2/0/4/3/1/1",
+      "center": {
+        "x": 76.5,
+        "y": 144
+      },
+      "bounds": {
+        "x": 65,
+        "y": 133,
+        "width": 23,
+        "height": 22
+      }
+    },
+    {
+      "text": "1",
+      "path": "(render-hook root)/0/0/1/2/0/4/4/1/1",
+      "center": {
+        "x": 76,
+        "y": 357
+      },
+      "bounds": {
+        "x": 70,
+        "y": 346,
+        "width": 12,
+        "height": 22
+      }
+    },
+    {
+      "text": "1",
+      "path": "(render-hook root)/0/0/1/2/0/7/4/1/1",
+      "center": {
+        "x": 747,
+        "y": 551
+      },
+      "bounds": {
+        "x": 741,
+        "y": 540,
+        "width": 12,
+        "height": 22
+      }
+    },
+    {
+      "text": "300/300",
+      "path": "(render-hook root)/0/0/1/2/0/7/6/0/8",
+      "center": {
+        "x": 936.5,
+        "y": 609
+      },
+      "bounds": {
+        "x": 903,
+        "y": 599,
+        "width": 67,
+        "height": 20
+      }
+    },
+    {
+      "text": " ",
+      "path": "(render-hook root)/0/0/1/2/0/7/6/0/9",
+      "center": {
+        "x": 940.5,
+        "y": 625
+      },
+      "bounds": {
+        "x": 935,
+        "y": 612,
+        "width": 11,
+        "height": 26
+      }
+    },
+    {
+      "text": "20/20",
+      "path": "(render-hook root)/0/0/1/2/0/7/7/0/2/0/2",
+      "center": {
+        "x": 1042,
+        "y": 608
+      },
+      "bounds": {
+        "x": 1022,
+        "y": 599,
+        "width": 40,
+        "height": 18
+      }
+    },
+    {
+      "text": "+0",
+      "path": "(render-hook root)/0/0/1/2/0/7/7/0/2/0/3",
+      "center": {
+        "x": 1084,
+        "y": 607
+      },
+      "bounds": {
+        "x": 1076,
+        "y": 598,
+        "width": 16,
+        "height": 18
+      }
+    },
+    {
+      "text": "1/17",
+      "path": "(render-hook root)/0/0/1/2/0/8/3",
+      "center": {
+        "x": 33,
+        "y": 563
+      },
+      "bounds": {
+        "x": 13,
+        "y": 551,
+        "width": 40,
+        "height": 24
+      }
+    }
+  ],
+  "images": [
+    {
+      "file": "images/content/home_deck_background/bg/00001.jpg",
+      "key": "images/content/home_deck_background/bg/00001.jpg@0,0,1136x640",
+      "path": "(render-hook root)/0/0/0/0/0",
+      "center": {
+        "x": 568,
+        "y": 320
+      },
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1136,
+        "height": 640
+      }
+    },
+    {
+      "file": "full_screen_button.png",
+      "key": "full_screen_button.png@1558,1038,44x44",
+      "path": "(render-hook root)/0/0/1/0/0",
+      "center": {
+        "x": 1100,
+        "y": 184
+      },
+      "bounds": {
+        "x": 1078,
+        "y": 162,
+        "width": 44,
+        "height": 44
+      }
+    },
+    {
+      "file": "home_unit_save_button.png",
+      "key": "home_unit_save_button.png@1330,1530,44x44",
+      "path": "(render-hook root)/0/0/1/0/2",
+      "center": {
+        "x": 1100,
+        "y": 241
+      },
+      "bounds": {
+        "x": 1078,
+        "y": 219,
+        "width": 44,
+        "height": 44
+      }
+    },
+    {
+      "file": "home_unit_mode_button.png",
+      "key": "home_unit_mode_button.png@1548,242,44x44",
+      "path": "(render-hook root)/0/0/1/0/3",
+      "center": {
+        "x": 1100,
+        "y": 127
+      },
+      "bounds": {
+        "x": 1078,
+        "y": 105,
+        "width": 44,
+        "height": 44
+      }
+    },
+    {
+      "file": "photo_button.png",
+      "key": "photo_button.png@531,518,75x75",
+      "path": "(render-hook root)/0/0/1/0/4",
+      "center": {
+        "x": 1099,
+        "y": 310
+      },
+      "bounds": {
+        "x": 1061.5,
+        "y": 272.5,
+        "width": 75,
+        "height": 75
+      }
+    },
+    {
+      "file": "my_page_idol_balloon_base.png",
+      "key": "my_page_idol_balloon_base.png@0,0,318x116",
+      "path": "(render-hook root)/0/0/1/0/5/0",
+      "center": {
+        "x": 159,
+        "y": 469.5
+      },
+      "bounds": {
+        "x": 0,
+        "y": 411.5,
+        "width": 318,
+        "height": 116
+      }
+    },
+    {
+      "file": "text_113",
+      "key": "text_113@0,0,192x66",
+      "path": "(render-hook root)/0/0/1/0/5/1",
+      "center": {
+        "x": 115,
+        "y": 454.5
+      },
+      "bounds": {
+        "x": 19,
+        "y": 421.5,
+        "width": 192,
+        "height": 66
+      }
+    },
+    {
+      "file": "text_115",
+      "key": "text_115@0,0,32x22",
+      "path": "(render-hook root)/0/0/1/0/5/2",
+      "center": {
+        "x": 35,
+        "y": 503.5
+      },
+      "bounds": {
+        "x": 19,
+        "y": 492.5,
+        "width": 32,
+        "height": 22
+      }
+    },
+    {
+      "file": "speaker.png",
+      "key": "speaker.png@922,639,14x17",
+      "path": "(render-hook root)/0/0/1/0/5/3/0/0",
+      "center": {
+        "x": 277,
+        "y": 503.5
+      },
+      "bounds": {
+        "x": 270,
+        "y": 495,
+        "width": 14,
+        "height": 17
+      }
+    },
+    {
+      "file": "speaker_volume_1.png",
+      "key": "speaker_volume_1.png@895,320,5x13",
+      "path": "(render-hook root)/0/0/1/0/5/3/0/1",
+      "center": {
+        "x": 289,
+        "y": 503.5
+      },
+      "bounds": {
+        "x": 286.5,
+        "y": 497,
+        "width": 5,
+        "height": 13
+      }
+    },
+    {
+      "file": "speaker_volume_2.png",
+      "key": "speaker_volume_2.png@813,38,6x19",
+      "path": "(render-hook root)/0/0/1/0/5/3/0/2",
+      "center": {
+        "x": 294,
+        "y": 503.5
+      },
+      "bounds": {
+        "x": 291,
+        "y": 494,
+        "width": 6,
+        "height": 19
+      }
+    },
+    {
+      "file": "speaker_volume_3.png",
+      "key": "speaker_volume_3.png@874,394,7x25",
+      "path": "(render-hook root)/0/0/1/0/5/3/0/3",
+      "center": {
+        "x": 299,
+        "y": 503.5
+      },
+      "bounds": {
+        "x": 295.5,
+        "y": 491,
+        "width": 7,
+        "height": 25
+      }
+    },
+    {
+      "file": "my_page_status_base.png",
+      "key": "my_page_status_base.png@1064,748,11x56",
+      "path": "(render-hook root)/0/0/1/2/0/0",
+      "center": {
+        "x": 568,
+        "y": 28
+      },
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1136,
+        "height": 56
+      }
+    },
+    {
+      "file": "common_menu_nickname_base.png",
+      "key": "common_menu_nickname_base.png@1025,540,34x34",
+      "path": "(render-hook root)/0/0/1/2/0/1/0/0",
+      "center": {
+        "x": 30,
+        "y": 27
+      },
+      "bounds": {
+        "x": 13,
+        "y": 10,
+        "width": 34,
+        "height": 34
+      }
+    },
+    {
+      "file": "text_97",
+      "key": "text_97@0,0,60x30",
+      "path": "(render-hook root)/0/0/1/2/0/1/0/3",
+      "center": {
+        "x": 80,
+        "y": 29
+      },
+      "bounds": {
+        "x": 50,
+        "y": 14,
+        "width": 60,
+        "height": 30
+      }
+    },
+    {
+      "file": "common_menu_status_base.png",
+      "key": "common_menu_status_base.png@789,51,280x30",
+      "path": "(render-hook root)/0/0/1/2/0/1/1/0",
+      "center": {
+        "x": 426,
+        "y": 28
+      },
+      "bounds": {
+        "x": 286,
+        "y": 13,
+        "width": 280,
+        "height": 30
+      }
+    },
+    {
+      "file": "text_99",
+      "key": "text_99@0,0,10x20",
+      "path": "(render-hook root)/0/0/1/2/0/1/1/1",
+      "center": {
+        "x": 401,
+        "y": 29
+      },
+      "bounds": {
+        "x": 396,
+        "y": 19,
+        "width": 10,
+        "height": 20
+      }
+    },
+    {
+      "file": "text_101",
+      "key": "text_101@0,0,10x20",
+      "path": "(render-hook root)/0/0/1/2/0/1/1/2",
+      "center": {
+        "x": 525,
+        "y": 29
+      },
+      "bounds": {
+        "x": 520,
+        "y": 19,
+        "width": 10,
+        "height": 20
+      }
+    },
+    {
+      "file": "common_menu_jewel_plus_button.png",
+      "key": "common_menu_jewel_plus_button.png@1023,963,42x42",
+      "path": "(render-hook root)/0/0/1/2/0/1/1/3",
+      "center": {
+        "x": 557,
+        "y": 29
+      },
+      "bounds": {
+        "x": 536,
+        "y": 8,
+        "width": 42,
+        "height": 42
+      }
+    },
+    {
+      "file": "my_page_producer_level_base.png",
+      "key": "my_page_producer_level_base.png@315,656,302x38",
+      "path": "(render-hook root)/0/0/1/2/0/1/2/0",
+      "center": {
+        "x": 888,
+        "y": 27
+      },
+      "bounds": {
+        "x": 737,
+        "y": 8,
+        "width": 302,
+        "height": 38
+      }
+    },
+    {
+      "file": "producer_desk_icon.png",
+      "key": "producer_desk_icon.png@842,751,24x25",
+      "path": "(render-hook root)/0/0/1/2/0/1/2/1",
+      "center": {
+        "x": 760,
+        "y": 27.5
+      },
+      "bounds": {
+        "x": 748,
+        "y": 15,
+        "width": 24,
+        "height": 25
+      }
+    },
+    {
+      "file": "text_103",
+      "key": "text_103@0,0,40x25",
+      "path": "(render-hook root)/0/0/1/2/0/1/2/2",
+      "center": {
+        "x": 794,
+        "y": 28.5
+      },
+      "bounds": {
+        "x": 774,
+        "y": 16,
+        "width": 40,
+        "height": 25
+      }
+    },
+    {
+      "file": "text_105",
+      "key": "text_105@0,0,483x26",
+      "path": "(render-hook root)/0/0/1/2/0/1/2/3/0",
+      "center": {
+        "x": 1086.5,
+        "y": 28
+      },
+      "bounds": {
+        "x": 845,
+        "y": 15,
+        "width": 483,
+        "height": 26
+      }
+    },
+    {
+      "file": "right_circle_button.png",
+      "key": "right_circle_button.png@1221,235,32x32",
+      "path": "(render-hook root)/0/0/1/2/0/1/2/4",
+      "center": {
+        "x": 1022,
+        "y": 28
+      },
+      "bounds": {
+        "x": 1006,
+        "y": 12,
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "file": "jewel_counter_button.png",
+      "key": "jewel_counter_button.png@463,1041,132x38",
+      "path": "(render-hook root)/0/0/1/2/0/1/3",
+      "center": {
+        "x": 658,
+        "y": 24
+      },
+      "bounds": {
+        "x": 592,
+        "y": 1,
+        "width": 132,
+        "height": 46
+      }
+    },
+    {
+      "file": "text_107",
+      "key": "text_107@0,0,55x20",
+      "path": "(render-hook root)/0/0/1/2/0/1/3/2",
+      "center": {
+        "x": 682.5,
+        "y": 29
+      },
+      "bounds": {
+        "x": 655,
+        "y": 19,
+        "width": 55,
+        "height": 20
+      }
+    },
+    {
+      "file": "common_menu_badge_new.png",
+      "key": "common_menu_badge_new.png@279,933,60x21",
+      "path": "(render-hook root)/0/0/1/2/0/1/3/3/0",
+      "center": {
+        "x": 666,
+        "y": 11.5
+      },
+      "bounds": {
+        "x": 636,
+        "y": 1,
+        "width": 60,
+        "height": 21
+      }
+    },
+    {
+      "file": "images/content/my_page/badge/20261110_01.png",
+      "key": "images/content/my_page/badge/20261110_01.png@0,0,128x100",
+      "path": "(render-hook root)/0/0/1/2/0/2",
+      "center": {
+        "x": 169,
+        "y": 113
+      },
+      "bounds": {
+        "x": 100,
+        "y": 63,
+        "width": 138,
+        "height": 100
+      }
+    },
+    {
+      "file": "common_menu_badge_new.png",
+      "key": "common_menu_badge_new.png@279,933,60x21",
+      "path": "(render-hook root)/0/0/1/2/0/2/1/0",
+      "center": {
+        "x": 208,
+        "y": 78
+      },
+      "bounds": {
+        "x": 178,
+        "y": 67.5,
+        "width": 60,
+        "height": 21
+      }
+    },
+    {
+      "file": "common_menu_notice_button.png",
+      "key": "common_menu_notice_button.png@713,823,64x59",
+      "path": "(render-hook root)/0/0/1/2/0/4/0",
+      "center": {
+        "x": 54,
+        "y": 87.8
+      },
+      "bounds": {
+        "x": 22,
+        "y": 51,
+        "width": 64,
+        "height": 73.5
+      }
+    },
+    {
+      "file": "common_menu_badge_new.png",
+      "key": "common_menu_badge_new.png@279,933,60x21",
+      "path": "(render-hook root)/0/0/1/2/0/4/0/1/0",
+      "center": {
+        "x": 55,
+        "y": 61.5
+      },
+      "bounds": {
+        "x": 25,
+        "y": 51,
+        "width": 60,
+        "height": 21
+      }
+    },
+    {
+      "file": "common_menu_shop_button.png",
+      "key": "common_menu_shop_button.png@781,814,64x59",
+      "path": "(render-hook root)/0/0/1/2/0/4/1",
+      "center": {
+        "x": 54,
+        "y": 231.8
+      },
+      "bounds": {
+        "x": 22,
+        "y": 197,
+        "width": 64,
+        "height": 69.5
+      }
+    },
+    {
+      "file": "common_menu_72hour_sale_text.png",
+      "key": "common_menu_72hour_sale_text.png@1008,925,60x34",
+      "path": "(render-hook root)/0/0/1/2/0/4/1/0/0",
+      "center": {
+        "x": 54,
+        "y": 226
+      },
+      "bounds": {
+        "x": 24,
+        "y": 209,
+        "width": 60,
+        "height": 34
+      }
+    },
+    {
+      "file": "common_menu_badge_new.png",
+      "key": "common_menu_badge_new.png@279,933,60x21",
+      "path": "(render-hook root)/0/0/1/2/0/4/1/1/0",
+      "center": {
+        "x": 55,
+        "y": 207.5
+      },
+      "bounds": {
+        "x": 25,
+        "y": 197,
+        "width": 60,
+        "height": 21
+      }
+    },
+    {
+      "file": "common_menu_button.png",
+      "key": "common_menu_button.png@1504,1248,64x59",
+      "path": "(render-hook root)/0/0/1/2/0/4/2",
+      "center": {
+        "x": 54,
+        "y": 302.8
+      },
+      "bounds": {
+        "x": 22,
+        "y": 268,
+        "width": 64,
+        "height": 69.5
+      }
+    },
+    {
+      "file": "common_menu_badge_new.png",
+      "key": "common_menu_badge_new.png@279,933,60x21",
+      "path": "(render-hook root)/0/0/1/2/0/4/2/1/0",
+      "center": {
+        "x": 55,
+        "y": 278.5
+      },
+      "bounds": {
+        "x": 25,
+        "y": 268,
+        "width": 60,
+        "height": 21
+      }
+    },
+    {
+      "file": "common_menu_present_button.png",
+      "key": "common_menu_present_button.png@774,751,64x59",
+      "path": "(render-hook root)/0/0/1/2/0/4/3/0",
+      "center": {
+        "x": 54,
+        "y": 166
+      },
+      "bounds": {
+        "x": 22,
+        "y": 136.5,
+        "width": 64,
+        "height": 59
+      }
+    },
+    {
+      "file": "badge_base.png",
+      "key": "badge_base.png@879,503,32x34",
+      "path": "(render-hook root)/0/0/1/2/0/4/3/1/0",
+      "center": {
+        "x": 76,
+        "y": 143
+      },
+      "bounds": {
+        "x": 60,
+        "y": 126,
+        "width": 32,
+        "height": 34
+      }
+    },
+    {
+      "file": "text_109",
+      "key": "text_109@0,0,23x22",
+      "path": "(render-hook root)/0/0/1/2/0/4/3/1/1",
+      "center": {
+        "x": 76.5,
+        "y": 144
+      },
+      "bounds": {
+        "x": 65,
+        "y": 133,
+        "width": 23,
+        "height": 22
+      }
+    },
+    {
+      "file": "common_menu_mission_button.png",
+      "key": "common_menu_mission_button.png@996,748,64x59",
+      "path": "(render-hook root)/0/0/1/2/0/4/4/0",
+      "center": {
+        "x": 54,
+        "y": 379
+      },
+      "bounds": {
+        "x": 22,
+        "y": 349.5,
+        "width": 64,
+        "height": 59
+      }
+    },
+    {
+      "file": "badge_base.png",
+      "key": "badge_base.png@879,503,32x34",
+      "path": "(render-hook root)/0/0/1/2/0/4/4/1/0",
+      "center": {
+        "x": 76,
+        "y": 356
+      },
+      "bounds": {
+        "x": 60,
+        "y": 339,
+        "width": 32,
+        "height": 34
+      }
+    },
+    {
+      "file": "text_111",
+      "key": "text_111@0,0,12x22",
+      "path": "(render-hook root)/0/0/1/2/0/4/4/1/1",
+      "center": {
+        "x": 76,
+        "y": 357
+      },
+      "bounds": {
+        "x": 70,
+        "y": 346,
+        "width": 12,
+        "height": 22
+      }
+    },
+    {
+      "file": "images/content/game_event/banner/30043.png",
+      "key": "images/content/game_event/banner/30043.png@0,0,230x140",
+      "path": "(render-hook root)/0/0/1/2/0/5/0",
+      "center": {
+        "x": 1005,
+        "y": 435
+      },
+      "bounds": {
+        "x": 890,
+        "y": 365,
+        "width": 230,
+        "height": 140
+      }
+    },
+    {
+      "file": "arrow_next.png",
+      "key": "arrow_next.png@901,222,54x69",
+      "path": "(render-hook root)/0/0/1/2/0/5/1",
+      "center": {
+        "x": 1107.3,
+        "y": 429
+      },
+      "bounds": {
+        "x": 1090.83,
+        "y": 407.92,
+        "width": 33,
+        "height": 42.17
+      }
+    },
+    {
+      "file": "arrow_prev.png",
+      "key": "arrow_prev.png@814,616,54x69",
+      "path": "(render-hook root)/0/0/1/2/0/5/2",
+      "center": {
+        "x": 897.7,
+        "y": 429
+      },
+      "bounds": {
+        "x": 881.17,
+        "y": 407.92,
+        "width": 33,
+        "height": 42.17
+      }
+    },
+    {
+      "file": "indicator_off.png",
+      "key": "indicator_off.png@572,603,15x15",
+      "path": "(render-hook root)/0/0/1/2/0/5/4/0",
+      "center": {
+        "x": 979,
+        "y": 507.5
+      },
+      "bounds": {
+        "x": 971.5,
+        "y": 500,
+        "width": 15,
+        "height": 15
+      }
+    },
+    {
+      "file": "indicator_on.png",
+      "key": "indicator_on.png@922,599,16x16",
+      "path": "(render-hook root)/0/0/1/2/0/5/4/1",
+      "center": {
+        "x": 979.5,
+        "y": 508
+      },
+      "bounds": {
+        "x": 971.5,
+        "y": 500,
+        "width": 16,
+        "height": 16
+      }
+    },
+    {
+      "file": "indicator_off.png",
+      "key": "indicator_off.png@572,603,15x15",
+      "path": "(render-hook root)/0/0/1/2/0/5/4/2",
+      "center": {
+        "x": 1003,
+        "y": 507.5
+      },
+      "bounds": {
+        "x": 995.5,
+        "y": 500,
+        "width": 15,
+        "height": 15
+      }
+    },
+    {
+      "file": "indicator_off.png",
+      "key": "indicator_off.png@572,603,15x15",
+      "path": "(render-hook root)/0/0/1/2/0/5/4/4",
+      "center": {
+        "x": 1027,
+        "y": 507.5
+      },
+      "bounds": {
+        "x": 1019.5,
+        "y": 500,
+        "width": 15,
+        "height": 15
+      }
+    },
+    {
+      "file": "main_menu_base.png",
+      "key": "main_menu_base.png@1,1,784x100",
+      "path": "(render-hook root)/0/0/1/2/0/7/0",
+      "center": {
+        "x": 728,
+        "y": 583
+      },
+      "bounds": {
+        "x": 336,
+        "y": 533,
+        "width": 784,
+        "height": 100
+      }
+    },
+    {
+      "file": "common_menu_gasha_button.png",
+      "key": "common_menu_gasha_button.png@977,324,104x70",
+      "path": "(render-hook root)/0/0/1/2/0/7/1/0",
+      "center": {
+        "x": 395,
+        "y": 591
+      },
+      "bounds": {
+        "x": 343,
+        "y": 556,
+        "width": 104,
+        "height": 70
+      }
+    },
+    {
+      "file": "my_page_campaign_badge_free_gasha.png",
+      "key": "my_page_campaign_badge_free_gasha.png@205,1008,104x40",
+      "path": "(render-hook root)/0/0/1/2/0/7/1/0/2/0",
+      "center": {
+        "x": 395,
+        "y": 576
+      },
+      "bounds": {
+        "x": 343,
+        "y": 556,
+        "width": 104,
+        "height": 40
+      }
+    },
+    {
+      "file": "common_menu_idol_button.png",
+      "key": "common_menu_idol_button.png@872,674,104x70",
+      "path": "(render-hook root)/0/0/1/2/0/7/2/0",
+      "center": {
+        "x": 501,
+        "y": 591
+      },
+      "bounds": {
+        "x": 449,
+        "y": 556,
+        "width": 104,
+        "height": 70
+      }
+    },
+    {
+      "file": "common_menu_p_desk_mini_game_button.png",
+      "key": "common_menu_p_desk_mini_game_button.png@907,472,106x70",
+      "path": "(render-hook root)/0/0/1/2/0/7/3/0",
+      "center": {
+        "x": 608,
+        "y": 591
+      },
+      "bounds": {
+        "x": 555,
+        "y": 556,
+        "width": 106,
+        "height": 70
+      }
+    },
+    {
+      "file": "common_menu_p_desk_button_badge.png",
+      "key": "common_menu_p_desk_button_badge.png@1013,578,32x34",
+      "path": "(render-hook root)/0/0/1/2/0/7/3/1",
+      "center": {
+        "x": 642,
+        "y": 550
+      },
+      "bounds": {
+        "x": 626,
+        "y": 533,
+        "width": 32,
+        "height": 34
+      }
+    },
+    {
+      "file": "balloon_beginner_mission_badge.png",
+      "key": "balloon_beginner_mission_badge.png@313,1033,146x46",
+      "path": "(render-hook root)/0/0/1/2/0/7/3/2",
+      "center": {
+        "x": 607,
+        "y": 522
+      },
+      "bounds": {
+        "x": 534,
+        "y": 499,
+        "width": 146,
+        "height": 46
+      }
+    },
+    {
+      "file": "common_menu_badge_new.png",
+      "key": "common_menu_badge_new.png@279,933,60x21",
+      "path": "(render-hook root)/0/0/1/2/0/7/3/3",
+      "center": {
+        "x": 608,
+        "y": 553.5
+      },
+      "bounds": {
+        "x": 578,
+        "y": 543,
+        "width": 60,
+        "height": 21
+      }
+    },
+    {
+      "file": "my_page_work_activity_button.png",
+      "key": "my_page_work_activity_button.png@605,823,104x70",
+      "path": "(render-hook root)/0/0/1/2/0/7/4/0",
+      "center": {
+        "x": 713,
+        "y": 591
+      },
+      "bounds": {
+        "x": 661,
+        "y": 556,
+        "width": 104,
+        "height": 70
+      }
+    },
+    {
+      "file": "badge_base_blue.png",
+      "key": "badge_base_blue.png@915,461,32x34",
+      "path": "(render-hook root)/0/0/1/2/0/7/4/1/0",
+      "center": {
+        "x": 747,
+        "y": 550
+      },
+      "bounds": {
+        "x": 731,
+        "y": 533,
+        "width": 32,
+        "height": 34
+      }
+    },
+    {
+      "file": "text_89",
+      "key": "text_89@0,0,12x22",
+      "path": "(render-hook root)/0/0/1/2/0/7/4/1/1",
+      "center": {
+        "x": 747,
+        "y": 551
+      },
+      "bounds": {
+        "x": 741,
+        "y": 540,
+        "width": 12,
+        "height": 22
+      }
+    },
+    {
+      "file": "common_menu_poker_home_button.png",
+      "key": "common_menu_poker_home_button.png@827,233,114x90",
+      "path": "(render-hook root)/0/0/1/2/0/7/5/0",
+      "center": {
+        "x": 824,
+        "y": 581
+      },
+      "bounds": {
+        "x": 767,
+        "y": 536,
+        "width": 114,
+        "height": 90
+      }
+    },
+    {
+      "file": "common_menu_poker_home_button_produce_icon.png",
+      "key": "common_menu_poker_home_button_produce_icon.png@982,85,102x52",
+      "path": "(render-hook root)/0/0/1/2/0/7/5/0/2",
+      "center": {
+        "x": 826,
+        "y": 564
+      },
+      "bounds": {
+        "x": 775,
+        "y": 538,
+        "width": 102,
+        "height": 52
+      }
+    },
+    {
+      "file": "common_menu_poker_home_button_produce_text.png",
+      "key": "common_menu_poker_home_button_produce_text.png@609,1015,110x25",
+      "path": "(render-hook root)/0/0/1/2/0/7/5/0/3",
+      "center": {
+        "x": 824,
+        "y": 602.5
+      },
+      "bounds": {
+        "x": 769,
+        "y": 590,
+        "width": 110,
+        "height": 25
+      }
+    },
+    {
+      "file": "common_menu_produce_button.png",
+      "key": "common_menu_produce_button.png@491,947,114x90",
+      "path": "(render-hook root)/0/0/1/2/0/7/6/0",
+      "center": {
+        "x": 940,
+        "y": 587
+      },
+      "bounds": {
+        "x": 883,
+        "y": 536,
+        "width": 114,
+        "height": 102
+      }
+    },
+    {
+      "file": "common_menu_produce_button_produce_text.png",
+      "key": "common_menu_produce_button_produce_text.png@113,1058,104x26",
+      "path": "(render-hook root)/0/0/1/2/0/7/6/0/3",
+      "center": {
+        "x": 940,
+        "y": 583
+      },
+      "bounds": {
+        "x": 888,
+        "y": 570,
+        "width": 104,
+        "height": 26
+      }
+    },
+    {
+      "file": "common_menu_button_stamina_gauge.png",
+      "key": "common_menu_button_stamina_gauge.png@467,446,90x14",
+      "path": "(render-hook root)/0/0/1/2/0/7/6/0/7",
+      "center": {
+        "x": 940,
+        "y": 607
+      },
+      "bounds": {
+        "x": 895,
+        "y": 600,
+        "width": 90,
+        "height": 14
+      }
+    },
+    {
+      "file": "text_91",
+      "key": "text_91@0,0,67x20",
+      "path": "(render-hook root)/0/0/1/2/0/7/6/0/8",
+      "center": {
+        "x": 936.5,
+        "y": 609
+      },
+      "bounds": {
+        "x": 903,
+        "y": 599,
+        "width": 67,
+        "height": 20
+      }
+    },
+    {
+      "file": "text_93",
+      "key": "text_93@0,0,11x26",
+      "path": "(render-hook root)/0/0/1/2/0/7/6/0/9",
+      "center": {
+        "x": 940.5,
+        "y": 625
+      },
+      "bounds": {
+        "x": 935,
+        "y": 612,
+        "width": 11,
+        "height": 26
+      }
+    },
+    {
+      "file": "my_page_campaign_badge_default.png",
+      "key": "my_page_campaign_badge_default.png@609,741,114x34",
+      "path": "(render-hook root)/0/0/1/2/0/7/6/0/10/0",
+      "center": {
+        "x": 940,
+        "y": 553
+      },
+      "bounds": {
+        "x": 883,
+        "y": 536,
+        "width": 114,
+        "height": 34
+      }
+    },
+    {
+      "file": "my_page_fes_button.png",
+      "key": "my_page_fes_button.png@945,230,114x90",
+      "path": "(render-hook root)/0/0/1/2/0/7/7/0",
+      "center": {
+        "x": 1056,
+        "y": 581
+      },
+      "bounds": {
+        "x": 999,
+        "y": 536,
+        "width": 114,
+        "height": 90
+      }
+    },
+    {
+      "file": "fes_ticket_base.png",
+      "key": "fes_ticket_base.png@245,885,98x20",
+      "path": "(render-hook root)/0/0/1/2/0/7/7/0/2/0/0",
+      "center": {
+        "x": 1057,
+        "y": 607
+      },
+      "bounds": {
+        "x": 1008,
+        "y": 597,
+        "width": 98,
+        "height": 20
+      }
+    },
+    {
+      "file": "common_menu_button_stamina_gauge_s.png",
+      "key": "common_menu_button_stamina_gauge_s.png@561,446,62x14",
+      "path": "(render-hook root)/0/0/1/2/0/7/7/0/2/0/1",
+      "center": {
+        "x": 1043,
+        "y": 607
+      },
+      "bounds": {
+        "x": 1012,
+        "y": 600,
+        "width": 62,
+        "height": 14
+      }
+    },
+    {
+      "file": "text_119",
+      "key": "text_119@0,0,40x18",
+      "path": "(render-hook root)/0/0/1/2/0/7/7/0/2/0/2",
+      "center": {
+        "x": 1042,
+        "y": 608
+      },
+      "bounds": {
+        "x": 1022,
+        "y": 599,
+        "width": 40,
+        "height": 18
+      }
+    },
+    {
+      "file": "text_121",
+      "key": "text_121@0,0,16x18",
+      "path": "(render-hook root)/0/0/1/2/0/7/7/0/2/0/3",
+      "center": {
+        "x": 1084,
+        "y": 607
+      },
+      "bounds": {
+        "x": 1076,
+        "y": 598,
+        "width": 16,
+        "height": 18
+      }
+    },
+    {
+      "file": "banner_slide_base.png",
+      "key": "banner_slide_base.png@1,602,310x115",
+      "path": "(render-hook root)/0/0/1/2/0/8/0",
+      "center": {
+        "x": 157,
+        "y": 581.5
+      },
+      "bounds": {
+        "x": 2,
+        "y": 524,
+        "width": 310,
+        "height": 115
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/campaign.png",
+      "key": "images/content/my_page/banner_border/campaign.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/0/0",
+      "center": {
+        "x": 182,
+        "y": 580
+      },
+      "bounds": {
+        "x": 66,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/40c2f340fb138c83eef15fefa5253def_00004472/banner.png?v=1794285081",
+      "key": "upload/general_banners/40c2f340fb138c83eef15fefa5253def_00004472/banner.png?v=1794285081@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/0/1",
+      "center": {
+        "x": 191,
+        "y": 580
+      },
+      "bounds": {
+        "x": 85,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/gasha.png",
+      "key": "images/content/my_page/banner_border/gasha.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/1/0",
+      "center": {
+        "x": 430,
+        "y": 580
+      },
+      "bounds": {
+        "x": 314,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/9260f4214938b58d2db0577e6ae42afb_00004470/banner.png?v=1794285066",
+      "key": "upload/general_banners/9260f4214938b58d2db0577e6ae42afb_00004470/banner.png?v=1794285066@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/1/1",
+      "center": {
+        "x": 439,
+        "y": 580
+      },
+      "bounds": {
+        "x": 333,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/gasha.png",
+      "key": "images/content/my_page/banner_border/gasha.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/2/0",
+      "center": {
+        "x": 678,
+        "y": 580
+      },
+      "bounds": {
+        "x": 562,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/5d94b3559bb6b2a6105eb13f3695e64a_00004465/banner.png?v=1794285008",
+      "key": "upload/general_banners/5d94b3559bb6b2a6105eb13f3695e64a_00004465/banner.png?v=1794285008@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/2/1",
+      "center": {
+        "x": 687,
+        "y": 580
+      },
+      "bounds": {
+        "x": 581,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/gasha.png",
+      "key": "images/content/my_page/banner_border/gasha.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/3/0",
+      "center": {
+        "x": 926,
+        "y": 580
+      },
+      "bounds": {
+        "x": 810,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/7c4c0dd7c77abd2c1fedf56983afdaa1_00004464/banner.png?v=1794285002",
+      "key": "upload/general_banners/7c4c0dd7c77abd2c1fedf56983afdaa1_00004464/banner.png?v=1794285002@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/3/1",
+      "center": {
+        "x": 935,
+        "y": 580
+      },
+      "bounds": {
+        "x": 829,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/gasha.png",
+      "key": "images/content/my_page/banner_border/gasha.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/4/0",
+      "center": {
+        "x": 1174,
+        "y": 580
+      },
+      "bounds": {
+        "x": 1058,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/370b3afe79a3106ae10f2372b9308312_00004444/banner.png?v=1793334454",
+      "key": "upload/general_banners/370b3afe79a3106ae10f2372b9308312_00004444/banner.png?v=1793334454@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/4/1",
+      "center": {
+        "x": 1183,
+        "y": 580
+      },
+      "bounds": {
+        "x": 1077,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/gasha.png",
+      "key": "images/content/my_page/banner_border/gasha.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/5/0",
+      "center": {
+        "x": 1422,
+        "y": 580
+      },
+      "bounds": {
+        "x": 1306,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/d2575c16a8da61859a27a11fcbd086d5_00004443/banner.png?v=1793334441",
+      "key": "upload/general_banners/d2575c16a8da61859a27a11fcbd086d5_00004443/banner.png?v=1793334441@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/5/1",
+      "center": {
+        "x": 1431,
+        "y": 580
+      },
+      "bounds": {
+        "x": 1325,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/gasha.png",
+      "key": "images/content/my_page/banner_border/gasha.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/6/0",
+      "center": {
+        "x": 1670,
+        "y": 580
+      },
+      "bounds": {
+        "x": 1554,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/c0dd690147d0f2819c2257a9713f3f96_00004441/banner.png?v=1793334417",
+      "key": "upload/general_banners/c0dd690147d0f2819c2257a9713f3f96_00004441/banner.png?v=1793334417@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/6/1",
+      "center": {
+        "x": 1679,
+        "y": 580
+      },
+      "bounds": {
+        "x": 1573,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/gasha.png",
+      "key": "images/content/my_page/banner_border/gasha.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/7/0",
+      "center": {
+        "x": 1918,
+        "y": 580
+      },
+      "bounds": {
+        "x": 1802,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/943b8a5d2198dd917a947344b0c7eaef_00004418/banner.png?v=1792726651",
+      "key": "upload/general_banners/943b8a5d2198dd917a947344b0c7eaef_00004418/banner.png?v=1792726651@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/7/1",
+      "center": {
+        "x": 1927,
+        "y": 580
+      },
+      "bounds": {
+        "x": 1821,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/gasha.png",
+      "key": "images/content/my_page/banner_border/gasha.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/8/0",
+      "center": {
+        "x": 2166,
+        "y": 580
+      },
+      "bounds": {
+        "x": 2050,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/00000305/banner.png?v=1690857244",
+      "key": "upload/general_banners/00000305/banner.png?v=1690857244@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/8/1",
+      "center": {
+        "x": 2175,
+        "y": 580
+      },
+      "bounds": {
+        "x": 2069,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/campaign.png",
+      "key": "images/content/my_page/banner_border/campaign.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/9/0",
+      "center": {
+        "x": 2414,
+        "y": 580
+      },
+      "bounds": {
+        "x": 2298,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/00000871/banner.png?v=1690780400",
+      "key": "upload/general_banners/00000871/banner.png?v=1690780400@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/9/1",
+      "center": {
+        "x": 2423,
+        "y": 580
+      },
+      "bounds": {
+        "x": 2317,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/campaign.png",
+      "key": "images/content/my_page/banner_border/campaign.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/10/0",
+      "center": {
+        "x": 2662,
+        "y": 580
+      },
+      "bounds": {
+        "x": 2546,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/00000281/banner.png?v=1690780443",
+      "key": "upload/general_banners/00000281/banner.png?v=1690780443@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/10/1",
+      "center": {
+        "x": 2671,
+        "y": 580
+      },
+      "bounds": {
+        "x": 2565,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/campaign.png",
+      "key": "images/content/my_page/banner_border/campaign.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/11/0",
+      "center": {
+        "x": 2910,
+        "y": 580
+      },
+      "bounds": {
+        "x": 2794,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/00000282/banner.png?v=1690780456",
+      "key": "upload/general_banners/00000282/banner.png?v=1690780456@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/11/1",
+      "center": {
+        "x": 2919,
+        "y": 580
+      },
+      "bounds": {
+        "x": 2813,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/campaign.png",
+      "key": "images/content/my_page/banner_border/campaign.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/12/0",
+      "center": {
+        "x": 3158,
+        "y": 580
+      },
+      "bounds": {
+        "x": 3042,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/00000283/banner.png?v=1696910784",
+      "key": "upload/general_banners/00000283/banner.png?v=1696910784@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/12/1",
+      "center": {
+        "x": 3167,
+        "y": 580
+      },
+      "bounds": {
+        "x": 3061,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/campaign.png",
+      "key": "images/content/my_page/banner_border/campaign.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/13/0",
+      "center": {
+        "x": 3406,
+        "y": 580
+      },
+      "bounds": {
+        "x": 3290,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/d632b9e4959c6b09a880f151468146ff_00004450/banner.png?v=1793587809",
+      "key": "upload/general_banners/d632b9e4959c6b09a880f151468146ff_00004450/banner.png?v=1793587809@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/13/1",
+      "center": {
+        "x": 3415,
+        "y": 580
+      },
+      "bounds": {
+        "x": 3309,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/campaign.png",
+      "key": "images/content/my_page/banner_border/campaign.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/14/0",
+      "center": {
+        "x": 3654,
+        "y": 580
+      },
+      "bounds": {
+        "x": 3538,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/60920691bfe4422cbdeabb416d8f81f4_00002283/banner.png?v=1727838141",
+      "key": "upload/general_banners/60920691bfe4422cbdeabb416d8f81f4_00002283/banner.png?v=1727838141@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/14/1",
+      "center": {
+        "x": 3663,
+        "y": 580
+      },
+      "bounds": {
+        "x": 3557,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/event_end.png",
+      "key": "images/content/my_page/banner_border/event_end.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/15/0",
+      "center": {
+        "x": 3902,
+        "y": 580
+      },
+      "bounds": {
+        "x": 3786,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/32e8f39699dd60b4b740e074b79e0f87_00004429/banner.png?v=1793334296",
+      "key": "upload/general_banners/32e8f39699dd60b4b740e074b79e0f87_00004429/banner.png?v=1793334296@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/15/1",
+      "center": {
+        "x": 3911,
+        "y": 580
+      },
+      "bounds": {
+        "x": 3805,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/event_end.png",
+      "key": "images/content/my_page/banner_border/event_end.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/16/0",
+      "center": {
+        "x": 4150,
+        "y": 580
+      },
+      "bounds": {
+        "x": 4034,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/4525495becc7ca25708fc2607c75ad2b_00004398/banner.png?v=1792464341",
+      "key": "upload/general_banners/4525495becc7ca25708fc2607c75ad2b_00004398/banner.png?v=1792464341@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/16/1",
+      "center": {
+        "x": 4159,
+        "y": 580
+      },
+      "bounds": {
+        "x": 4053,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/event_end.png",
+      "key": "images/content/my_page/banner_border/event_end.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/17/0",
+      "center": {
+        "x": -66,
+        "y": 580
+      },
+      "bounds": {
+        "x": -182,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/4525495becc7ca25708fc2607c75ad2b_00004398/banner.png?v=1792464341",
+      "key": "upload/general_banners/4525495becc7ca25708fc2607c75ad2b_00004398/banner.png?v=1792464341@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/17/1",
+      "center": {
+        "x": -57,
+        "y": 580
+      },
+      "bounds": {
+        "x": -163,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "images/content/my_page/banner_border/campaign.png",
+      "key": "images/content/my_page/banner_border/campaign.png@0,0,232x88",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/18/0",
+      "center": {
+        "x": 4398,
+        "y": 580
+      },
+      "bounds": {
+        "x": 4282,
+        "y": 536,
+        "width": 232,
+        "height": 88
+      }
+    },
+    {
+      "file": "upload/general_banners/40c2f340fb138c83eef15fefa5253def_00004472/banner.png?v=1794285081",
+      "key": "upload/general_banners/40c2f340fb138c83eef15fefa5253def_00004472/banner.png?v=1794285081@0,0,212x86",
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0/18/1",
+      "center": {
+        "x": 4407,
+        "y": 580
+      },
+      "bounds": {
+        "x": 4301,
+        "y": 537,
+        "width": 212,
+        "height": 86
+      }
+    },
+    {
+      "file": "more_button.png",
+      "key": "more_button.png@1564,196,42x42",
+      "path": "(render-hook root)/0/0/1/2/0/8/2",
+      "center": {
+        "x": 34,
+        "y": 604
+      },
+      "bounds": {
+        "x": -6,
+        "y": 559,
+        "width": 80,
+        "height": 90
+      }
+    },
+    {
+      "file": "text_83",
+      "key": "text_83@0,0,40x24",
+      "path": "(render-hook root)/0/0/1/2/0/8/3",
+      "center": {
+        "x": 33,
+        "y": 563
+      },
+      "bounds": {
+        "x": 13,
+        "y": 551,
+        "width": 40,
+        "height": 24
+      }
+    },
+    {
+      "file": "drawer_btn_default_logo.png",
+      "key": "drawer_btn_default_logo.png@898,135,80x91",
+      "path": "(render-hook root)/0/1",
+      "center": {
+        "x": 1100,
+        "y": 46
+      },
+      "bounds": {
+        "x": 1060,
+        "y": 0.5,
+        "width": 80,
+        "height": 91
+      }
+    }
+  ],
+  "buttons": [
+    {
+      "name": "fullScreenButton",
+      "path": "(render-hook root)/0/0/1/0/0",
+      "center": {
+        "x": 1100,
+        "y": 184
+      },
+      "bounds": {
+        "x": 1078,
+        "y": 162,
+        "width": 44,
+        "height": 44
+      },
+      "labels": [],
+      "texture": "full_screen_button.png@1558,1038,44x44",
+      "tier": "strong",
+      "id": "fullScreenButton"
+    },
+    {
+      "name": "homeUnitSaveButton",
+      "path": "(render-hook root)/0/0/1/0/2",
+      "center": {
+        "x": 1100,
+        "y": 241
+      },
+      "bounds": {
+        "x": 1078,
+        "y": 219,
+        "width": 44,
+        "height": 44
+      },
+      "labels": [],
+      "texture": "home_unit_save_button.png@1330,1530,44x44",
+      "tier": "strong",
+      "id": "homeUnitSaveButton"
+    },
+    {
+      "name": "homeUnitModeButton",
+      "path": "(render-hook root)/0/0/1/0/3",
+      "center": {
+        "x": 1100,
+        "y": 127
+      },
+      "bounds": {
+        "x": 1078,
+        "y": 105,
+        "width": 44,
+        "height": 44
+      },
+      "labels": [],
+      "texture": "home_unit_mode_button.png@1548,242,44x44",
+      "tier": "strong",
+      "id": "homeUnitModeButton"
+    },
+    {
+      "name": "photoButton",
+      "path": "(render-hook root)/0/0/1/0/4",
+      "center": {
+        "x": 1099,
+        "y": 310
+      },
+      "bounds": {
+        "x": 1061.5,
+        "y": 272.5,
+        "width": 75,
+        "height": 75
+      },
+      "labels": [],
+      "texture": "photo_button.png@531,518,75x75",
+      "tier": "strong",
+      "id": "photoButton"
+    },
+    {
+      "name": "pickupBanner",
+      "path": "(render-hook root)/0/0/1/2/0/2",
+      "center": {
+        "x": 169,
+        "y": 113
+      },
+      "bounds": {
+        "x": 100,
+        "y": 63,
+        "width": 138,
+        "height": 100
+      },
+      "labels": [],
+      "texture": "images/content/my_page/badge/20261110_01.png@0,0,128x100",
+      "tier": "strong",
+      "id": "pickupBanner"
+    },
+    {
+      "name": "eventBanner",
+      "path": "(render-hook root)/0/0/1/2/0/5",
+      "center": {
+        "x": 1002.5,
+        "y": 440.5
+      },
+      "bounds": {
+        "x": 881.17,
+        "y": 365,
+        "width": 242.66,
+        "height": 151
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "id": "eventBanner"
+    },
+    {
+      "name": "jewelCounterButton",
+      "path": "(render-hook root)/0/0/1/2/0/1/3",
+      "center": {
+        "x": 658,
+        "y": 24
+      },
+      "bounds": {
+        "x": 592,
+        "y": 1,
+        "width": 132,
+        "height": 46
+      },
+      "labels": [
+        "77,090",
+        "0"
+      ],
+      "texture": "jewel_counter_button.png@463,1041,132x38",
+      "tier": "strong",
+      "id": "jewelCounterButton"
+    },
+    {
+      "name": "noticeButton",
+      "path": "(render-hook root)/0/0/1/2/0/4/0",
+      "center": {
+        "x": 54,
+        "y": 87.8
+      },
+      "bounds": {
+        "x": 22,
+        "y": 51,
+        "width": 64,
+        "height": 73.5
+      },
+      "labels": [],
+      "texture": "common_menu_notice_button.png@713,823,64x59",
+      "tier": "strong",
+      "id": "noticeButton"
+    },
+    {
+      "name": "shopButton",
+      "path": "(render-hook root)/0/0/1/2/0/4/1",
+      "center": {
+        "x": 54,
+        "y": 231.8
+      },
+      "bounds": {
+        "x": 22,
+        "y": 197,
+        "width": 64,
+        "height": 69.5
+      },
+      "labels": [],
+      "texture": "common_menu_shop_button.png@781,814,64x59",
+      "tier": "strong",
+      "id": "shopButton"
+    },
+    {
+      "name": "menuButton",
+      "path": "(render-hook root)/0/0/1/2/0/4/2",
+      "center": {
+        "x": 54,
+        "y": 302.8
+      },
+      "bounds": {
+        "x": 22,
+        "y": 268,
+        "width": 64,
+        "height": 69.5
+      },
+      "labels": [],
+      "texture": "common_menu_button.png@1504,1248,64x59",
+      "tier": "strong",
+      "id": "menuButton"
+    },
+    {
+      "name": "presentButton",
+      "path": "(render-hook root)/0/0/1/2/0/4/3",
+      "center": {
+        "x": 57,
+        "y": 160.8
+      },
+      "bounds": {
+        "x": 22,
+        "y": 126,
+        "width": 70,
+        "height": 69.5
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": null,
+      "tier": "strong",
+      "id": "presentButton"
+    },
+    {
+      "name": "missionButton",
+      "path": "(render-hook root)/0/0/1/2/0/4/4",
+      "center": {
+        "x": 57,
+        "y": 373.8
+      },
+      "bounds": {
+        "x": 22,
+        "y": 339,
+        "width": 70,
+        "height": 69.5
+      },
+      "labels": [
+        "1"
+      ],
+      "texture": null,
+      "tier": "strong",
+      "id": "missionButton"
+    },
+    {
+      "name": "arrowNext",
+      "path": "(render-hook root)/0/0/1/2/0/5/1",
+      "center": {
+        "x": 1107.3,
+        "y": 429
+      },
+      "bounds": {
+        "x": 1090.83,
+        "y": 407.92,
+        "width": 33,
+        "height": 42.17
+      },
+      "labels": [],
+      "texture": "arrow_next.png@901,222,54x69",
+      "tier": "strong",
+      "id": "arrowNext"
+    },
+    {
+      "name": "arrowPrev",
+      "path": "(render-hook root)/0/0/1/2/0/5/2",
+      "center": {
+        "x": 897.7,
+        "y": 429
+      },
+      "bounds": {
+        "x": 881.17,
+        "y": 407.92,
+        "width": 33,
+        "height": 42.17
+      },
+      "labels": [],
+      "texture": "arrow_prev.png@814,616,54x69",
+      "tier": "strong",
+      "id": "arrowPrev"
+    },
+    {
+      "name": "gashaButton",
+      "path": "(render-hook root)/0/0/1/2/0/7/1",
+      "center": {
+        "x": 395,
+        "y": 591
+      },
+      "bounds": {
+        "x": 343,
+        "y": 556,
+        "width": 104,
+        "height": 70
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "id": "gashaButton"
+    },
+    {
+      "name": "idolButton",
+      "path": "(render-hook root)/0/0/1/2/0/7/2",
+      "center": {
+        "x": 501,
+        "y": 591
+      },
+      "bounds": {
+        "x": 449,
+        "y": 556,
+        "width": 104,
+        "height": 70
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "id": "idolButton"
+    },
+    {
+      "name": "pDeskMiniGameButton",
+      "path": "(render-hook root)/0/0/1/2/0/7/3",
+      "center": {
+        "x": 607,
+        "y": 562.5
+      },
+      "bounds": {
+        "x": 534,
+        "y": 499,
+        "width": 146,
+        "height": 127
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "id": "pDeskMiniGameButton"
+    },
+    {
+      "name": "workActivityButton",
+      "path": "(render-hook root)/0/0/1/2/0/7/4",
+      "center": {
+        "x": 713,
+        "y": 579.5
+      },
+      "bounds": {
+        "x": 661,
+        "y": 533,
+        "width": 104,
+        "height": 93
+      },
+      "labels": [
+        "完了まで",
+        " ",
+        "1"
+      ],
+      "texture": null,
+      "tier": "strong",
+      "id": "workActivityButton"
+    },
+    {
+      "name": "pokerHomeButton",
+      "path": "(render-hook root)/0/0/1/2/0/7/5",
+      "center": {
+        "x": 824,
+        "y": 581
+      },
+      "bounds": {
+        "x": 767,
+        "y": 536,
+        "width": 114,
+        "height": 90
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "id": "pokerHomeButton"
+    },
+    {
+      "name": "produceButton",
+      "path": "(render-hook root)/0/0/1/2/0/7/6",
+      "center": {
+        "x": 940,
+        "y": 587
+      },
+      "bounds": {
+        "x": 883,
+        "y": 536,
+        "width": 114,
+        "height": 102
+      },
+      "labels": [
+        "300/300",
+        " "
+      ],
+      "texture": null,
+      "tier": "strong",
+      "id": "produceButton"
+    },
+    {
+      "name": "fesButton",
+      "path": "(render-hook root)/0/0/1/2/0/7/7",
+      "center": {
+        "x": 1056,
+        "y": 581
+      },
+      "bounds": {
+        "x": 999,
+        "y": 536,
+        "width": 114,
+        "height": 90
+      },
+      "labels": [
+        "20/20",
+        "+0",
+        "あと",
+        "30:00"
+      ],
+      "texture": null,
+      "tier": "strong",
+      "id": "fesButton"
+    },
+    {
+      "name": "moreButton",
+      "path": "(render-hook root)/0/0/1/2/0/8/2",
+      "center": {
+        "x": 34,
+        "y": 604
+      },
+      "bounds": {
+        "x": -6,
+        "y": 559,
+        "width": 80,
+        "height": 90
+      },
+      "labels": [],
+      "texture": "more_button.png@1564,196,42x42",
+      "tier": "strong",
+      "id": "moreButton"
+    },
+    {
+      "name": "jewelPlusButton",
+      "path": "(render-hook root)/0/0/1/2/0/1/1/3",
+      "center": {
+        "x": 557,
+        "y": 29
+      },
+      "bounds": {
+        "x": 536,
+        "y": 8,
+        "width": 42,
+        "height": 42
+      },
+      "labels": [],
+      "texture": "common_menu_jewel_plus_button.png@1023,963,42x42",
+      "tier": "strong",
+      "id": "jewelPlusButton"
+    },
+    {
+      "name": "rightCircleButton",
+      "path": "(render-hook root)/0/0/1/2/0/1/2/4",
+      "center": {
+        "x": 1022,
+        "y": 28
+      },
+      "bounds": {
+        "x": 1006,
+        "y": 12,
+        "width": 32,
+        "height": 32
+      },
+      "labels": [],
+      "texture": "right_circle_button.png@1221,235,32x32",
+      "tier": "strong",
+      "id": "rightCircleButton"
+    },
+    {
+      "name": "button",
+      "path": "(render-hook root)/0/0/1/2/0/4/3/0",
+      "center": {
+        "x": 54,
+        "y": 166
+      },
+      "bounds": {
+        "x": 22,
+        "y": 136.5,
+        "width": 64,
+        "height": 59
+      },
+      "labels": [],
+      "texture": "common_menu_present_button.png@774,751,64x59",
+      "tier": "strong",
+      "id": "button"
+    },
+    {
+      "name": "button",
+      "path": "(render-hook root)/0/0/1/2/0/4/4/0",
+      "center": {
+        "x": 54,
+        "y": 379
+      },
+      "bounds": {
+        "x": 22,
+        "y": 349.5,
+        "width": 64,
+        "height": 59
+      },
+      "labels": [],
+      "texture": "common_menu_mission_button.png@996,748,64x59",
+      "tier": "strong",
+      "id": "button"
+    },
+    {
+      "name": "button",
+      "path": "(render-hook root)/0/0/1/2/0/7/3/0",
+      "center": {
+        "x": 608,
+        "y": 591
+      },
+      "bounds": {
+        "x": 555,
+        "y": 556,
+        "width": 106,
+        "height": 70
+      },
+      "labels": [],
+      "texture": "common_menu_p_desk_mini_game_button.png@907,472,106x70",
+      "tier": "strong",
+      "id": "button"
+    },
+    {
+      "name": "commonMenuWorkActivityButton",
+      "path": "(render-hook root)/0/0/1/2/0/7/4/0",
+      "center": {
+        "x": 713,
+        "y": 591
+      },
+      "bounds": {
+        "x": 661,
+        "y": 556,
+        "width": 104,
+        "height": 70
+      },
+      "labels": [
+        "完了まで",
+        " "
+      ],
+      "texture": "my_page_work_activity_button.png@605,823,104x70",
+      "tier": "strong",
+      "id": "commonMenuWorkActivityButton"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/1",
+      "center": {
+        "x": 1100,
+        "y": 46
+      },
+      "bounds": {
+        "x": 1060,
+        "y": 0.5,
+        "width": 80,
+        "height": 91
+      },
+      "labels": [
+        "0"
+      ],
+      "texture": "drawer_btn_default_logo.png@898,135,80x91",
+      "tier": "strong",
+      "id": "tex:drawer_btn_default_logo.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/0/0/3/3/0",
+      "center": {
+        "x": 576,
+        "y": 560.8
+      },
+      "bounds": {
+        "x": 385.31,
+        "y": 98.88,
+        "width": 381.38,
+        "height": 923.87
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "id": "path:(render-hook root)/0/0/0/0/3/3/0"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/1/2/0/5/4/0",
+      "center": {
+        "x": 979,
+        "y": 507.5
+      },
+      "bounds": {
+        "x": 971.5,
+        "y": 500,
+        "width": 15,
+        "height": 15
+      },
+      "labels": [],
+      "texture": "indicator_off.png@572,603,15x15",
+      "tier": "strong",
+      "id": "tex:indicator_off.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/1/2/0/5/4/2",
+      "center": {
+        "x": 1003,
+        "y": 507.5
+      },
+      "bounds": {
+        "x": 995.5,
+        "y": 500,
+        "width": 15,
+        "height": 15
+      },
+      "labels": [],
+      "texture": "indicator_off.png@572,603,15x15",
+      "tier": "strong",
+      "id": "tex:indicator_off.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/1/2/0/5/4/4",
+      "center": {
+        "x": 1027,
+        "y": 507.5
+      },
+      "bounds": {
+        "x": 1019.5,
+        "y": 500,
+        "width": 15,
+        "height": 15
+      },
+      "labels": [],
+      "texture": "indicator_off.png@572,603,15x15",
+      "tier": "strong",
+      "id": "tex:indicator_off.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0",
+      "center": {
+        "x": 2166,
+        "y": 580
+      },
+      "bounds": {
+        "x": -182,
+        "y": 536,
+        "width": 4696,
+        "height": 88
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "id": "path:(render-hook root)/0/0/1/2/0/8/1/0/0"
+    }
+  ],
+  "candidates": [
+    {
+      "name": "bannerSlide",
+      "path": "(render-hook root)/0/0/1/2/0/8",
+      "center": {
+        "x": 153,
+        "y": 586.5
+      },
+      "bounds": {
+        "x": -6,
+        "y": 524,
+        "width": 318,
+        "height": 125
+      },
+      "labels": [
+        "1/17"
+      ],
+      "texture": null,
+      "tier": "weak",
+      "id": "bannerSlide"
+    },
+    {
+      "name": "eventBanner",
+      "path": "(render-hook root)/0/0/1/2/0/5/0",
+      "center": {
+        "x": 1005,
+        "y": 435
+      },
+      "bounds": {
+        "x": 890,
+        "y": 365,
+        "width": 230,
+        "height": 140
+      },
+      "labels": [],
+      "texture": "images/content/game_event/banner/30043.png@0,0,230x140",
+      "tier": "weak",
+      "id": "eventBanner"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/1/2/0/4/0/2",
+      "center": {
+        "x": 54,
+        "y": 95
+      },
+      "bounds": {
+        "x": 22,
+        "y": 65.5,
+        "width": 64,
+        "height": 59
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "weak",
+      "id": "path:(render-hook root)/0/0/1/2/0/4/0/2"
+    }
+  ],
+  "backgrounds": [
+    {
+      "name": null,
+      "path": "(render-hook root)/0",
+      "bounds": {
+        "x": -6,
+        "y": 0,
+        "width": 1146,
+        "height": 1022.75
+      },
+      "tier": "strong"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/0/0/1",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1136,
+        "height": 640
+      },
+      "tier": "strong"
+    }
+  ],
+  "dupes": 6,
+  "excluded": [
+    {
+      "path": "(render-hook root)/0/0/1/0/1",
+      "name": "charaChangeButton",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/1/2/0/1/0/2",
+      "name": "platformButton",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/1/2/0/5/4/3",
+      "name": null,
+      "events": [],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/1/2/0/5/4/5",
+      "name": null,
+      "events": [],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/1/2/0/6",
+      "name": "shopBanner",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/1/2/0/10/4",
+      "name": "closeIconButton",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/1/2/0/11/0",
+      "name": null,
+      "events": [],
+      "reason": "invisible-chain"
+    }
+  ],
+  "tappableUnnamed": 3,
+  "semanticEvents": [
+    {
+      "path": "(render-hook root)/0/0",
+      "name": null,
+      "events": [
+        "showAnnouncePop",
+        "closeAnnouncePop",
+        "showMyPageCommunication",
+        "listenComment",
+        "goToPhoto",
+        "changeHomeDisplayType",
+        "showSavePreset"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0",
+      "name": null,
+      "events": [
+        "tapBgImage",
+        "longPressBgImage",
+        "longPressAndFlickBgImage",
+        "tapIdolSpine",
+        "touchStartIdolSpine",
+        "longPressIdolSpine"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/1/0",
+      "name": "idolUi",
+      "events": [
+        "fullScreen",
+        "changeHomeDisplayType",
+        "goToPhoto",
+        "showSavePreset",
+        "playIdolVoiceFailure",
+        "voiceEnded"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/1/0/5",
+      "name": "idolBalloon",
+      "events": [
+        "playVoiceStart",
+        "playIdolVoiceFailure",
+        "voiceEnded"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/1/2",
+      "name": "commonMenu",
+      "events": [
+        "showLoading",
+        "hideLoading",
+        "showDialog",
+        "showAnnouncePop",
+        "closeAnnouncePop",
+        "showCommonMenu",
+        "closeCommonMenu",
+        "longPressNotice"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/1/2/0",
+      "name": null,
+      "events": [
+        "fes",
+        "jointFes",
+        "gasha",
+        "idol",
+        "producerDesk",
+        "miniGamePortal",
+        "mission",
+        "workActivity",
+        "produce",
+        "pokerHome",
+        "shop",
+        "present",
+        "notice",
+        "longPressNotice",
+        "selectBanner",
+        "profile",
+        "commonMenu",
+        "pickupBanner",
+        "jewelPurchase",
+        "goToProducerDesk"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/1/2/0/1",
+      "name": "status",
+      "events": [
+        "platform",
+        "jewelPurchase",
+        "goToProducerDesk",
+        "goToJewelCounter"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/1/2/0/8",
+      "name": "bannerSlide",
+      "events": [
+        "selectBanner",
+        "more"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/1/2/0/8/1/0/0",
+      "name": null,
+      "events": [
+        "endSwipe"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/1/2/0/10",
+      "name": "bannerList",
+      "events": [
+        "selectBanner",
+        "close"
+      ]
+    }
+  ],
+  "textures": {
+    "candidatePath": "render-hook",
+    "unique": 147,
+    "classification": {
+      "semantic": 147,
+      "hashed": 0,
+      "other": 0
+    },
+    "top": [
+      {
+        "id": "spine/characters/stand/001/data.json_atlas_page_data.png",
+        "count": 56
+      },
+      {
+        "id": "/assets/35d58b47868cd06f710cdea75deec5b1a3afd32936267331613871513322ee62?v=9",
+        "count": 56
+      },
+      {
+        "id": "images/ui/my_page/parts.json_image",
+        "count": 39
+      },
+      {
+        "id": "/assets/7f697481939646e7371fd37596e0055b265b229c4f94dffac38bf51b87fce6a4?v=49",
+        "count": 39
+      },
+      {
+        "id": "images/ui/common/parts.json_image",
+        "count": 25
+      },
+      {
+        "id": "/assets/339f113f638b026327dc3b5f678083c1cacf49073f2fa85574f4ae9c7dde8fbb?v=49",
+        "count": 25
+      },
+      {
+        "id": "images/content/my_page/banner_border/campaign.png",
+        "count": 16
+      },
+      {
+        "id": "/assets/2f7aa4ddb3a34dcc29e00535626fd82ca9d149655883bb5a5a3eac7bee2e6970?v=3",
+        "count": 16
+      },
+      {
+        "id": "images/content/my_page/banner_border/gasha.png",
+        "count": 16
+      },
+      {
+        "id": "/assets/2ea5cb08f06198ab5f08750221c72b8defb88ba661e61002d510322eabf44495?v=3",
+        "count": 16
+      },
+      {
+        "id": "images/ui/common/parts_buttons.json_image",
+        "count": 10
+      },
+      {
+        "id": "/assets/8f5a4652a6d1d7a160fa53c7c06f245463066358eaf592a4be18e5a7a634f24a?v=85",
+        "count": 10
+      },
+      {
+        "id": "common_menu_badge_new.png",
+        "count": 7
+      },
+      {
+        "id": "images/content/my_page/banner_border/event_end.png",
+        "count": 6
+      },
+      {
+        "id": "/assets/82b78308f00889cc2fdfae612fe1b5bdb0a6a14e1aa586833e137b525eae0e1f?v=3",
+        "count": 6
+      },
+      {
+        "id": "badge_base.png",
+        "count": 4
+      },
+      {
+        "id": "upload/general_banners/40c2f340fb138c83eef15fefa5253def_00004472/banner.png?v=1794285081",
+        "count": 4
+      },
+      {
+        "id": "/assets/31e7fd47f40eb2f047798c3fb2265d549fc0dffcc493d2b33e77f007a8f285c1?v=1794285081",
+        "count": 4
+      },
+      {
+        "id": "upload/general_banners/4525495becc7ca25708fc2607c75ad2b_00004398/banner.png?v=1792464341",
+        "count": 4
+      },
+      {
+        "id": "/assets/515d88801e6a11097e8cb15e9d0a5bef7fcbc881bdadf017776105ad29a850ea?v=1792464341",
+        "count": 4
+      },
+      {
+        "id": "indicator_off.png",
+        "count": 3
+      },
+      {
+        "id": "indicator_on.png",
+        "count": 3
+      },
+      {
+        "id": "images/content/home_deck_background/bg/00001.jpg",
+        "count": 2
+      },
+      {
+        "id": "/assets/061c1f16c115e58abe16e8792faa316fe5fd12f9bda86d52403bc48d435e8554?v=8",
+        "count": 2
+      },
+      {
+        "id": "my_page_idol_balloon_base.png",
+        "count": 2
+      },
+      {
+        "id": "/assets/34b62a9e7c7dbc6a65236863c97846b0cadc7a27ca8cd2ed0ff5f5177291f40c?v=9",
+        "count": 2
+      },
+      {
+        "id": "text_113",
+        "count": 2
+      },
+      {
+        "id": "text_115",
+        "count": 2
+      },
+      {
+        "id": "right_circle_button.png",
+        "count": 2
+      },
+      {
+        "id": "text_97",
+        "count": 2
+      },
+      {
+        "id": "text_99",
+        "count": 2
+      },
+      {
+        "id": "text_101",
+        "count": 2
+      },
+      {
+        "id": "text_103",
+        "count": 2
+      },
+      {
+        "id": "text_105",
+        "count": 2
+      },
+      {
+        "id": "text_107",
+        "count": 2
+      },
+      {
+        "id": "text_95",
+        "count": 2
+      },
+      {
+        "id": "images/content/my_page/badge/20261110_01.png",
+        "count": 2
+      },
+      {
+        "id": "/assets/4dccde63dcf6d6013c1a93f1c925e971696a553f277708888a4aad39954da9a2?v=1",
+        "count": 2
+      },
+      {
+        "id": "text_109",
+        "count": 2
+      },
+      {
+        "id": "text_111",
+        "count": 2
+      },
+      {
+        "id": "images/content/game_event/banner/30043.png",
+        "count": 2
+      },
+      {
+        "id": "/assets/a2f6ff5ac5badefc09fb4c00c2cba2cffcc7fda41cc02a01d60f37f04678b03d?v=1",
+        "count": 2
+      },
+      {
+        "id": "text_85",
+        "count": 2
+      },
+      {
+        "id": "text_87",
+        "count": 2
+      },
+      {
+        "id": "text_89",
+        "count": 2
+      },
+      {
+        "id": "text_91",
+        "count": 2
+      },
+      {
+        "id": "text_93",
+        "count": 2
+      },
+      {
+        "id": "text_119",
+        "count": 2
+      },
+      {
+        "id": "text_121",
+        "count": 2
+      },
+      {
+        "id": "text_123",
+        "count": 2
+      },
+      {
+        "id": "text_125",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/9260f4214938b58d2db0577e6ae42afb_00004470/banner.png?v=1794285066",
+        "count": 2
+      },
+      {
+        "id": "/assets/0f89e4bd21b6460985f6135ae53a296a86b62dc45cbcfab8d0d635fdbfcde9c2?v=1794285066",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/5d94b3559bb6b2a6105eb13f3695e64a_00004465/banner.png?v=1794285008",
+        "count": 2
+      },
+      {
+        "id": "/assets/3234be7aac721ed4334e35dfec905ad1bcadc73a952727891121eef69e22f765?v=1794285008",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/7c4c0dd7c77abd2c1fedf56983afdaa1_00004464/banner.png?v=1794285002",
+        "count": 2
+      },
+      {
+        "id": "/assets/6a2a96c771f1fd30b186c87220756c5a7c3de8c5f5b13e30f4aee767be4bd4fb?v=1794285002",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/370b3afe79a3106ae10f2372b9308312_00004444/banner.png?v=1793334454",
+        "count": 2
+      },
+      {
+        "id": "/assets/92eb57b582ac21e2d5d74ad78e55a91702774688b8f3096b7ab67dfafd72970c?v=1793334454",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/d2575c16a8da61859a27a11fcbd086d5_00004443/banner.png?v=1793334441",
+        "count": 2
+      },
+      {
+        "id": "/assets/3d7d68d6b1ad1b3d7b8b251a055f2a7038094cd982af066cac209efc2e0ad456?v=1793334441",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/c0dd690147d0f2819c2257a9713f3f96_00004441/banner.png?v=1793334417",
+        "count": 2
+      },
+      {
+        "id": "/assets/c1ef780a9af8e6066a8a0170e3ad9dbba684a444af4155fe78bf6315503c6dab?v=1793334417",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/943b8a5d2198dd917a947344b0c7eaef_00004418/banner.png?v=1792726651",
+        "count": 2
+      },
+      {
+        "id": "/assets/fa226e41c05d4cac61b4b5a4424fe7d0af89e91c187b71e4ac234606273775fd?v=1792726651",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/00000305/banner.png?v=1690857244",
+        "count": 2
+      },
+      {
+        "id": "/assets/f7807cf20353d5877bebb134f6b4d66c1b48d3fd6d097e60f2cb481ac7fec5c7?v=1690857244",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/00000871/banner.png?v=1690780400",
+        "count": 2
+      },
+      {
+        "id": "/assets/96f90b30b9679d6bc7c5b43e10905649be93d6adefa4b967c70ca7f11f908cde?v=1690780400",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/00000281/banner.png?v=1690780443",
+        "count": 2
+      },
+      {
+        "id": "/assets/434c4ab4df5d1ed0c6dda9889d705612b7f689a4929833bbc0b64e91e0f562a7?v=1690780443",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/00000282/banner.png?v=1690780456",
+        "count": 2
+      },
+      {
+        "id": "/assets/bd5cda744ff82aee0bf54078283601f925fb927cecfd122696594de5009d8cc0?v=1690780456",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/00000283/banner.png?v=1696910784",
+        "count": 2
+      },
+      {
+        "id": "/assets/aef290419a47d1c1ad57ef92a484ad7b344cda12a7720368382d9b44fe551aff?v=1696910784",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/d632b9e4959c6b09a880f151468146ff_00004450/banner.png?v=1793587809",
+        "count": 2
+      },
+      {
+        "id": "/assets/3eb6c841a42cac58bb4388db70e49c328032572559c5cb691e8132da61d25217?v=1793587809",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/60920691bfe4422cbdeabb416d8f81f4_00002283/banner.png?v=1727838141",
+        "count": 2
+      },
+      {
+        "id": "/assets/27757732d2b21e3d1a100ee6d9cf218d97181be01e65813855eb3940f4c4949f?v=1727838141",
+        "count": 2
+      },
+      {
+        "id": "upload/general_banners/32e8f39699dd60b4b740e074b79e0f87_00004429/banner.png?v=1793334296",
+        "count": 2
+      }
+    ]
+  },
+  "counts": {
+    "nodes": 421,
+    "texts": 16,
+    "images": 116,
+    "buttons": 34,
+    "candidates": 3,
+    "backgrounds": 2,
+    "semanticEventNodes": 10
+  }
+}
