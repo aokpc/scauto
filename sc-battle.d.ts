@@ -25,6 +25,20 @@ interface ScBattleConfig {
   memory: 'la' | 'now';
   /** memory='la' でも、これだけターン温存したら撃つ (撃ち漏らし防止) */
   memoryHoldTurns: number;
+  /** 手札を1枚ずつタップして詳細 (実倍率・基礎能力・バフ%) を読み、予測アピールに使う */
+  cardDetail: boolean;
+  /** 開始時に審査員詳細ダイアログから興味値の実数 (現在/最大) を読む */
+  judgeDetail: boolean;
+}
+
+/** 審査員詳細ダイアログから読んだ興味値の実数 (タイトルから属性も分かる) */
+interface ScBattleJudgeInfo {
+  /** 現在の興味値 */
+  cur: number;
+  /** 最大値 (TA ロックは max/2) */
+  max: number;
+  /** 属性 (1=Vo / 2=Da / 3=Vi)。タイトルから読めなければ null */
+  attr: number | null;
 }
 
 interface ScBattleLogEntry {
@@ -63,6 +77,8 @@ interface ScBattleStatus {
   config: ScBattleConfig;
   /** start 時に取得したデッキ (stop でクリア)。未取得なら null */
   deck: ScBattleDeckInfo | null;
+  /** start 時に取得した審査員の興味値実数 (審査員インデックス順、stop でクリア) */
+  judges: (ScBattleJudgeInfo | null)[] | null;
   log: ScBattleLogEntry[];
 }
 

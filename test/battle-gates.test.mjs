@@ -107,6 +107,9 @@ sandbox.window = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(src, sandbox);
 const util = sandbox.window.__battleUtil;
+// 既存シナリオは従来経路 (同倍率仮定・開始時読み取りなし) を検証する
+sandbox.__scBattle.config.cardDetail = false;
+sandbox.__scBattle.config.judgeDetail = false;
 assert.ok(util, '__battleUtil がある');
 assert.equal(typeof util.mskill, 'function', 'mskill が追加されている');
 
@@ -444,5 +447,123 @@ assert.ok(Date.now() - util.lastfail < 5000, 'R: 見送りで lastfail が立つ
 sandbox.__scProbe.snapshot = keepSnap;
 sandbox.__scProbe.snapshotWithTree = keepSnapTree;
 console.log('ok R: 思い出アピールも選択 UI を確認する');
+
+// S. 札詳細読み: 各札をタップして実倍率・基礎能力を読み、予測アピールで選ぶ。
+//    詳細では Vo 札 (100×3.0倍=300) が一致 Da 札 (100×1倍×2=200) に勝つ
+//    (同倍率仮定の従来経路では Da が選ばれる条件で検証する)
+sandbox.__scBattle.config.cardDetail = true;
+sandbox.__scBattle.config.stats = { vo: 100, da: 100, vi: 100 };
+sandbox.__scBattle.config.trend = null;
+util.mode = 2;
+const cardDetails = [
+  { name: 'ボーカルアピール', effect: 'Vocal3倍アピール', status: '100' },
+  { name: 'ダンスアピールI', effect: 'Dance1倍アピール', status: '100' },
+  { name: 'ビジュアルアピール', effect: 'Visual1倍アピール', status: '100' },
+];
+const detailSnap = () => {
+  const last = taps[taps.length - 1];
+  const idx = Math.round((last.x - 423.45) / 100);
+  const d = cardDetails[idx];
+  return {
+    images: [{ file: 'skill_detail_base.png', path: '(render-hook root)/0/0/6/0/0/0/0', center: { x: 451, y: 210 }, bounds: { x: 305, y: 134, width: 292, height: 152 } }],
+    texts: [
+      { text: d.name, path: '(render-hook root)/0/0/6/0/0/2', center: { x: 381, y: 215 } },
+      { text: d.effect, path: '(render-hook root)/0/0/6/0/0/3', center: { x: 389, y: 238 } },
+      { text: d.status, path: '(render-hook root)/0/0/6/0/0/4/1', center: { x: 469, y: 154 } },
+    ],
+    coordinate: { logical: { width: 1136, height: 640 } },
+  };
+};
+sandbox.__scProbe.snapshotWithTree = detailSnap;
+sandbox.__scProbe.snapshot = detailSnap;
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn({
+  images: ICONS,
+  tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+}));
+assert.deepEqual(taps, [
+  { x: 423.45, y: 584.93 }, { x: 523.45, y: 584.93 }, { x: 623.45, y: 584.93 },
+  { x: 423.45, y: 584.93 }, // 勝ち札 (Vo) の打ち直し
+  { x: 140, y: 220 },       // 審査員 (Da)
+], 'S: 詳細読みの予測で Vo 札を選び、審査員を叩く');
+console.log('ok S: 札詳細読みで予測アピールが変わる');
+
+// T. 詳細が読めない (矢印のみで詳細ベース無し) 場合は従来経路に落ちる
+const arrowSnap = () => ({
+  images: [{ file: 'judge_target_arrow.png', path: '(render-hook root)/0/0/4/0/1', center: { x: 160, y: 94 } }],
+  texts: [], coordinate: { logical: { width: 1136, height: 640 } },
+});
+sandbox.__scProbe.snapshotWithTree = arrowSnap;
+sandbox.__scProbe.snapshot = arrowSnap;
+sandbox.__scBattle.config.stats = { vo: 100, da: 500, vi: 100 };
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn({
+  images: ICONS,
+  tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+}));
+assert.deepEqual(taps, [
+  { x: 423.45, y: 584.93 }, // 詳細読みを試みて失敗
+  { x: 523.45, y: 584.93 }, // 従来経路で Da 札
+  { x: 140, y: 220 },
+], 'T: 詳細が読めなければ従来経路');
+sandbox.__scBattle.config.cardDetail = false;
+sandbox.__scProbe.snapshot = keepSnap;
+sandbox.__scProbe.snapshotWithTree = keepSnapTree;
+console.log('ok T: 詳細読み失敗時はフォールバック');
+
+// U. 審査員詳細: 在席中の審査員をタップして興味値の実数 (現在/最大) を読む
+sandbox.__scBattle.config.gamemode = 0;
+const judgeCenters = [{ x: 40, y: 220 }, { x: 140, y: 220 }, { x: 240, y: 220 }];
+const dlgIndex = () => {
+  for (let i = taps.length - 1; i >= 0; i--) {
+    const t = taps[i];
+    if (t.x === 568 && t.y === 564) return -1;
+    const ji = judgeCenters.findIndex((c) => c.x === t.x && c.y === t.y);
+    if (ji >= 0) return ji;
+  }
+  return -1;
+};
+const dlgSnap = () => {
+  const di = dlgIndex();
+  const s = { tree: buildTree(true), images: [], texts: [], buttons: [], coordinate: { logical: { width: 1136, height: 640 } } };
+  if (di >= 0) {
+    s.texts = [
+      { text: ['Vocal審査員', 'Dance審査員', 'Visual審査員'][di], path: '(render-hook root)/0/0/11/1/0/9', center: { x: 568, y: 60 } },
+      { text: '興味値', path: '(render-hook root)/0/0/11/1/1/1/5', center: { x: 435, y: 117 } },
+      { text: '0 / 40,000', path: '(render-hook root)/0/0/11/1/1/1/6', center: { x: 550, y: 117 } },
+    ];
+    s.buttons = [{ name: null, path: '(render-hook root)/0/0/11/1/2/0', center: { x: 568, y: 564 }, texture: 'close_button.png@1,334,148x70' }];
+  }
+  return s;
+};
+sandbox.__scProbe.snapshotWithTree = dlgSnap;
+sandbox.__scProbe.snapshot = dlgSnap;
+sandbox.__scBattle.start(); // S.running を立てる (judgeDetail=false なので自動取得は走らない)
+await flush(); await flush();
+taps.length = 0; runCalls.length = 0;
+const infos = await util.readJudgeInterests();
+assert.deepEqual(infos, [
+  { cur: 0, max: 40000, attr: 1 },
+  { cur: 0, max: 40000, attr: 2 },
+  { cur: 0, max: 40000, attr: 3 },
+], 'U: 3審査員の実数が読める');
+assert.deepEqual(taps, [
+  { x: 40, y: 220 }, { x: 568, y: 564 },
+  { x: 140, y: 220 }, { x: 568, y: 564 },
+  { x: 240, y: 220 }, { x: 568, y: 564 },
+], 'U: 審査員タップ→閉じる、を3人分');
+assert.deepEqual(sandbox.__scBattle.status().judges, infos, 'U: status に judges が出る');
+// 実数で満タン判定: judgeInfo で cur>=max の審査員は在席扱いしない
+util.state.judge[1].interesting = 50; util.state.judge[2].interesting = 50; util.state.judge[3].interesting = 50;
+util.judgeInfo = [{ cur: 40000, max: 40000, attr: 1 }, { cur: 0, max: 40000, attr: 2 }, null];
+util.mode = 1;
+assert.equal(util.pickJudge(), 2, 'U: 満タンの審査員1を避けて2を選ぶ');
+util.judgeInfo = null;
+sandbox.__scBattle.stop('test');
+sandbox.__scProbe.snapshot = keepSnap;
+sandbox.__scProbe.snapshotWithTree = keepSnapTree;
+console.log('ok U: 審査員詳細の実数読み取り');
 
 console.log('BATTLE GATES TESTS PASSED');

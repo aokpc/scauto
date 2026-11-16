@@ -43,6 +43,10 @@
                          // null の間は特化札優先 (従来動作)
         memory: 'la',    // 思い出アピール: 'la' = LA のとどめ用に温存 / 'now' = 溜まったら即撃ち (従来)
         memoryHoldTurns: 4, // 'la' でも、これだけターン温存したら撃つ (撃ち漏らし防止)
+        cardDetail: true,  // 手札を1枚ずつタップし、詳細 (実倍率・基礎能力・バフ%) を
+                           // 読んで予測アピールに使う。アイコンは属性しか表さないため、
+                           // 同倍率仮定 (フォールバック) より正確になる
+        judgeDetail: true, // 開始時に審査員詳細ダイアログから興味値の実数 (現在/最大) を読む
     };
 
     var S = {
@@ -52,6 +56,7 @@
         startedAt: 0,
         ticks: 0,
         deckBusy: false, // デッキ取得中 (一時停止を開いている間は tick しない)
+        judgeBusy: false, // 審査員詳細の取得中 (ダイアログを開いている間は tick しない)
         log: [],         // {at, msg} 直近100件
         stopReason: null,
     };
@@ -258,6 +263,11 @@
         // start 時に1回だけ取得し (オーディションのみ)、stop で null に戻す。
         deckInfo: null,
 
+        // 審査員詳細ダイアログから読んだ興味値の実数 (審査員インデックス順)。
+        // [{cur, max, attr}|null, ...]。start 時に1回だけ取得し、stop で null。
+        // ゲージ幅プロキシと違い「現在 / 最大」がそのまま分かる (TA ロックは max/2)。
+        judgeInfo: null,
+
         /**
          * @param {ScSnapshotWithTree} snap 
          */
@@ -286,7 +296,7 @@
             this.state.turn++;
             var judgeLeft = false;
             for (var jj = 1; jj <= 3; jj++) {
-                if (this.state.judge[jj].interesting !== 100) this.state.seen[jj] = true;
+                if (this.judgePresent(jj)) this.state.seen[jj] = true;
                 else if (this.state.seen[jj]) judgeLeft = true;
             }
             if (!!snap.images.find(e => e.file === "icon_heart_100.png")) {
@@ -317,7 +327,7 @@
             if (config.memory === 'now') return true;
             var present = 0;
             for (var j = 1; j <= 3; j++) {
-                if (this.state.judge[j].interesting !== 100) present++;
+                if (this.judgePresent(j)) present++;
             }
             if (present <= 1) return true;
             if (judgeLeft) return true;
@@ -348,6 +358,17 @@
             return judgeOf[1] || this.mode;
         },
         /**
+         * 審査員が在席しているか。基本はゲージ幅プロキシ (state.judge) で
+         * 判断し、審査員詳細の実数 (judgeInfo) があって現在値が最大に
+         * 達していれば退場として扱う。
+         * @param {number} j 審査員番号 1〜3
+         */
+        judgePresent(j) {
+            if (this.judgeInfo && this.judgeInfo[j - 1] &&
+                this.judgeInfo[j - 1].cur >= this.judgeInfo[j - 1].max) return false;
+            return this.state.judge[j].interesting !== 100;
+        },
+        /**
          * 実際にアピールする審査員。本命が退場済みなら流行順 → 番号順に
          * 在席している審査員を選ぶ。誰もいなければ null。
          */
@@ -363,7 +384,7 @@
                 if (order.indexOf(j) < 0) order.push(j);
             });
             for (var i = 0; i < order.length; i++) {
-                if (this.state.judge[order[i]].interesting !== 100) return order[i];
+                if (this.judgePresent(order[i])) return order[i];
             }
             return null;
         },
@@ -391,11 +412,10 @@
             // 札の選択: 属性ラベルではなく予測アピールで決める (攻略Wikiの結論)。
             // 基礎値は「札の属性のステータス」から計算され、Excellent は後段の
             // 2 倍にすぎないため、1極特化では特化札の不一致撃ちが同属性札に勝つ。
-            // 予測 = 基礎値 × Excellent (対象審査員と一致なら 2 倍)。倍率はアイコン
-            // から読めないので基本札 (10001〜10003) は同倍率とみなし、基礎値は
-            // P 本人のステータス (config.stats) の 2 倍で近似する (サポ合計分は
-            // produceState で読めないため含まない)。同点なら特化札 → 属性番号順。
-            // stats が無い場面では特化札優先 (従来動作) にフォールバックする。
+            // 第一経路は各札の詳細読み (実倍率・基礎能力・バフを使う)。
+            // フォールバックは同倍率仮定: 基礎値を P 本人のステータス
+            // (config.stats) の 2 倍で近似する (サポ合計分は含まない)。
+            // 同点なら特化札 → 属性番号順。stats も無い場面では特化札優先。
             // 対象審査員はプランで固定する (手札が別属性でも対象は変えない)。
             const target = this.pickJudge();
             const texOf = (e) => e.texture.textureCacheIds[0];
@@ -404,20 +424,59 @@
                 return m ? parseInt(m[1], 10) : null;
             };
             let skill = null;
-            const st = (config.stats && config.stats.vo != null &&
-                config.stats.da != null && config.stats.vi != null) ? config.stats : null;
-            if (st && target !== null) {
-                const statOf = { 1: st.vo, 2: st.da, 3: st.vi };
-                const cands = [];
-                skills.forEach((e) => {
+            let tapped = false;
+            // 札の詳細読み: 手札アイコン (10001〜10003) は属性しか表さず、
+            // 実倍率はタップ後の詳細でしか読めない。各札をタップして詳細
+            // (名前 / 効果文の倍率 / 基礎能力値 / バフ%) を読み、
+            // 予測 = 基礎能力 × (1 + バフ) × 倍率 × Excellent (一致で 2) で選ぶ。
+            // 全札読めた場合のみこの経路を使い、読めなければ下の同倍率仮定
+            // (フォールバック) に落とす。
+            if (config.cardDetail && target !== null && skills.length) {
+                const reads = [];
+                let allRead = true;
+                for (const e of skills) {
                     const a = attrOf(e);
-                    if (a === null) return;
-                    cands.push({ e: e, attr: a, score: 2 * statOf[a] * (a === target ? 2 : 1) });
-                });
-                cands.sort((x, y) => (y.score - x.score) ||
-                    ((y.attr === this.mode ? 1 : 0) - (x.attr === this.mode ? 1 : 0)) ||
-                    (x.attr - y.attr));
-                if (cands.length) skill = cands[0].e;
+                    if (a === null) { allRead = false; break; }
+                    const d = await this.readCardDetail(e);
+                    if (!d) { allRead = false; break; }
+                    reads.push({ e: e, attr: a, detail: d,
+                        score: d.base * (1 + d.buff / 100) * d.multiplier * (a === target ? 2 : 1) });
+                }
+                if (allRead && reads.length) {
+                    reads.sort((x, y) => (y.score - x.score) ||
+                        ((y.attr === this.mode ? 1 : 0) - (x.attr === this.mode ? 1 : 0)) ||
+                        (x.attr - y.attr));
+                    skill = reads[0].e;
+                    this.cardReads = reads;
+                    blog('札詳細: ' + reads.map(function (r) {
+                        return (r.detail.name || '?') + ' ' + r.detail.multiplier + '倍/' +
+                            r.detail.base + (r.detail.buff ? '+' + r.detail.buff + '%' : '') +
+                            '=' + Math.round(r.score);
+                    }).join(' | '));
+                    // 読み終わった時点で最後の札が選択中。勝ち札が別なら打ち直す
+                    if (skill !== skills[skills.length - 1]) {
+                        await __scProbe.tap(bound2center(skill.bounds));
+                        await sleep(500);
+                    }
+                    tapped = true;
+                }
+            }
+            if (!skill) {
+                const st = (config.stats && config.stats.vo != null &&
+                    config.stats.da != null && config.stats.vi != null) ? config.stats : null;
+                if (st && target !== null) {
+                    const statOf = { 1: st.vo, 2: st.da, 3: st.vi };
+                    const cands = [];
+                    skills.forEach((e) => {
+                        const a = attrOf(e);
+                        if (a === null) return;
+                        cands.push({ e: e, attr: a, score: 2 * statOf[a] * (a === target ? 2 : 1) });
+                    });
+                    cands.sort((x, y) => (y.score - x.score) ||
+                        ((y.attr === this.mode ? 1 : 0) - (x.attr === this.mode ? 1 : 0)) ||
+                        (x.attr - y.attr));
+                    if (cands.length) skill = cands[0].e;
+                }
             }
             if (!skill) {
                 skill = skills.find(e => texOf(e) === "active_skills/icon/1000" + this.mode + ".png")
@@ -425,8 +484,10 @@
                     || skills.find(e => texOf(e) === "active_skills/icon/10002.png")
                     || skills.find(e => texOf(e) === "active_skills/icon/10003.png");
             }
-            await __scProbe.tap(bound2center(skill.bounds))
-            await sleep(500)
+            if (!tapped) {
+                await __scProbe.tap(bound2center(skill.bounds))
+                await sleep(500)
+            }
             // 対策: 札タップが正常に処理されないことがあり、そのまま審査員を
             // 叩くと未選択扱いで審査員詳細 (興味値) ダイアログが出てしまう。
             // 選択後 UI (スキル詳細 / ターゲット矢印) が出ている時だけ
@@ -447,6 +508,117 @@
             await sleep(700);
             await this.timingGauge();
             await sleep(3000);
+        },
+        /**
+         * スキル詳細 (タップ後に開く skill_detail_base のパネル) を読む。
+         * 詳細ルート配下のテキストから、名前 / 効果文の倍率 (「Dance2.6倍
+         * アピール」) / ステータス行 (「180」「50 + 10%」= 使用者の基礎
+         * 能力値とバフ合計%) を取り出す。読めなければ null。
+         * @param {ScSnapshot} snap
+         * @returns {{name: string|null, multiplier: number, base: number, buff: number}|null}
+         */
+        parseCardDetail(snap) {
+            var base = (snap.images || []).find(function (e) {
+                return e.file === 'skill_detail_base.png';
+            });
+            if (!base || !base.path) return null;
+            var root = base.path.split('/').slice(0, -2).join('/');
+            var name = null, mult = null, baseVal = null, buff = 0;
+            (snap.texts || []).forEach(function (t) {
+                if (typeof t.path !== 'string' || t.path.indexOf(root + '/') !== 0 ||
+                    typeof t.text !== 'string') return;
+                var mm = t.text.match(/(\d+(?:\.\d+)?)倍/);
+                if (mm) { mult = parseFloat(mm[1]); return; }
+                var sm = t.text.trim().match(/^(\d+)(?:\s*([+-])\s*(\d+)%)?$/);
+                if (sm) {
+                    baseVal = parseInt(sm[1], 10);
+                    buff = sm[3] ? (sm[2] === '-' ? -1 : 1) * parseInt(sm[3], 10) : 0;
+                    return;
+                }
+                if (name === null) name = t.text;
+            });
+            if (mult === null || baseVal === null) return null;
+            return { name: name, multiplier: mult, base: baseVal, buff: buff };
+        },
+        /**
+         * 手札の札 (skillIcon ノード) をタップして詳細を読む。
+         * @param {ScTreeNode} iconNode skill() が集めた skillIcon ノード
+         */
+        async readCardDetail(iconNode) {
+            await __scProbe.tap(bound2center(iconNode.bounds));
+            if (!await this.waitSelected()) return null;
+            var snap = snapNow();
+            return snap ? this.parseCardDetail(snap) : null;
+        },
+        /**
+         * 審査員詳細ダイアログ (/0/0/11/1) から、タイトル (「Dance審査員」)
+         * と興味値テキスト (「0 / 40,000」= 現在 / 最大) を読む。
+         * @param {ScSnapshot} snap
+         * @returns {{cur: number, max: number, attr: number|null}|null}
+         */
+        parseJudgeDetail(snap) {
+            var cur = null, max = null, attr = null;
+            (snap.texts || []).forEach(function (t) {
+                if (typeof t.text !== 'string') return;
+                var m = t.text.match(/([\d,]+)\s*\/\s*([\d,]+)/);
+                if (m && cur === null) {
+                    cur = parseInt(m[1].replace(/,/g, ''), 10);
+                    max = parseInt(m[2].replace(/,/g, ''), 10);
+                }
+                var tm = t.text.match(/^(Vocal|Dance|Visual)審査員$/);
+                if (tm) attr = { Vocal: 1, Dance: 2, Visual: 3 }[tm[1]];
+            });
+            if (cur === null || max === null) return null;
+            return { cur: cur, max: max, attr: attr };
+        },
+        /**
+         * 在席中の審査員を1人ずつ (札未選択の状態で) タップし、詳細
+         * ダイアログから興味値の実数を読む。start 時に1回だけ呼ぶ。
+         * ダイアログは closeJudgeDetail で必ず閉じる。読めなかった
+         * 審査員は null (ゲージ幅プロキシで従来どおり判断する)。
+         * @returns {Promise<Array<{cur: number, max: number, attr: number|null}|null>|null>}
+         */
+        async readJudgeInterests() {
+            if (S.judgeBusy) return this.judgeInfo;
+            S.judgeBusy = true;
+            try {
+                var p = probe();
+                if (!p) return null;
+                var infos = [null, null, null];
+                for (var i = 0; i < 3; i++) {
+                    if (!S.running) break;
+                    var snap = snapNow();
+                    if (!snap || !snap.tree) break;
+                    var gauge = treePath(snap.tree, pathOf(currentPaths().judgeGauge, i));
+                    if (!gauge || !gauge.bounds || gauge.bounds.x <= 0) continue;
+                    var judgeNode = treePath(snap.tree, pathOf(currentPaths().judge, i));
+                    if (!judgeNode || !judgeNode.bounds) continue;
+                    await p.tap(bound2center(judgeNode.bounds));
+                    var dlg = null;
+                    for (var k = 0; k < 6; k++) {
+                        await sleep(200);
+                        var s2 = snapNow();
+                        if (s2 && (s2.texts || []).some(function (t) {
+                            return t.text === '興味値';
+                        })) { dlg = s2; break; }
+                    }
+                    if (dlg) {
+                        var info = this.parseJudgeDetail(dlg);
+                        if (info) infos[i] = info;
+                    }
+                    await this.closeJudgeDetail();
+                }
+                this.judgeInfo = infos;
+                blog('審査員詳細: ' + infos.map(function (g, ix) {
+                    return (ix + 1) + ':' + (g ? g.cur + '/' + g.max : '?');
+                }).join(' '));
+                return infos;
+            } catch (e) {
+                blog('審査員詳細の取得で例外: ' + ((e && e.message) || e));
+                return null;
+            } finally {
+                S.judgeBusy = false;
+            }
         },
         /**
          * スキル選択 (tap後) の UI が出ているか。札タップが正常に処理
@@ -672,7 +844,7 @@
     }
 
     function loop() {
-        if (!S.running || S.busy || S.deckBusy) return;
+        if (!S.running || S.busy || S.deckBusy || S.judgeBusy) return;
         S.busy = true;
         try {
             var p = probe();
@@ -715,7 +887,13 @@
         blog('開始');
         // オーディションでは使用中キャラとデッキを1回だけ取得する
         battleUtil.deckInfo = null;
-        if (config.gamemode === 0) battleUtil.fetchDeck();
+        battleUtil.judgeInfo = null;
+        var initDone = Promise.resolve();
+        if (config.gamemode === 0) initDone = battleUtil.fetchDeck();
+        // 審査員の興味値 (実数) を1回だけ取得する (デッキ取得の後)
+        if (config.judgeDetail) {
+            initDone.then(function () { battleUtil.readJudgeInterests(); });
+        }
         renderBadge();
         return status();
     }
@@ -724,6 +902,7 @@
         S.running = false;
         if (S.timer) { clearInterval(S.timer); S.timer = null; }
         battleUtil.deckInfo = null; // デッキ取得結果は stop でクリアする
+        battleUtil.judgeInfo = null; // 審査員詳細も stop でクリアする
         S.stopReason = reason || '手動停止';
         blog('停止: ' + S.stopReason + ' (ticks ' + S.ticks + ')');
         renderBadge();
@@ -739,6 +918,7 @@
             stopReason: S.stopReason,
             config: Object.assign({}, config),
             deck: battleUtil.deckInfo,
+            judges: battleUtil.judgeInfo,
             log: S.log.slice(-20),
         };
     }
