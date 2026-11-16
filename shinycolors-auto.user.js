@@ -13,7 +13,7 @@
   __scProbe.contexts = [
     {
       name: "battle",
-      conditions: [{ image: "speaker_left.png" }, { image: "interesting_gauge_base.png" }],
+      conditions: [{ button: "passiveSkillListBase" }],
       priority: -1
     },
     {
@@ -272,7 +272,7 @@
       // シーズン/週/ヘッダーは全プロデュース画面共通のヘッダー領域に出る。
       // 画面種別の判定はホーム固有の要素 (流行画像 / produceButton) で行う。
       if (findImage(/^produce_top_trend_[a-z_]+\.png$/) ||
-          buttons.some(function (b) { return b.name === 'produceButton'; })) {
+        buttons.some(function (b) { return b.name === 'produceButton'; })) {
         markScreen('home');
       }
       var season = findText(/^シーズン\s*(\d+)/);
@@ -302,7 +302,7 @@
         // ヘッダー数値は bounds 高さ 34。スキル画面のコスト文字 (高さ ~20) が
         // 同じ領域に入ることがあるので高さで区別する。
         if (isDigitText(t) && t.center && t.center.y < 70 && t.center.x > 700 && t.center.x < 850 &&
-            t.bounds && t.bounds.height >= 30) {
+          t.bounds && t.bounds.height >= 30) {
           headerNum = parseInt(t.text.trim(), 10);
         }
       });
@@ -364,7 +364,7 @@
             var tm = typeof im.file === 'string' &&
               im.file.match(/^action_table_action_button_(\d+)_no_gauge\.png$/);
             if (tm && im.center && Math.abs(im.center.x - b.center.x) < 30 &&
-                Math.abs(im.center.y - b.center.y) < 60) {
+              Math.abs(im.center.y - b.center.y) < 60) {
               texNum = parseInt(tm[1], 10);
             }
           });
@@ -410,7 +410,7 @@
               level = parseInt(t.text.trim(), 10);
             }
             if (typeof t.text === 'string' && t.text.indexOf('アイドルランク') !== -1 &&
-                dx >= 200 && dx <= 400 && dy >= -60 && dy <= 30) {
+              dx >= 200 && dx <= 400 && dy >= -60 && dy <= 30) {
               condition = t.text;
             }
             if (t.text === '---' && dx >= 0 && dx <= 400 && dy >= 80 && dy <= 160) recCount++;
@@ -456,7 +456,7 @@
           var icon = null;
           images.forEach(function (im) {
             if (typeof im.file === 'string' && /skills\/icon\//.test(im.file) && im.center &&
-                Math.abs(im.center.x - c.x) < 30 && Math.abs(im.center.y - c.y) < 30) icon = im;
+              Math.abs(im.center.x - c.x) < 30 && Math.abs(im.center.y - c.y) < 30) icon = im;
           });
           var type = null; var iconId = null;
           if (icon) {
@@ -516,7 +516,7 @@
       out.fansToQuota = out.fanQuota - fansNow;
     }
     if (out.status && out.status.fan !== undefined && out.fans !== null &&
-        out.status.fan !== out.fans) {
+      out.status.fan !== out.fans) {
       out.warnings.push('ファン数の食い違い: パネル fan=' + out.status.fan +
         ' / ヘッダーからの導出 fans=' + out.fans);
     }
