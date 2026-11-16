@@ -414,4 +414,32 @@ function makeWorld() {
   console.log('ok R: ノルマ達成済みはオデに行かない');
 }
 
+// S. 決勝期間: produceButton の前に振り返り。ステージ単位で1回ずつ
+//    (準決勝 → 決勝で再度振り返る)
+{
+  const w = makeWorld();
+  w.auto.start();
+  const sched = loadFixture('produce-schedule.json');
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60'; // SP 60
+  w.currentSnap = sched;
+  await w.tick(1); // SP=60 が state に入る
+  w.taps.length = 0;
+  const semi = loadFixture('produce-audition-final.json');
+  semi.images.forEach((im) => {
+    im.file = im.file.replace('tag_final', 'tag_semi_final').replace('text_final', 'text_semi_final');
+  });
+  w.currentSnap = semi;
+  await w.tick(4);
+  assert.deepEqual(w.taps, ['reflectionButton'], 'S: 準決勝前に振り返り');
+  await w.tick(4);
+  assert.deepEqual(w.taps, ['reflectionButton', 'produceButton'], 'S: 振り返りの次は準決勝へ');
+  w.currentSnap = loadFixture('produce-audition-final.json'); // 決勝タグ
+  await w.tick(1); // クールダウンは消化済みなので即振り返る
+  assert.deepEqual(w.taps, ['reflectionButton', 'produceButton', 'reflectionButton'],
+    'S: 決勝では再度振り返る (ステージ単位)');
+  await w.tick(3);
+  assert.equal(w.taps[3], 'produceButton', 'S: 振り返りの次は決勝へ');
+  console.log('ok S: 決勝/準決勝前に振り返り');
+}
+
 console.log('PRODUCE-AUTO TESTS PASSED');

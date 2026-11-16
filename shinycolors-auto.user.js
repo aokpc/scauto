@@ -217,6 +217,8 @@
       tension: null, // { grade: 's', level: 3 }
       memoryLevel: null, memoryNext: null,
       trend: null, // ['da','vo','vi'] (1位→3位)
+      finals: null, // 'semifinal' | 'final' (決勝期間は produceButton のタグ画像から判定)
+      promise: null, // { target, screen: 'home'|'schedule' } 約束の履行対象 (マーカーから判定)
       headerNumber: null, // 今シーズンのファンノルマまでの残り (ユーザー確定)
       fanQuota: null, // シーズンのファンノルマ
       fans: null, // fanQuota − headerNumber (ホーム画面でも導ける)
@@ -225,7 +227,7 @@
       // 代わりに troubleRate で判断し、8% を超えたら休む。stamina フィールド無し。
       status: null, // { vo, da, vi, me, sp, fan }
       troubleRate: null,
-      facilities: [], // { slot, name, center, supports: [{id, bond|null}] }
+      facilities: [], // { slot, name, center, supports: [{id, bond|null}], promise }
       noticeBalloon: false, // icon_notice_balloon.png の有無 (意味は未確定)
       detailBond: null, // 選択中施設の詳細パネルの絆ゲージ (どの施設かは未対応付け)
       auditions: [], // { banner, level, condition, recommended: null, locked, visible, center }
@@ -277,6 +279,29 @@
       }
       var season = findText(/^シーズン\s*(\d+)/);
       if (season) { out.season = parseInt(season.match[1], 10); }
+      // 決勝期間は produceButton 自体が準決勝/決勝の入口になり、タグ画像が付く
+      // (produce_top_btn_tag_final.png / _text_final.png、準決勝も同じ位置)。
+      var finalsImg = findImage(/^produce_top_btn_(?:tag|text)_(semi_?final|final)\.png$/);
+      if (finalsImg) out.finals = /semi/.test(finalsImg.file) ? 'semifinal' : 'final';
+      // 約束マーカー (ホーム): icon_promise_l.png は履行週にだけ出て、履行対象の
+      // ボタンに重なる (休み→btnRest、レッスン→produceButton)。子インデックスは
+      // 一定しないので画像で探し、重なり面積が最大のボタンを対象とする。
+      var promiseImg = findImage(/^icon_promise_l\.png$/);
+      if (promiseImg && promiseImg.bounds &&
+        (!out.promise || out.promise.screen !== 'schedule')) {
+        var pBest = null; var pArea = 0;
+        buttons.forEach(function (b) {
+          if (!b || !b.bounds) return;
+          if (b.name !== 'produceButton' && b.name !== 'btnRest' &&
+            b.name !== 'reflectionButton') return;
+          var ox = Math.min(promiseImg.bounds.x + promiseImg.bounds.width,
+            b.bounds.x + b.bounds.width) - Math.max(promiseImg.bounds.x, b.bounds.x);
+          var oy = Math.min(promiseImg.bounds.y + promiseImg.bounds.height,
+            b.bounds.y + b.bounds.height) - Math.max(promiseImg.bounds.y, b.bounds.y);
+          if (ox > 0 && oy > 0 && ox * oy > pArea) { pArea = ox * oy; pBest = b.name; }
+        });
+        if (pBest) out.promise = { target: pBest, screen: 'home' };
+      }
       var weekImg = findImage(/^text_week_(\d+)\.png$/);
       if (weekImg) { out.weeksLeft = parseInt(weekImg.file.match(/^text_week_(\d+)\.png$/)[1], 10); }
       var rankImg = findImage(/^icon_idol_rank_([a-z])\.png$/);
@@ -384,8 +409,20 @@
             supports.push({ id: parseInt(m[1], 10), bond: bond });
           });
           supports.sort(function (a, b2) { return a.id - b2.id; });
-          return { slot: slot, name: name, texture: texNum, center: b.center, supports: supports };
+          // 約束マーカー (スケジュール): promise_icon_s.png が履行対象の施設
+          // ボタンのサブツリー内・左上に出る (タブ左端の同画像は対象外)。
+          var promised = images.some(function (im) {
+            if (im.file !== 'promise_icon_s.png') return false;
+            if (typeof im.path === 'string' && typeof b.path === 'string' &&
+              im.path.indexOf(b.path + '/') === 0) return true;
+            if (!im.center) return false;
+            var pdx = im.center.x - b.center.x; var pdy = im.center.y - b.center.y;
+            return pdx >= -110 && pdx <= 0 && pdy >= -90 && pdy <= 0;
+          });
+          return { slot: slot, name: name, texture: texNum, center: b.center, supports: supports, promise: promised };
         });
+        var promisedFac = out.facilities.filter(function (f) { return f.promise; })[0];
+        if (promisedFac) out.promise = { target: promisedFac.name, screen: 'schedule' };
         out.noticeBalloon = !!findImage(/^icon_notice_balloon\.png$/);
         var detailGage = findImage(/^friendship_gage_(\d+)\.png$/);
         if (detailGage) out.detailBond = parseInt(detailGage.file.match(/^friendship_gage_(\d+)\.png$/)[1], 10);
@@ -725,6 +762,24 @@
 
   async function produceHomeAction(st) {
     var P = S.produce;
+    // 決勝/準決勝期間: 入る前に振り返りでスキル取得する (ユーザーの方針)。
+    // 休みの分岐は使わない。振り返り済みの判定はステージ単位
+    // (準決勝と決勝で別々に1回ずつ。決勝期間は残り週が読めないため週キー不可)。
+    if (st.finals) {
+      var stageName = st.finals === 'final' ? '決勝' : '準決勝';
+      var fsp = knownSp(st);
+      var fkey = 'finals:' + st.finals;
+      if (config.skill && fsp != null && fsp >= config.skillSp &&
+        P.skillWeekKey !== fkey) {
+        P.skillWeekKey = fkey;
+        await __scProbe.tap('reflectionButton');
+        blog('プロデュース: ' + stageName + '前に振り返りへ (SP ' + fsp + ')');
+        return true;
+      }
+      await __scProbe.tap('produceButton');
+      blog('プロデュース: ' + stageName + 'へ');
+      return true;
+    }
     if (P.restPending) {
       await __scProbe.tap('btnRest');
       P.restPending = false;

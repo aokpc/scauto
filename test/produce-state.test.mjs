@@ -154,6 +154,33 @@ test('merge: 4画面を渡すと全文が埋まる', () => {
   assert.equal(s.fans, s.status.fan);
 });
 
+test('finals: 決勝タグ付きホームで finals が読める', () => {
+  const finalHome = JSON.parse(readFileSync(new URL('./fixtures/produce-audition-final.json', import.meta.url), 'utf8'));
+  assert.equal(produceState(finalHome).finals, 'final');
+  assert.equal(produceState(home).finals, null, '通常ホームでは null');
+  const semi = JSON.parse(JSON.stringify(finalHome));
+  semi.images.forEach((im) => {
+    im.file = im.file.replace('tag_final', 'tag_semi_final').replace('text_final', 'text_semi_final');
+  });
+  assert.equal(produceState(semi).finals, 'semifinal');
+});
+
+test('promise: ホーム/スケジュールのマーカーから履行対象が読める', () => {
+  const rest = JSON.parse(readFileSync(new URL('./fixtures/produce-home-promise-rest.json', import.meta.url), 'utf8'));
+  assert.deepEqual(produceState(rest).promise, { target: 'btnRest', screen: 'home' });
+  const lesson = JSON.parse(readFileSync(new URL('./fixtures/produce-home-promise-lesson.json', import.meta.url), 'utf8'));
+  assert.deepEqual(produceState(lesson).promise, { target: 'produceButton', screen: 'home' });
+  const schedP = JSON.parse(readFileSync(new URL('./fixtures/produce-schedule-promise.json', import.meta.url), 'utf8'));
+  const ss = produceState(schedP);
+  assert.deepEqual(ss.promise, { target: 'danceLesson', screen: 'schedule' });
+  assert.equal(ss.facilities.find((f) => f.name === 'danceLesson').promise, true);
+  assert.equal(ss.facilities.filter((f) => f.promise).length, 1, '対象は1施設だけ');
+  assert.equal(produceState(home).promise, null, '通常ホームでは null');
+  assert.equal(produceState(schedule).promise, null, '通常スケジュールでは null');
+  // マージ: スケジュール側 (施設単位) がホーム側 (ボタン単位) より優先
+  assert.deepEqual(produceState([lesson, schedP]).promise, { target: 'danceLesson', screen: 'schedule' });
+});
+
 test('robustness: 空・null のスナップショットでも例外を投げない', () => {
   assert.doesNotThrow(() => produceState({}));
   assert.doesNotThrow(() => produceState(null));

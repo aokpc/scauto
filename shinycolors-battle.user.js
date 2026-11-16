@@ -51,6 +51,7 @@
         busy: false,     // tick 処理中 (重なり防止)
         startedAt: 0,
         ticks: 0,
+        deckBusy: false, // デッキ取得中 (一時停止を開いている間は tick しない)
         log: [],         // {at, msg} 直近100件
         stopReason: null,
     };
@@ -103,15 +104,132 @@
             judge: '/0/0/4/{i}/0',        // 審査員 (タップ対象)
             judgeGauge: '/0/0/4/{i}/0/2', // 審査員の興味ゲージ
         },
-        1: { // フェス: 実機スナップショット未取得で未同定。暫定でオーディション用と同値
-            skillLayer: '/0/0/8',
-            skillBase: '/0/0/8/5',
-            judge: '/0/0/4/{i}/0',
-            judgeGauge: '/0/0/4/{i}/0/2',
+        1: { // フェス (2026-11-16 実機スナップショット2件で同定。
+            // test/fixtures/fes-concert.json = ターン開始時、
+            // fes-concert2.json = 札選択中。2026-11-13/14 の fes スナップ
+            // ショットとも構造は一致)
+            skillLayer: '/0/0/9',         // 下部スキル UI レイヤー (visible 判定)
+            skillBase: '/0/0/9/7',        // 手札スキルの親ノード (札は {1,2,3}、
+                                          // {4} は思い出ゲージ付き札で skillIcon を持たない。
+                                          // アイコンは各札の子 {3})
+            judge: '/0/0/5/{i}/0',        // 審査員 (タップ対象。judgeList は /0/0/5、
+                                          // {i} の子 {1}/{2} はリアクション/矢印で
+                                          // インデックスがずれるが、本体 {0} は安定)
+            judgeGauge: '/0/0/5/{i}/0/3', // 審査員の興味ゲージ (中身は /3/1 の
+                                          // interesting_gauge.png。% テキストは /4/1、
+                                          // trend_order は /9/0)
         },
     };
     function currentPaths() {
         return PATHS[config.gamemode] || PATHS[0];
+    }
+
+    // ------------------------------------------------------------ デッキ取得
+    // オーディションでは、キャラ ID (concert_card のファイル名) は使用中の
+    // キャラ依存で変わるため固定値で持たず、右上の一時停止ボタン >
+    // 「スキル」タブの UI から読み取る (2026-11-16 実機スナップショット
+    // test/fixtures/produce-battle-pause-skilltab.json で構造を確認):
+    //   - ダイアログは pauseButton で開き、resumeButton で閉じる
+    //   - ヘッダー (/3) に P 本人のメンタルと Vo/Da/Vi がアイコン+数値で出る
+    //   - スキル一覧は「プロデュースアイドル所持スキル」「サポートアイドル
+    //     所持スキル」の見出しの下に skill_card_base が並び、各札の中に
+    //     持ち主の concert_card と属性アイコン (active_skills/icon) がある
+    //   - 札をタップすると詳細 (名前 / 倍率 / 基礎能力+バフ%) が別途出る
+    function snapNow() {
+        var p = probe();
+        if (!p) return null;
+        try {
+            return typeof p.snapshotWithTree === 'function'
+                ? p.snapshotWithTree() : p.snapshot();
+        } catch (e) { return null; }
+    }
+    function hasDeckHeaders(snap) {
+        return (snap.texts || []).some(function (t) {
+            return t.text === 'プロデュースアイドル所持スキル' ||
+                t.text === 'サポートアイドル所持スキル';
+        });
+    }
+    // スキルタブのスナップショットから {stats, mental, produceCard, skills}
+    // を組み立てる。prefix はダイアログのルート path (任意)。
+    function parseDeck(snap, prefix) {
+        var inDlg = function (e) {
+            return !prefix || (e.path && e.path.indexOf(prefix) === 0);
+        };
+        var texts = (snap.texts || []).filter(inDlg);
+        var images = (snap.images || []).filter(inDlg);
+        var info = { stats: null, mental: null, produceCard: null, skills: [] };
+        var stat = {};
+        [['vocal', 'vo'], ['dance', 'da'], ['visual', 'vi']].forEach(function (pair) {
+            var icon = images.find(function (e) {
+                return e.file === 'icon_status_' + pair[0] + '.png';
+            });
+            if (!icon || !icon.path) return;
+            var parent = icon.path.replace(/\/[^/]+$/, '');
+            var t = texts.find(function (e) {
+                return e.path && e.path.indexOf(parent + '/') === 0 &&
+                    /^\d+$/.test(e.text);
+            });
+            if (t) stat[pair[1]] = parseInt(t.text, 10);
+        });
+        if (stat.vo != null && stat.da != null && stat.vi != null) {
+            info.stats = stat;
+        }
+        var mIcon = images.find(function (e) {
+            return e.file === 'icon_status_mental.png';
+        });
+        if (mIcon && mIcon.path) {
+            var mp = mIcon.path.replace(/\/[^/]+$/, '');
+            var mt = texts.find(function (e) {
+                return e.path && e.path.indexOf(mp + '/') === 0 &&
+                    /^\d+\/\d+$/.test(e.text);
+            });
+            if (mt) {
+                var mm = mt.text.split('/');
+                info.mental = { cur: parseInt(mm[0], 10), max: parseInt(mm[1], 10) };
+            }
+        }
+        var heads = texts.filter(function (e) {
+            return e.text === 'プロデュースアイドル所持スキル' ||
+                e.text === 'サポートアイドル所持スキル';
+        }).map(function (e) {
+            return {
+                owner: e.text.indexOf('プロデュース') === 0 ? 'produce' : 'support',
+                y: e.center.y,
+            };
+        }).sort(function (a, b) { return a.y - b.y; });
+        images.filter(function (e) { return e.file === 'skill_card_base.png'; })
+            .forEach(function (base) {
+                var sec = null;
+                heads.forEach(function (h) { if (h.y < base.center.y) sec = h; });
+                if (!sec) return; // 見出しより上は思い出カードなど。対象外
+                var hw = base.bounds ? base.bounds.width / 2 : 110;
+                var hh = base.bounds ? base.bounds.height / 2 : 45;
+                var inside = images.filter(function (e) {
+                    return e !== base && e.center &&
+                        Math.abs(e.center.x - base.center.x) <= hw &&
+                        Math.abs(e.center.y - base.center.y) <= hh;
+                });
+                var ownerImg = inside.find(function (e) {
+                    return e.file.indexOf('concert_card/') >= 0;
+                });
+                var iconImg = inside.find(function (e) {
+                    return /active_skills\/icon\/1000\d\.png/.test(e.file);
+                });
+                if (!ownerImg || !iconImg) return;
+                var attr = parseInt(/1000(\d)\.png/.exec(iconImg.file)[1], 10);
+                info.skills.push({
+                    owner: sec.owner, card: ownerImg.file,
+                    attr: attr, center: base.center,
+                });
+                if (sec.owner === 'produce' && !info.produceCard) {
+                    info.produceCard = ownerImg.file;
+                }
+            });
+        info.skills.sort(function (a, b) {
+            if (a.owner !== b.owner) return a.owner === 'produce' ? -1 : 1;
+            return a.center.x - b.center.x;
+        });
+        return info;
     }
 
     const battleUtil = {
@@ -133,6 +251,12 @@
         mode: 2, // vo da vi
 
         lastfail: 0,
+
+        // 一時停止 > スキルタブから取得した使用中キャラとデッキ。
+        // {stats:{vo,da,vi}, mental:{cur,max}, produceCard,
+        //  skills:[{owner:'produce'|'support', card, attr, center}]}
+        // start 時に1回だけ取得し (オーディションのみ)、stop で null に戻す。
+        deckInfo: null,
 
         /**
          * @param {ScSnapshotWithTree} snap 
@@ -303,14 +427,91 @@
             }
             await __scProbe.tap(bound2center(skill.bounds))
             await sleep(500)
+            // 対策: 札タップが正常に処理されないことがあり、そのまま審査員を
+            // 叩くと未選択扱いで審査員詳細 (興味値) ダイアログが出てしまう。
+            // 選択後 UI (スキル詳細 / ターゲット矢印) が出ている時だけ
+            // 審査員を叩く。出ていなければ詳細を閉じて札を1回打ち直し、
+            // それでも出なければこのターンは見送る (lastfail で間隔を空ける)。
+            if (!await this.waitSelected()) {
+                await this.closeJudgeDetail();
+                await __scProbe.tap(bound2center(skill.bounds))
+                await sleep(500)
+                if (!await this.waitSelected()) {
+                    await this.closeJudgeDetail();
+                    this.lastfail = Date.now();
+                    blog('スキル選択が確認できないため、このターンは見送る');
+                    return;
+                }
+            }
             await this.tapJudge(snap)
             await sleep(700);
             await this.timingGauge();
             await sleep(3000);
         },
+        /**
+         * スキル選択 (tap後) の UI が出ているか。札タップが正常に処理
+         * されると、スキル詳細 (skill_detail_base.png) か審査員への
+         * ターゲット矢印 (judge_target_arrow*.png) が表示される。
+         * @param {ScSnapshot} snap
+         */
+        selectionShown(snap) {
+            return (snap.images || []).some(function (e) {
+                return e.file === 'skill_detail_base.png' ||
+                    e.file.indexOf('judge_target_arrow') === 0;
+            });
+        },
+        /**
+         * 札タップ後に選択 UI が出るまで少し待つ (出なければ false)。
+         * @returns {Promise<boolean>}
+         */
+        async waitSelected() {
+            for (var i = 0; i < 6; i++) {
+                var snap = snapNow();
+                if (snap && this.selectionShown(snap)) return true;
+                await sleep(150);
+            }
+            return false;
+        },
+        /**
+         * 審査員詳細 (興味値) ダイアログが出ていたら閉じる。スキル未選択の
+         * まま審査員を叩くと、このダイアログが出て進行が止まる。
+         * @returns {Promise<boolean>} 閉じたら true
+         */
+        async closeJudgeDetail() {
+            var snap = snapNow();
+            if (!snap) return false;
+            var open = (snap.texts || []).some(function (t) {
+                return t.text === '興味値';
+            });
+            if (!open) return false;
+            var btn = (snap.buttons || []).find(function (b) {
+                return (b.texture || '').indexOf('close_button.png') === 0;
+            });
+            var img = (snap.images || []).find(function (e) {
+                return e.file === 'close_button.png';
+            });
+            var pt = btn ? btn.center : (img ? img.center : null);
+            if (!pt) return false;
+            await __scProbe.tap(pt);
+            await sleep(300);
+            return true;
+        },
         async mskill(snap) {
             await __scProbe.run([{ tapImage: "icon_heart_100.png" }])
-
+            // スキル札と同じ対策: ハートのタップが処理されず未選択のまま
+            // 審査員を叩くと審査員詳細 (興味値) ダイアログが出てしまう。
+            // 選択後 UI を確認し、出ていなければ詳細を閉じて1回打ち直し、
+            // それでも確認できなければ見送る (lastfail で間隔を空ける)。
+            if (!await this.waitSelected()) {
+                await this.closeJudgeDetail();
+                await __scProbe.run([{ tapImage: "icon_heart_100.png" }])
+                if (!await this.waitSelected()) {
+                    await this.closeJudgeDetail();
+                    this.lastfail = Date.now();
+                    blog('思い出アピールの選択が確認できないため、見送る');
+                    return;
+                }
+            }
             await this.tapJudge(snap)
             await sleep(500);
             await this.memoryRoulette()
@@ -318,6 +519,73 @@
             await __scProbe.tap({ x: 100, y: 100 });
             await sleep(3000);
 
+        },
+        /**
+         * 使用中のキャラとデッキを、一時停止 > スキルタブから取得する。
+         * オーディション (gamemode=0) のみ。start から1回だけ呼ばれる。
+         * 取得中は S.deckBusy が立ち、メインループは tick しない。
+         * 失敗しても null のままバトルは続行する。
+         * @returns {Promise<object|null>} this.deckInfo
+         */
+        async fetchDeck() {
+            if (config.gamemode !== 0) return null;
+            var p = probe();
+            if (!p) return null;
+            var snap = snapNow();
+            if (!snap) return null;
+            var pauseBtn = (snap.buttons || []).find(function (b) {
+                return b.name === 'pauseButton';
+            });
+            if (!pauseBtn) return null; // バトル画面でない等。中止して通常動作
+            S.deckBusy = true;
+            try {
+                await p.tap(pauseBtn.center);
+                var info = null;
+                for (var i = 0; i < 12 && S.running; i++) {
+                    await sleep(300);
+                    var dlg = snapNow();
+                    if (!dlg) continue;
+                    var resume = (dlg.buttons || []).find(function (b) {
+                        return b.name === 'resumeButton';
+                    });
+                    if (!resume) continue;
+                    if (!hasDeckHeaders(dlg)) {
+                        var tab = (dlg.buttons || []).find(function (b) {
+                            return (b.name || '').indexOf('tabSkill') === 0 ||
+                                (b.texture || '').indexOf('skill_tab_button') >= 0;
+                        });
+                        if (tab) { await p.tap(tab.center); continue; }
+                        continue;
+                    }
+                    var prefix = resume.path
+                        ? resume.path.replace(/\/[^/]+$/, '') : null;
+                    info = parseDeck(dlg, prefix);
+                    break;
+                }
+                if (info && info.skills.length) {
+                    this.deckInfo = info;
+                    if (!config.stats && info.stats) config.stats = info.stats;
+                    blog('デッキ取得: スキル ' + info.skills.length + ' 枚' +
+                        (info.stats ? ' / P ステ Vo' + info.stats.vo +
+                            ' Da' + info.stats.da + ' Vi' + info.stats.vi : ''));
+                } else {
+                    blog('デッキ取得に失敗 (スキルタブが読めない)');
+                }
+                // ダイアログは必ず閉じてから戻る
+                if (S.running) {
+                    var cur = snapNow();
+                    var rb = cur && (cur.buttons || []).find(function (b) {
+                        return b.name === 'resumeButton';
+                    });
+                    if (rb) await p.tap(rb.center);
+                }
+                return this.deckInfo;
+            } catch (e) {
+                blog('デッキ取得で例外: ' + ((e && e.message) || e));
+                return null;
+            } finally {
+                S.deckBusy = false;
+            }
         },
         timingGauge() {
             return new Promise((resolve, reject) => {
@@ -404,7 +672,7 @@
     }
 
     function loop() {
-        if (!S.running || S.busy) return;
+        if (!S.running || S.busy || S.deckBusy) return;
         S.busy = true;
         try {
             var p = probe();
@@ -445,6 +713,9 @@
         S.stopReason = null;
         S.timer = setInterval(loop, config.pollMs);
         blog('開始');
+        // オーディションでは使用中キャラとデッキを1回だけ取得する
+        battleUtil.deckInfo = null;
+        if (config.gamemode === 0) battleUtil.fetchDeck();
         renderBadge();
         return status();
     }
@@ -452,6 +723,7 @@
         if (!S.running) return status();
         S.running = false;
         if (S.timer) { clearInterval(S.timer); S.timer = null; }
+        battleUtil.deckInfo = null; // デッキ取得結果は stop でクリアする
         S.stopReason = reason || '手動停止';
         blog('停止: ' + S.stopReason + ' (ticks ' + S.ticks + ')');
         renderBadge();
@@ -466,6 +738,7 @@
                 ? Math.round((now() - S.startedAt) / 600) / 100 : 0,
             stopReason: S.stopReason,
             config: Object.assign({}, config),
+            deck: battleUtil.deckInfo,
             log: S.log.slice(-20),
         };
     }

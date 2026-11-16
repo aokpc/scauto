@@ -32,6 +32,27 @@ interface ScBattleLogEntry {
   msg: string;
 }
 
+interface ScBattleDeckSkill {
+  /** produce = P 本人の札 / support = サポートの札 */
+  owner: 'produce' | 'support';
+  /** 持ち主の concert_card ファイル名 (キャラ ID は使用中のキャラ依存) */
+  card: string;
+  /** 属性 (1=Vo / 2=Da / 3=Vi、active_skills/icon の番号) */
+  attr: number;
+  center: { x: number; y: number };
+}
+
+/** 一時停止 > スキルタブから取得した使用中キャラとデッキ (オーディションのみ) */
+interface ScBattleDeckInfo {
+  /** P 本人のステータス (ヘッダー表示値) */
+  stats: { vo: number; da: number; vi: number } | null;
+  /** P 本人のメンタル */
+  mental: { cur: number; max: number } | null;
+  /** P 本人の concert_card ファイル名 */
+  produceCard: string | null;
+  skills: ScBattleDeckSkill[];
+}
+
 interface ScBattleStatus {
   version: string;
   running: boolean;
@@ -40,6 +61,8 @@ interface ScBattleStatus {
   elapsedMin: number;
   stopReason: string | null;
   config: ScBattleConfig;
+  /** start 時に取得したデッキ (stop でクリア)。未取得なら null */
+  deck: ScBattleDeckInfo | null;
   log: ScBattleLogEntry[];
 }
 

@@ -12,7 +12,11 @@ flowchart TD
     GUIDE -->|はい| GTAP["推奨ボタンを押す (最優先)<br/>残り1週・ファン未達の強制イベントはこれに乗る<br/>例: recommend_audition → recommend_reflection"]
     GUIDE -->|いいえ| SCREEN{"現在の画面は?"}
 
-    SCREEN -->|ホーム| H1{"休む予定? (restPending)"}
+    SCREEN -->|ホーム| HF{"決勝/準決勝期間?<br/>(produceButton のタグ画像)"}
+    HF -->|はい| HF2{"SP ≥ skillSp (50)<br/>かつ このステージで振り返り未訪問?"}
+    HF2 -->|はい| HREFL
+    HF2 -->|いいえ| HFIN["produceButton (準決勝/決勝へ)<br/>→ OKダイアログは okneed が処理"]
+    HF -->|いいえ| H1{"休む予定? (restPending)"}
     H1 -->|はい| HREST["btnRest (休む)"]
     H1 -->|いいえ| H2{"SP ≥ skillSp (50)<br/>かつ 今週まだ振り返り未訪問?"}
     H2 -->|はい| HREFL["reflectionButton (振り返りへ)"]
