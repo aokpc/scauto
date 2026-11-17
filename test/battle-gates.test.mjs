@@ -530,6 +530,9 @@ const dlgSnap = () => {
   const s = { tree: buildTree(true), images: [], texts: [], buttons: [], coordinate: { logical: { width: 1136, height: 640 } } };
   if (di >= 0) {
     s.texts = [
+      // 実機ではダイアログより前にライバル体力「300/300」等が並ぶ (誤読対策の検証)
+      { text: '300/300', path: '(render-hook root)/0/0/5/0/0/0/5/3', center: { x: 100, y: 100 } },
+      { text: '153/153', path: '(render-hook root)/0/0/5/0/4/0/5/3', center: { x: 100, y: 400 } },
       { text: ['Vocal審査員', 'Dance審査員', 'Visual審査員'][di], path: '(render-hook root)/0/0/11/1/0/9', center: { x: 568, y: 60 } },
       { text: '興味値', path: '(render-hook root)/0/0/11/1/1/1/5', center: { x: 435, y: 117 } },
       { text: '0 / 40,000', path: '(render-hook root)/0/0/11/1/1/1/6', center: { x: 550, y: 117 } },
@@ -565,5 +568,19 @@ sandbox.__scBattle.stop('test');
 sandbox.__scProbe.snapshot = keepSnap;
 sandbox.__scProbe.snapshotWithTree = keepSnapTree;
 console.log('ok U: 審査員詳細の実数読み取り');
+
+// V. parseJudgeDetail は実機 fixture で「300/300」(ライバル体力) を誤読せず
+//    興味値「0 / 40,000」を読む (過去に誤読で全審査員が退場扱いになった)
+{
+  const loadFixture = (name) =>
+    JSON.parse(fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8'));
+  assert.deepEqual(util.parseJudgeDetail(loadFixture('produce-battle-judge-vocal.json')),
+    { cur: 0, max: 40000, attr: 1 }, 'V: Vocal');
+  assert.deepEqual(util.parseJudgeDetail(loadFixture('produce-battle-judge-dance.json')),
+    { cur: 0, max: 40000, attr: 2 }, 'V: Dance');
+  assert.deepEqual(util.parseJudgeDetail(loadFixture('produce-battle-judge-visual.json')),
+    { cur: 0, max: 40000, attr: 3 }, 'V: Visual');
+  console.log('ok V: 審査員詳細パース (実機 fixture)');
+}
 
 console.log('BATTLE GATES TESTS PASSED');

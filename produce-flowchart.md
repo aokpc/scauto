@@ -24,7 +24,7 @@ flowchart TD
 
     SCREEN -->|スケジュール| S1{"トラブル率 > 8%?"}
     S1 -->|はい| SBACK["back_button で戻る<br/>(restPending を立ててホームで休む)"]
-    S1 -->|いいえ| S2{"特化 (mode) が流行 1・2 位<br/>かつ メンタル > auditionMental<br/>かつ ノルマ未達?"}
+    S1 -->|いいえ| S2{"特化 (mode) が流行 1 位<br/>かつ メンタル > auditionMental<br/>かつ ノルマ未達?"}
     S2 -->|はい| STAB["オーディションタブへ"]
     S2 -->|いいえ| S3{"施設の決定"}
     S3 -->|"メンタル < mentalTarget"| RADIO["ラジオ (radioWork)"]

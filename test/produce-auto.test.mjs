@@ -442,4 +442,25 @@ function makeWorld() {
   console.log('ok S: 決勝/準決勝前に振り返り');
 }
 
+// T. 特化 (dance) が流行1位でない週はオーディションに行かない
+//    (Vo1位・Da2位 / Da3位 のどちらでも、メンタル・ノルマ条件を満たしても行かない)
+for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], ['Da3位', 'produce_top_trend_vo_vi_da.png']]) {
+  const w = makeWorld();
+  w.auto.start();
+  const sched = loadFixture('produce-schedule.json');
+  sched.images.push({
+    file: trendFile,
+    path: '(render-hook root)/0/0/0/0/0/2/4/2',
+    center: { x: 1006, y: 515 }, bounds: { x: 0, y: 0, width: 0, height: 0 },
+  });
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '150'; // メンタル (条件クリア)
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60'; // SP
+  w.currentSnap = sched;
+  await w.tick(1);
+  assert.ok(!w.taps.some((t) => t && t.x === 114 && t.y === 420), 'T(' + label + '): オーディションタブへは行かない');
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.deepEqual(w.taps[0], dance.center, 'T(' + label + '): 特化レッスンを選ぶ');
+  console.log('ok T: 特化が流行1位でない週はオデに行かない (' + label + ')');
+}
+
 console.log('PRODUCE-AUTO TESTS PASSED');

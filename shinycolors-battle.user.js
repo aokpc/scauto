@@ -561,19 +561,55 @@
          * @returns {{cur: number, max: number, attr: number|null}|null}
          */
         parseJudgeDetail(snap) {
-            var cur = null, max = null, attr = null;
-            (snap.texts || []).forEach(function (t) {
-                if (typeof t.text !== 'string') return;
-                var m = t.text.match(/([\d,]+)\s*\/\s*([\d,]+)/);
-                if (m && cur === null) {
-                    cur = parseInt(m[1].replace(/,/g, ''), 10);
-                    max = parseInt(m[2].replace(/,/g, ''), 10);
-                }
-                var tm = t.text.match(/^(Vocal|Dance|Visual)審査員$/);
+            var texts = snap.texts || [];
+            var attr = null;
+            texts.forEach(function (t) {
+                var tm = typeof t.text === 'string' &&
+                    t.text.match(/^(Vocal|Dance|Visual)審査員$/);
                 if (tm) attr = { Vocal: 1, Dance: 2, Visual: 3 }[tm[1]];
             });
-            if (cur === null || max === null) return null;
-            return { cur: cur, max: max, attr: attr };
+            var readVal = function (txt) {
+                var m = typeof txt === 'string' &&
+                    txt.match(/([\d,]+)\s*\/\s*([\d,]+)/);
+                if (!m) return null;
+                return {
+                    cur: parseInt(m[1].replace(/,/g, ''), 10),
+                    max: parseInt(m[2].replace(/,/g, ''), 10),
+                };
+            };
+            var val = null;
+            // 実値は「興味値」ラベルの兄弟 (同じ親の並び) にある。画面全体から
+            // 最初の「N/M」を拾うと、ライバルの体力「300/300」やメンタル
+            // 「153/153」を誤読してしまう (実際に起きたバグ) ので、まず
+            // ラベルの親配下だけを探す。
+            var label = null;
+            texts.forEach(function (t) {
+                if (t.text === '興味値' && typeof t.path === 'string') label = t;
+            });
+            if (label) {
+                var parent = label.path.replace(/\/[^/]+$/, '');
+                var sibs = texts.filter(function (t) {
+                    return t !== label && typeof t.path === 'string' &&
+                        t.path.replace(/\/[^/]+$/, '') === parent;
+                });
+                for (var i = 0; i < sibs.length && !val; i++) val = readVal(sibs[i].text);
+            }
+            if (!val) {
+                // フォールバック: スペース区切りの「現在 / 最大」形式だけ拾う
+                // (「300/300」のような詰めた形式は対象外)
+                for (var j = 0; j < texts.length && !val; j++) {
+                    var m2 = typeof texts[j].text === 'string' &&
+                        texts[j].text.match(/([\d,]+)\s+\/\s+([\d,]+)/);
+                    if (m2) {
+                        val = {
+                            cur: parseInt(m2[1].replace(/,/g, ''), 10),
+                            max: parseInt(m2[2].replace(/,/g, ''), 10),
+                        };
+                    }
+                }
+            }
+            if (!val || val.max <= 0 || val.cur > val.max) return null;
+            return { cur: val.cur, max: val.max, attr: attr };
         },
         /**
          * 在席中の審査員を1人ずつ (札未選択の状態で) タップし、詳細
