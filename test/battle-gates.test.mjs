@@ -161,7 +161,14 @@ assert.ok(taps.some((p) => p.x === 100 && p.y === 100), 'D: 最後に閉じタ�
 console.log('ok D: mskill 経路');
 
 // E. 思い出 'la': 全員在席の序盤は温存して通常スキルを撃つ
+//    (memoryLaThreshold は残り HP の実数判定なので、全体値 40000 を入れておく:
+//     ゲージ 50% → 残り 20000 > 5000 で温存)
 sandbox.__scBattle.config.memory = 'la';
+util.judgeInfo = [
+  { cur: 0, max: 40000, attr: 1 },
+  { cur: 0, max: 40000, attr: 2 },
+  { cur: 0, max: 40000, attr: 3 },
+];
 taps.length = 0; runCalls.length = 0;
 util.lastfail = Date.now() - 2000;
 await drive(util.run1turn(heartSnap));
@@ -596,8 +603,9 @@ console.log('ok U: 審査員詳細の実数読み取り');
   console.log('ok V: 審査員詳細パース (実機 fixture)');
 }
 
-// X. memoryLaThreshold は実体力ベース: 現在値 = ゲージ割合 × 全体値 (judgeInfo.max)。
-//    同じ割合 (85%) でも全体値が小さい審査員の方が残り HP が少なく、LA 対象になる
+// X. memoryLaThreshold は残り HP の実数判定: 現在値 = ゲージ割合 × 全体値
+//    (judgeInfo.max) で推定し、残りが 5000 以下なら仕留める。
+//    judge2 は 85% でも残り 10800 で対象外、judge3 は 90% で残り 4000 になり対象
 taps.length = 0; runCalls.length = 0;
 util.lastfail = Date.now() - 2000;
 util.judgeInfo = [
@@ -607,15 +615,15 @@ util.judgeInfo = [
 ];
 const hpTree = buildTree(true);
 hpTree.children[0].children[0].children[4].children[1].children[0].children[2].bounds.width = 85;
-hpTree.children[0].children[0].children[4].children[2].children[0].children[2].bounds.width = 85;
+hpTree.children[0].children[0].children[4].children[2].children[0].children[2].bounds.width = 90;
 await drive(util.run1turn({ images: heartSnap.images, tree: hpTree }));
 assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'),
-  'X: 実体力ベースでも思い出を撃つ');
+  'X: 残り HP が閾値以下なら思い出を撃つ');
 assert.ok(taps.some((p) => p.x === 240 && p.y === 220),
-  'X: 残り HP 最小の judge3 (40000×15% = 6000) を仕留める');
+  'X: 残り 4000 の judge3 を仕留める');
 assert.ok(!taps.some((p) => p.x === 140 && p.y === 220),
-  'X: judge2 (72000×15% = 10800) は狙わない');
+  'X: 残り 10800 の judge2 は狙わない');
 util.judgeInfo = null;
-console.log('ok X: LA 判定は実体力ベース (割合 × 全体値)');
+console.log('ok X: LA 判定は残り HP の実数ベース');
 
 console.log('BATTLE GATES TESTS PASSED');

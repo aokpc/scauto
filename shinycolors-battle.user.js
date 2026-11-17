@@ -42,8 +42,8 @@
                          // プロデュース中は sc-auto が produceState の status を渡す。
                          // null の間は特化札優先 (従来動作)
         memory: 'la',    // 思い出アピール: 'la' = 審査員の HP が残りわずかな時に撃つ (LA 用) / 'now' = 溜まったら即撃ち (従来)
-        memoryLaThreshold: 5000, // 'la': 仕留め判定の残り体力。審査員の実体力 (全体値) に
-                               // この割合を掛けた現在値に達していたら、その審査員を LA で仕留める
+        memoryLaThreshold: 5000, // 'la': 仕留め判定の残り体力 (実数)。残り HP がこれ以下に
+                               // なった審査員がいたら、その審査員を LA で仕留める
         cardDetail: true,  // 手札を1枚ずつタップし、詳細 (実倍率・基礎能力・バフ%) を
                            // 読んで予測アピールに使う。アイコンは属性しか表さないため、
                            // 同倍率仮定 (フォールバック) より正確になる
@@ -319,21 +319,22 @@
          * 審査員の実体力の推定 {cur, max, remain}。全体値 (max) は審査員詳細
          * 読みの実数 (judgeInfo) を使い、現在値 (cur) はライブな興味ゲージの
          * 割合 (state.judge の幅プロキシ。100 = 満タン) × 全体値で計算する。
-         * judgeInfo が無い場合は全体値を 100 として割合そのもので扱う。
+         * judgeInfo が無い (実体力が分からない) 場合は null を返す。
          * @param {number} j 審査員番号 1〜3
          */
         judgeHp(j) {
             var info = this.judgeInfo && this.judgeInfo[j - 1];
-            var max = info && info.max > 0 ? info.max : 100;
+            if (!info || !(info.max > 0)) return null;
+            var max = info.max;
             var fill = this.state.judge[j].interesting;
             var ratio = Math.max(0, Math.min(100, fill)) / 100;
             var cur = ratio * max;
             return { cur: cur, max: max, remain: max - cur };
         },
         /**
-         * LA で仕留める対象: 在席中の審査員のうち、実体力の現在値が
-         * 「割合 (memoryLaThreshold) × 全体値」に達していて、残り HP が
-         * 最も少ない者。いなければ null。
+         * LA で仕留める対象: 在席中の審査員のうち、残り HP が
+         * memoryLaThreshold (実数) 以下で、残り HP が最も少ない者。
+         * いなければ null。
          * @returns {number|null} 審査員番号 1〜3
          */
         memoryTarget() {
@@ -342,7 +343,7 @@
             for (var j = 1; j <= 3; j++) {
                 if (!this.judgePresent(j)) continue;
                 var hp = this.judgeHp(j);
-                if ((hp.max - hp.cur) <= config.memoryLaThreshold &&
+                if (hp && hp.remain <= config.memoryLaThreshold &&
                     hp.remain < bestRemain) {
                     best = j;
                     bestRemain = hp.remain;

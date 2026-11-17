@@ -127,7 +127,7 @@ function makeWorld() {
   console.log('ok C2: シーズン1はオデに行かない');
 }
 
-// C3. シーズン2・メンタル175: オデ条件 (150) を超えるので行ける
+// C3. シーズン2・メンタル300: オデ条件 (250) を超えるので行ける
 {
   const w = makeWorld();
   w.auto.start();
@@ -138,10 +138,10 @@ function makeWorld() {
     center: { x: 1006, y: 515 }, bounds: { x: 0, y: 0, width: 0, height: 0 },
   });
   snap.texts.find((t) => t.text === 'シーズン 1').text = 'シーズン 2';
-  snap.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '175';
+  snap.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '300';
   w.currentSnap = snap;
   await w.tick(1);
-  assert.deepEqual(w.taps, [{ x: 114, y: 420 }], 'C3: auditionMental (150) で判定する');
+  assert.deepEqual(w.taps, [{ x: 114, y: 420 }], 'C3: auditionMental (250) で判定する');
   console.log('ok C3: オデ条件は分離した閾値');
 }
 
@@ -349,7 +349,7 @@ function makeWorld() {
     center: { x: 1006, y: 515 }, bounds: { x: 0, y: 0, width: 0, height: 0 },
   });
   sched.texts.find((t) => t.text === 'シーズン 1').text = 'シーズン 2'; // S1 はオデに行かないので S2 で検証
-  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '175';
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '300';
   sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60';
   // オデタブ側のパネル SP も実機では同じ現在値を持つので揃える
   const audSnap = () => {
@@ -380,7 +380,7 @@ function makeWorld() {
   const sched = loadFixture('produce-schedule.json');
   sched.texts.find((t) => t.text === 'シーズン 1').text = 'シーズン 4';
   sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/1/0/0/4').text = '90000'; // ヘッダー = ノルマまでの残り
-  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '350'; // メンタル (ラジオ閾値 300 以上)
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '500'; // メンタル (ラジオ閾値 450 以上)
   sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60'; // SP (トーク閾値 50 以上)
   w.currentSnap = sched;
   await w.tick(1);
@@ -458,7 +458,7 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
     center: { x: 1006, y: 515 }, bounds: { x: 0, y: 0, width: 0, height: 0 },
   });
   sched.texts.find((t) => t.text === 'シーズン 1').text = 'シーズン 2';
-  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '200'; // メンタル (条件クリア)
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '300'; // メンタル (条件クリア)
   sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60'; // SP
   w.currentSnap = sched;
   await w.tick(1);
