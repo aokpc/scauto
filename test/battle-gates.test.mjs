@@ -4,7 +4,8 @@
 //   C. 条件が揃えば skill 経路でアイコン→judge[mode] をタップする
 //   D. icon_heart_100 があれば mskill 経路 (tapImage→judge→roulette→閉じタップ)。memory='now' で検証
 //   E. memory='la' (デフォルト) では全員在席の序盤は思い出を温存し通常スキルを撃つ
-//   F. memory='la' で審査員が1人退場した終盤は思い出を撃つ
+//   F. memory='la' で審査員の HP が残りわずかなら、その審査員を LA で仕留める
+//   W. memory='la' で審査員が退場していても、残りの HP が十分なら撃たない
 //   G. trend + plan='auto': 特化が流3位なら流1審査員を狙う
 //   H. plan='spec' なら trend があっても従来どおり judge[mode]
 //   I. 予測アピール: 特化ステが高いと特化札が不一致でも同属性札に勝つ
@@ -170,16 +171,28 @@ assert.deepEqual(taps[0], { x: 423.45, y: 584.93 }, 'E: 通常スキルのアイ
 assert.deepEqual(taps[1], { x: 140, y: 220 }, 'E: judge[mode] をタップ');
 console.log('ok E: 思い出は温存 (la)');
 
-// F. 思い出 'la': 審査員が1人退場した終盤は撃つ
+// F. 思い出 'la': 審査員の HP が残りわずか (ゲージ 90%) なら、その審査員を
+//    LA で仕留める (狙いはプラン対象ではなく瀕死の審査員)
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+const lowTree = buildTree(true);
+lowTree.children[0].children[0].children[4].children[2].children[0].children[2].bounds.width = 90;
+await drive(util.run1turn({ images: heartSnap.images, tree: lowTree }));
+assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'),
+  'F: HP が残りわずかなら思い出を撃つ');
+assert.ok(taps.some((p) => p.x === 240 && p.y === 220), 'F: 瀕死の judge3 をタップ (LA 狙い)');
+assert.ok(taps.some((p) => p.x === 100 && p.y === 100), 'F: 最後に閉じタップ');
+console.log('ok F: 思い出は LA 用に発動 (la)');
+
+// W. 思い出 'la': 審査員が退場していても、残りの HP が十分なら撃たない
 taps.length = 0; runCalls.length = 0;
 util.lastfail = Date.now() - 2000;
 const leftTree = buildTree(true);
 leftTree.children[0].children[0].children[4].children[2].children[0].children[2].bounds.x = 0;
 await drive(util.run1turn({ images: heartSnap.images, tree: leftTree }));
-assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'),
-  'F: 退場が出たら思い出を撃つ');
-assert.ok(taps.some((p) => p.x === 100 && p.y === 100), 'F: 最後に閉じタップ');
-console.log('ok F: 思い出は終盤に発動 (la)');
+assert.ok(!runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'),
+  'W: 退場だけでは思い出を撃たない');
+console.log('ok W: 退場のみでは温存 (la)');
 
 // G. trend + plan auto: 特化 (Da) が流3位なら流1 (Vi = judge3) を狙う
 sandbox.__scBattle.config.trend = ['vi', 'vo', 'da'];
@@ -582,5 +595,27 @@ console.log('ok U: 審査員詳細の実数読み取り');
     { cur: 0, max: 40000, attr: 3 }, 'V: Visual');
   console.log('ok V: 審査員詳細パース (実機 fixture)');
 }
+
+// X. memoryLaThreshold は実体力ベース: 現在値 = ゲージ割合 × 全体値 (judgeInfo.max)。
+//    同じ割合 (85%) でも全体値が小さい審査員の方が残り HP が少なく、LA 対象になる
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+util.judgeInfo = [
+  { cur: 0, max: 40000, attr: 1 },
+  { cur: 0, max: 72000, attr: 2 },
+  { cur: 0, max: 40000, attr: 3 },
+];
+const hpTree = buildTree(true);
+hpTree.children[0].children[0].children[4].children[1].children[0].children[2].bounds.width = 85;
+hpTree.children[0].children[0].children[4].children[2].children[0].children[2].bounds.width = 85;
+await drive(util.run1turn({ images: heartSnap.images, tree: hpTree }));
+assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'),
+  'X: 実体力ベースでも思い出を撃つ');
+assert.ok(taps.some((p) => p.x === 240 && p.y === 220),
+  'X: 残り HP 最小の judge3 (40000×15% = 6000) を仕留める');
+assert.ok(!taps.some((p) => p.x === 140 && p.y === 220),
+  'X: judge2 (72000×15% = 10800) は狙わない');
+util.judgeInfo = null;
+console.log('ok X: LA 判定は実体力ベース (割合 × 全体値)');
 
 console.log('BATTLE GATES TESTS PASSED');

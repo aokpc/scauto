@@ -41,8 +41,9 @@
         stats: null,     // P 本人のステータス {vo, da, vi}。札の予測アピール計算用。
                          // プロデュース中は sc-auto が produceState の status を渡す。
                          // null の間は特化札優先 (従来動作)
-        memory: 'la',    // 思い出アピール: 'la' = LA のとどめ用に温存 / 'now' = 溜まったら即撃ち (従来)
-        memoryHoldTurns: 4, // 'la' でも、これだけターン温存したら撃つ (撃ち漏らし防止)
+        memory: 'la',    // 思い出アピール: 'la' = 審査員の HP が残りわずかな時に撃つ (LA 用) / 'now' = 溜まったら即撃ち (従来)
+        memoryLaThreshold: 80, // 'la': 仕留め判定の割合 (%)。審査員の実体力 (全体値) に
+                               // この割合を掛けた現在値に達していたら、その審査員を LA で仕留める
         cardDetail: true,  // 手札を1枚ずつタップし、詳細 (実倍率・基礎能力・バフ%) を
                            // 読んで予測アピールに使う。アイコンは属性しか表さないため、
                            // 同倍率仮定 (フォールバック) より正確になる
@@ -249,8 +250,7 @@
             },
             skills: [],
             turn: 0,           // ゲートを通過したターン数
-            seen: {},          // 在席を確認した審査員 (退場検出用)
-            memorySince: null, // 思い出ゲージが満タンになったターン
+            seen: {},          // 在席を確認した審査員 (予備)
         },
 
         mode: 2, // vo da vi
@@ -292,17 +292,9 @@
                 var gauge = treePath(snap.tree, pathOf(currentPaths().judgeGauge, ji));
                 this.state.judge[ji + 1].interesting = gauge.bounds.x > 0 ? gauge.bounds.width : 100
             }
-            // ターン数と審査員の退場を記録する (思い出の温存判定に使う)
             this.state.turn++;
-            var judgeLeft = false;
-            for (var jj = 1; jj <= 3; jj++) {
-                if (this.judgePresent(jj)) this.state.seen[jj] = true;
-                else if (this.state.seen[jj]) judgeLeft = true;
-            }
             if (!!snap.images.find(e => e.file === "icon_heart_100.png")) {
-                if (this.state.memorySince === null) this.state.memorySince = this.state.turn;
-                if (this.shouldMemory(judgeLeft)) {
-                    this.state.memorySince = null;
+                if (this.shouldMemory()) {
                     await this.mskill(snap)
                 } else {
                     // 思い出は LA のとどめ用に温存し、このターンは通常スキルで削る
@@ -315,24 +307,48 @@
             this.run1turn.locked = false;
         },
         /**
-         * 思い出アピールを撃つべきか。定石は「基本は LA のとどめ用に温存」
-         * (溜まった直後に撃つのはライブオートの仕様であって手動の正解ではない)。
-         * config.memory = 'now' なら従来どおり即撃ち。'la' では次のいずれか:
-         *   - 残りの審査員が1人だけ (最後の LA を取り切る)
-         *   - 誰か退場した (終盤。残り全員への同時 LA を狙える)
-         *   - 温存が config.memoryHoldTurns ターンを超えた (撃ち漏らし防止)
-         * @param {boolean} judgeLeft このバトルで退場した審査員がいるか
+         * 思い出アピールを撃つべきか。'la' (デフォルト) では LA 用に温存し、
+         * 審査員の実体力が残りわずかになったら撃つ (memoryTarget 参照)。
+         * config.memory = 'now' なら従来どおり溜まったら即撃ち。
          */
-        shouldMemory(judgeLeft) {
+        shouldMemory() {
             if (config.memory === 'now') return true;
-            var present = 0;
+            return this.memoryTarget() !== null;
+        },
+        /**
+         * 審査員の実体力の推定 {cur, max, remain}。全体値 (max) は審査員詳細
+         * 読みの実数 (judgeInfo) を使い、現在値 (cur) はライブな興味ゲージの
+         * 割合 (state.judge の幅プロキシ。100 = 満タン) × 全体値で計算する。
+         * judgeInfo が無い場合は全体値を 100 として割合そのもので扱う。
+         * @param {number} j 審査員番号 1〜3
+         */
+        judgeHp(j) {
+            var info = this.judgeInfo && this.judgeInfo[j - 1];
+            var max = info && info.max > 0 ? info.max : 100;
+            var fill = this.state.judge[j].interesting;
+            var ratio = Math.max(0, Math.min(100, fill)) / 100;
+            var cur = ratio * max;
+            return { cur: cur, max: max, remain: max - cur };
+        },
+        /**
+         * LA で仕留める対象: 在席中の審査員のうち、実体力の現在値が
+         * 「割合 (memoryLaThreshold) × 全体値」に達していて、残り HP が
+         * 最も少ない者。いなければ null。
+         * @returns {number|null} 審査員番号 1〜3
+         */
+        memoryTarget() {
+            var best = null;
+            var bestRemain = Infinity;
             for (var j = 1; j <= 3; j++) {
-                if (this.judgePresent(j)) present++;
+                if (!this.judgePresent(j)) continue;
+                var hp = this.judgeHp(j);
+                if (hp.cur >= hp.max * config.memoryLaThreshold / 100 &&
+                    hp.remain < bestRemain) {
+                    best = j;
+                    bestRemain = hp.remain;
+                }
             }
-            if (present <= 1) return true;
-            if (judgeLeft) return true;
-            return this.state.memorySince !== null &&
-                (this.state.turn - this.state.memorySince) >= config.memoryHoldTurns;
+            return best;
         },
         /**
          * 本命審査員 (番号 1=Vo / 2=Da / 3=Vi)。戦略は TA から組むのが定石:
@@ -390,10 +406,12 @@
         },
         /**
          * アピール先の審査員をタップする (pickJudge で選んだ審査員)。
-         * @param {ScSnapshotWithTree} snap 
+         * force を渡すと、その審査員を直接狙う (思い出の LA 狙い用)。
+         * @param {ScSnapshotWithTree} snap
+         * @param {number} [force] 審査員番号 1〜3
          */
-        async tapJudge(snap) {
-            var target = this.pickJudge();
+        async tapJudge(snap, force) {
+            var target = force || this.pickJudge();
             if (target === null) return;
             await __scProbe.tap(bound2center(treePath(snap.tree, pathOf(currentPaths().judge, target - 1)).bounds))
         },
@@ -724,7 +742,14 @@
                     return;
                 }
             }
-            await this.tapJudge(snap)
+            // LA 用に撃つ場合は、HP が残りわずかな審査員を直接仕留めにいく
+            var laTarget = this.memoryTarget();
+            if (laTarget !== null) {
+                var hp = this.judgeHp(laTarget);
+                blog('LA 狙い: 審査員' + laTarget + ' (残り HP 約 ' +
+                    Math.round(hp.remain) + ' / ' + hp.max + ')');
+            }
+            await this.tapJudge(snap, laTarget || undefined)
             await sleep(500);
             await this.memoryRoulette()
             await sleep(2000);

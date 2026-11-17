@@ -24,7 +24,7 @@ interface ScBattleConfig {
   /** 思い出アピール: la = LA のとどめ用に温存 / now = 溜まったら即撃ち (従来) */
   memory: 'la' | 'now';
   /** memory='la' でも、これだけターン温存したら撃つ (撃ち漏らし防止) */
-  memoryHoldTurns: number;
+  memoryLaThreshold: number;
   /** 手札を1枚ずつタップして詳細 (実倍率・基礎能力・バフ%) を読み、予測アピールに使う */
   cardDetail: boolean;
   /** 開始時に審査員詳細ダイアログから興味値の実数 (現在/最大) を読む */
