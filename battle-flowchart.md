@@ -32,7 +32,7 @@ flowchart TD
     A["run1turn (locked 中は入らない)"] --> B{"手札アイコン<br/>active_skills/icon/1000* がある?"}
     B -->|ない| B1["lastfail を立てて戻る"]
     B -->|ある| C{"skillSelectLayer が表示中?"}
-    C -->|非表示 (スキル発動中など)| C1["lastfail を立てて戻る"]
+    C -->|非表示| C1["lastfail を立てて戻る"]
     C -->|表示| D{"lastfail から 1 秒以上<br/>経っている?"}
     D -->|まだ| D1["何もせず戻る (反応遅延の扱い)"]
     D -->|経過| E["審査員ゲージ幅を state.judge へ反映<br/>turn++ / 退場した審査員を記録"]
