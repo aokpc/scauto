@@ -578,7 +578,7 @@
   async function tick(snap) {
     if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) {
       if (__scProbe.evalConditions([{ image: "fast_button_4_off.png" }])) await __scProbe.run([{ tapImage: "fast_button_4_off.png" }])
-      if (__scProbe.evalConditions([{ hasContext: "produce-talk-promise2" }])) await __scProbe.run([{ tapPath: "(render-hook root)/0/0/0/0/6/1/1" }])
+      if (__scProbe.evalConditions([{ hasContext: "produce-talk-promise2" }])) await __scProbe.run([{ tapText: "いいよ" }])
       if (__scProbe.evalConditions([{ hasContext: "produce-talk-vovida3" }])) await __scProbe.run([{ tapImage: "icon_status_l_dance.png" }]) // TODO:可変
       if (__scProbe.evalConditions([{ hasContext: "produce-talk-perfect3" }])) await __scProbe.run([{ tapImage: "icon_nav_perfect.png" }])
       if (__scProbe.evalConditions([{ hasContext: "produce-talk-tension3" }])) await __scProbe.run([{ tapImage: "icon_tension_5.png" }])
@@ -613,7 +613,14 @@
           __scBattle.start()
         }
       } else {
-        if (battleRunning) __scBattle.stop()
+        if (battleRunning) {
+          __scBattle.stop();
+          // battle後の画面スキップ
+          setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 3000);
+          setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 3600);
+          setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 4200);
+          setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 4800);
+        }
       }
     }
     // プロデュース自動化 (W.I.N.G. フローチャート)

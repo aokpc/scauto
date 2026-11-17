@@ -401,6 +401,8 @@
          * @param {ScSnapshotWithTree} snap 
          */
         async skill(snap) {
+            console.log("B");
+
             const skillbase = treePath(snap.tree, currentPaths().skillBase);
             const skills = []
             skillbase.children.forEach(e => {
@@ -546,6 +548,8 @@
          */
         async readCardDetail(iconNode) {
             await __scProbe.tap(bound2center(iconNode.bounds));
+            console.log("A");
+            
             if (!await this.waitSelected()) return null;
             var snap = snapNow();
             return snap ? this.parseCardDetail(snap) : null;
