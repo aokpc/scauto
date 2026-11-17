@@ -144,7 +144,7 @@
     mentalTarget: { 1: 100, 2: 150, 3: 250, 4: 300 }, // メンタルがこれ未満ならラジオ
     auditionMental: { 1: 100, 2: 150, 3: 250, 4: 300 }, // メンタルがこれ以下ならオーディションに行かない
     spTarget: 50,    // SP がこれ未満ならトーク
-    audition: true,  // 特化が流行 1・2 位の週はオーディションへ
+    audition: true,  // 特化が流行 1 位の週はオーディションへ
     skill: true,     // SP が貯まったら振り返りでパネル取得
     skillSp: 50,     // 振り返りに行く SP の目安
   };
@@ -661,7 +661,7 @@
   //      ├─ SP が skillSp 以上 & 今週まだ振り返り未訪問 ─→ reflectionButton
   //      └─ produceButton ─→ [スケジュール]
   //                              ├─ トラブル率 > 8% ─→ 戻る (restPending を立ててホームで休む)
-  //                              ├─ 特化 (mode) が流行 1・2 位 & ノルマ未達
+  //                              ├─ 特化 (mode) が流行 1 位 & ノルマ未達
   //                              │     & メンタル > オーディション条件 (auditionMental)
   //                              │     ─→ オーディションタブ ─→ [オーディション]
   //                              │            出場前に SP が skillSp 以上 & 今週まだなら
@@ -811,14 +811,14 @@
       }
       return false;
     }
-    // 特化が流行 1・2 位の週はオーディションへ (ノルマ未達のときだけ)
+    // 特化が流行 1 位の週だけオーディションへ (ノルマ未達のときだけ)
     // ただしメンタルがオーディション条件以下なら行かない
     var rank = trendRankOf(st.trend, config.mode);
     var mentalTarget = config.auditionMental[st.season];
     var mentalOk = !(st.status && st.status.me != null && mentalTarget != null) ||
       st.status.me > mentalTarget;
     var quotaUnmet = st.fansToQuota == null || st.fansToQuota > 0;
-    if (config.audition && rank != null && rank <= 2 && mentalOk && quotaUnmet &&
+    if (config.audition && rank === 1 && mentalOk && quotaUnmet &&
       P.auditionWeekKey !== weekKeyOf(st)) {
       var tab = findButtonByTex(snap, 'on_audition.png');
       if (tab) {
