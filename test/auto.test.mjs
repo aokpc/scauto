@@ -17,6 +17,7 @@ class El {
 const active = new Set();       // 'ctx:<name>' / 'img:<file>'
 const runCalls = [];
 const tapCalls = [];
+const timeoutCbs = [];
 let runImpl = () => Promise.resolve({ status: 'done' });
 const battle = {
   running: false, starts: 0, stops: 0,
@@ -50,6 +51,8 @@ const sandbox = {
   },
   setInterval(cb) { intervalCb = cb; return 1; },
   clearInterval() {},
+  setTimeout(cb) { timeoutCbs.push(cb); return timeoutCbs.length; },
+  clearTimeout() {},
   Date, console,
 };
 sandbox.window = sandbox;
