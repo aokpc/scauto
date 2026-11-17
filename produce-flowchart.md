@@ -24,12 +24,12 @@ flowchart TD
 
     SCREEN -->|スケジュール| S1{"トラブル率 > 8%?"}
     S1 -->|はい| SBACK["back_button で戻る<br/>(restPending を立ててホームで休む)"]
-    S1 -->|いいえ| S2{"特化 (mode) が流行 1 位<br/>かつ メンタル > auditionMental<br/>かつ ノルマ未達?"}
+    S1 -->|いいえ| S2{"シーズン 2 以降 かつ<br/>特化 (mode) が流行 1 位<br/>かつ メンタル > auditionMental<br/>かつ ノルマ未達?<br/>(シーズン 1 はオーディションに行かない)"}
     S2 -->|はい| STAB["オーディションタブへ"]
-    S2 -->|いいえ| S3{"施設の決定"}
-    S3 -->|"メンタル < mentalTarget"| RADIO["ラジオ (radioWork)"]
-    S3 -->|"SP < spTarget (50)"| TALK["トーク (talkWork)"]
-    S3 -->|それ以外| LESSON["特化レッスン (mode)<br/>※ 雑誌には行かない (ファンはオーディションで稼ぐ)"]
+    S2 -->|いいえ| S3{"施設の決定: 候補を必要度順に並べ<br/>(メンタル不足 → ラジオ、SP 不足 → トーク、<br/>特化レッスン)、サポートが配置されている<br/>施設を優先 (いなければ必要度順の先頭)"}
+    S3 -->|"候補: メンタル < mentalTarget"| RADIO["ラジオ (radioWork)"]
+    S3 -->|"候補: SP < spTarget (50)"| TALK["トーク (talkWork)"]
+    S3 -->|"候補: 常時"| LESSON["特化レッスン (mode)<br/>※ 雑誌には行かない (ファンはオーディションで稼ぐ)"]
     RADIO --> SDEC["施設タップ → decisionButton で実行"]
     TALK --> SDEC
     LESSON --> SDEC

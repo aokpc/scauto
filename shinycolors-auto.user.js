@@ -668,17 +668,18 @@
   //      ├─ SP が skillSp 以上 & 今週まだ振り返り未訪問 ─→ reflectionButton
   //      └─ produceButton ─→ [スケジュール]
   //                              ├─ トラブル率 > 8% ─→ 戻る (restPending を立ててホームで休む)
-  //                              ├─ 特化 (mode) が流行 1 位 & ノルマ未達
-  //                              │     & メンタル > オーディション条件 (auditionMental)
-  //                              │     ─→ オーディションタブ ─→ [オーディション]
+  //                              ├─ シーズン 2 以降 & 特化 (mode) が流行 1 位
+  //                              │     & ノルマ未達 & メンタル > オーディション条件
+  //                              │     (auditionMental) ─→ オーディションタブ
+  //                              │     ─→ [オーディション]
   //                              │            出場前に SP が skillSp 以上 & 今週まだなら
   //                              │            このタブの振り返りボタン
   //                              │            (skillBoardControllButton) でスキル取得
   //                              │            未開放でなく条件を満たす最高レベルに決定で出場
   //                              │            (カルーセルは arrowNext で送る)
-  //                              ├─ メンタル < シーズン目標 ─→ ラジオ
-  //                              ├─ SP < spTarget ─→ トーク
-  //                              └─ それ以外 ─→ 特化レッスン (mode)
+  //                              └─ 施設候補 (メンタル < 目標 → ラジオ、
+  //                                   SP < spTarget → トーク、特化レッスン) の中から
+  //                                   サポートが配置されている施設を優先
   //                                   ※ 雑誌には行かない (ファンはオーディションで稼ぐ)
   //                                   └─ 施設タップ → decisionButton で実行
   //   [スキルボード] 取得可能パネルを優先順でタップして選択 (序盤: 特化ライブ >
@@ -719,15 +720,26 @@
     var i = trend.indexOf(code);
     return i < 0 ? null : i + 1;
   }
-  // フローチャートの施設決定 (メンタル → SP → 特化レッスン)
+  // フローチャートの施設決定。候補は必要度順 (メンタル不足 → ラジオ、
+  // SP 不足 → トーク、特化レッスンは常時候補) に並べ、候補の中では
+  // サポートが配置されている施設を優先する (攻略情報の方針)。
+  // サポートがどこにもいなければ必要度が最優先の候補を選ぶ。
   // 雑誌には行かない (ファンはオーディションで稼ぐ方針)
   function decideFacilityName(st) {
+    var cands = [];
     if (st.status) {
       var mt = config.mentalTarget[st.season];
-      if (mt != null && st.status.me != null && st.status.me < mt) return 'radioWork';
-      if (st.status.sp != null && st.status.sp < config.spTarget) return 'talkWork';
+      if (mt != null && st.status.me != null && st.status.me < mt) cands.push('radioWork');
+      if (st.status.sp != null && st.status.sp < config.spTarget) cands.push('talkWork');
     }
-    return { 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode];
+    cands.push({ 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode]);
+    var byName = {};
+    (st.facilities || []).forEach(function (f) { byName[f.name] = f; });
+    for (var i = 0; i < cands.length; i++) {
+      var f = byName[cands[i]];
+      if (f && f.supports && f.supports.length) return cands[i];
+    }
+    return cands[0];
   }
   function knownSp(st) {
     if (st.skillBoard && st.skillBoard.sp != null) return st.skillBoard.sp;
@@ -819,13 +831,15 @@
       return false;
     }
     // 特化が流行 1 位の週だけオーディションへ (ノルマ未達のときだけ)
-    // ただしメンタルがオーディション条件以下なら行かない
+    // ただしメンタルがオーディション条件以下なら行かない。
+    // シーズン 1 は攻略情報に合わせてオーディションに行かない
+    // (ラジオ / トーク中心に基礎を固める)。
     var rank = trendRankOf(st.trend, config.mode);
     var mentalTarget = config.auditionMental[st.season];
     var mentalOk = !(st.status && st.status.me != null && mentalTarget != null) ||
       st.status.me > mentalTarget;
     var quotaUnmet = st.fansToQuota == null || st.fansToQuota > 0;
-    if (config.audition && rank === 1 && mentalOk && quotaUnmet &&
+    if (config.audition && st.season !== 1 && rank === 1 && mentalOk && quotaUnmet &&
       P.auditionWeekKey !== weekKeyOf(st)) {
       var tab = findButtonByTex(snap, 'on_audition.png');
       if (tab) {

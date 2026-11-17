@@ -108,7 +108,8 @@ function makeWorld() {
   console.log('ok C: メンタル不足でオデ回避');
 }
 
-// C2. メンタル 150 > 目標 100 なら流行1位でオーディションタブへ
+// C2. シーズン1は攻略情報に合わせて、流行1位・メンタル条件を満たしても
+//     オーディションに行かない (施設に進む)
 {
   const w = makeWorld();
   w.auto.start();
@@ -121,8 +122,9 @@ function makeWorld() {
   snap.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '150';
   w.currentSnap = snap;
   await w.tick(1);
-  assert.deepEqual(w.taps, [{ x: 114, y: 420 }], 'C2: オーディションタブの中心');
-  console.log('ok C2: オーディションタブへ');
+  assert.ok(!w.taps.some((t) => t && t.x === 114 && t.y === 420), 'C2: シーズン1はオデタブへ行かない');
+  assert.equal(w.taps[1], 'decisionButton', 'C2: 施設を実行する');
+  console.log('ok C2: シーズン1はオデに行かない');
 }
 
 // C3. シーズン2・メンタル175: オデ条件 (150) を超えるので行ける
@@ -346,7 +348,8 @@ function makeWorld() {
     path: '(render-hook root)/0/0/0/0/0/2/4/2',
     center: { x: 1006, y: 515 }, bounds: { x: 0, y: 0, width: 0, height: 0 },
   });
-  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '150';
+  sched.texts.find((t) => t.text === 'シーズン 1').text = 'シーズン 2'; // S1 はオデに行かないので S2 で検証
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '175';
   sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60';
   // オデタブ側のパネル SP も実機では同じ現在値を持つので揃える
   const audSnap = () => {
@@ -444,6 +447,7 @@ function makeWorld() {
 
 // T. 特化 (dance) が流行1位でない週はオーディションに行かない
 //    (Vo1位・Da2位 / Da3位 のどちらでも、メンタル・ノルマ条件を満たしても行かない)
+//    ※ シーズン2で検証する (シーズン1は別途 C2 で検証)
 for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], ['Da3位', 'produce_top_trend_vo_vi_da.png']]) {
   const w = makeWorld();
   w.auto.start();
@@ -453,7 +457,8 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
     path: '(render-hook root)/0/0/0/0/0/2/4/2',
     center: { x: 1006, y: 515 }, bounds: { x: 0, y: 0, width: 0, height: 0 },
   });
-  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '150'; // メンタル (条件クリア)
+  sched.texts.find((t) => t.text === 'シーズン 1').text = 'シーズン 2';
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '200'; // メンタル (条件クリア)
   sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60'; // SP
   w.currentSnap = sched;
   await w.tick(1);
@@ -461,6 +466,50 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
   assert.deepEqual(w.taps[0], dance.center, 'T(' + label + '): 特化レッスンを選ぶ');
   console.log('ok T: 特化が流行1位でない週はオデに行かない (' + label + ')');
+}
+
+// U. 施設候補の中ではサポートが配置されている施設を優先する
+//    fixture の配置: danceLesson に 2 人、radioWork に 2 人、talkWork に 0 人
+{
+  // U1: SP 不足 (トーク候補) でも、トークにサポートがおらず特化レッスンに
+  //     いればレッスンを優先する
+  const w = makeWorld();
+  w.auto.start();
+  const sched = loadFixture('produce-schedule.json');
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '150'; // メンタル十分
+  // SP は 0 のまま (トーク候補が立つ)
+  w.currentSnap = sched;
+  await w.tick(1);
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.deepEqual(w.taps[0], dance.center, 'U1: サポートのいる特化レッスンを優先');
+  console.log('ok U1: サポート優先 (SP候補より)');
+}
+{
+  // U2: ラジオと特化レッスンの両方にサポートがいれば、必要度順 (ラジオ)
+  const w = makeWorld();
+  w.auto.start();
+  const sched = loadFixture('produce-schedule.json');
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60'; // SP 十分
+  // メンタルは 50 のまま (ラジオ候補が立つ)
+  w.currentSnap = sched;
+  await w.tick(1);
+  const radio = w.status().produceState.facilities.find((f) => f.name === 'radioWork');
+  assert.deepEqual(w.taps[0], radio.center, 'U2: 両方にいれば必要度順');
+  console.log('ok U2: サポート同士なら必要度順');
+}
+{
+  // U3: どこにもサポートがいなければ必要度順の先頭 (ラジオ)
+  const w = makeWorld();
+  w.auto.start();
+  const sched = loadFixture('produce-schedule.json');
+  for (const im of sched.images) {
+    if (/icon_circle\/\d+\.png$/.test(im.file || '')) im.center = { x: -5000, y: -5000 };
+  }
+  w.currentSnap = sched;
+  await w.tick(1);
+  const radio = w.status().produceState.facilities.find((f) => f.name === 'radioWork');
+  assert.deepEqual(w.taps[0], radio.center, 'U3: サポートなしなら必要度順');
+  console.log('ok U3: サポートなしは必要度順');
 }
 
 console.log('PRODUCE-AUTO TESTS PASSED');
