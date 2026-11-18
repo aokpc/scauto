@@ -584,10 +584,10 @@
       if (__scProbe.evalConditions([{ hasContext: "produce-talk-tension3" }])) await __scProbe.run([{ tapImage: "icon_tension_5.png" }])
       await __scProbe.tap({ x: 1, y: 500 });
     }
-    if (__scProbe.evalConditions([{ hasContext: "okneed" }], snap)) {
+    if (__scProbe.evalConditions([{ hasContext: "okneed" }, { hasContext: "produce" }], snap)) {
       await __scProbe.run([{ tapImage: "ok_button.png" }])
     }
-    if (__scProbe.evalConditions([{ hasContext: "nextneed" }], snap)) {
+    if (__scProbe.evalConditions([{ hasContext: "nextneed" }, { hasContext: "produce" }], snap)) {
       await __scProbe.run([{ tapImage: "next_button.png" }])
     }
     // battle の開始/停止は遷移時だけ (毎 tick 呼ぶと start 側の
