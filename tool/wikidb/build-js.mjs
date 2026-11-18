@@ -23,10 +23,10 @@ _data.forEach(e =>
 fs.writeFileSync(
     jsPath,
     `// ==UserScript==
-// @name         sc-auto (ShinyColors auto battle via __scProbe,__scBattle) [template]
-// @namespace    local.sc-auto
+// @name         sc-db
+// @namespace    local.sc-db
 // @version      0.1.0
-// @description  __scProbe を使ってシャニマスをauto操作
+// @description  シャニマス event DB
 // @match        https://shinycolors.enza.fun/*
 // @run-at       document-idle
 // @grant        none
