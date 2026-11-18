@@ -33,9 +33,10 @@ const ctx = await chromium.launchPersistentContext('/home/hatch/workspace/browse
 await ctx.addInitScript({ content: nodrawSrc });
 await ctx.addInitScript({ content: probeSrc });
 // battle/auto は @match 相当のホストガード付き (OOPIF 等の別オリジンでは動かさない)
+// 返り値の Disposable を保持し、reloadScripts で前の init script を消して差し替えられるようにする
 const hostGuard = (src) => "if (location.hostname === 'shinycolors.enza.fun') {\n" + src + '\n}';
-await ctx.addInitScript({ content: hostGuard(battleSrc) });
-await ctx.addInitScript({ content: hostGuard(autoSrc) });
+let battleInit = await ctx.addInitScript({ content: hostGuard(battleSrc) });
+let autoInit = await ctx.addInitScript({ content: hostGuard(autoSrc) });
 const page = ctx.pages().find((p) => p.url().includes('shinycolors')) || ctx.pages()[0] || (await ctx.newPage());
 // ネットワーク診断ログ: 失敗/エラー応答とページエラーのみ stdout に流す (開始ログは量が多すぎるため落とした)
 page.on('requestfailed', (r) => console.log(JSON.stringify({ net: 'failed', err: r.failure()?.errorText, url: r.url().slice(0, 130) })));
@@ -168,19 +169,19 @@ async function handle(c) {
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
       return { reloaded: true };
     case 'reloadScripts': {
-      // 前の __scAuto / __scBattle を dispose (auto は battle を駆動するので auto から止める)
-      await withTimeout(page.evaluate(() => {
-        try { window.__scAuto?.stop?.('reloadScripts'); } catch (e) {}
-        try { window.__scBattle?.stop?.('reloadScripts'); } catch (e) {}
-      }), 15000, 'reloadScripts-dispose').catch(() => {});
+      // ファイルを再読み込み → 前の init script を Disposable で消去 → 更新版を登録 → ページ再読み込みで適用
       battleSrc = fs.readFileSync(BATTLE_PATH, 'utf8');
       autoSrc = fs.readFileSync(AUTO_PATH, 'utf8');
-      await withTimeout(page.addScriptTag({ content: battleSrc }), 20000, 'reloadScripts-battle');
-      await withTimeout(page.addScriptTag({ content: autoSrc }), 20000, 'reloadScripts-auto');
+      try { await battleInit?.dispose(); } catch (e) {}
+      try { await autoInit?.dispose(); } catch (e) {}
+      battleInit = await ctx.addInitScript({ content: hostGuard(battleSrc) });
+      autoInit = await ctx.addInitScript({ content: hostGuard(autoSrc) });
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
       const now = await withTimeout(page.evaluate(() => ({
+        probe: typeof window.__scProbe !== 'undefined',
         battle: typeof window.__scBattle !== 'undefined',
         auto: typeof window.__scAuto !== 'undefined',
-      })), 15000, 'reloadScripts-check');
+      })), 15000, 'reloadScripts-check').catch(() => ({ probe: false, battle: false, auto: false }));
       return { scriptsReloaded: true, battleBytes: battleSrc.length, autoBytes: autoSrc.length, ...now };
     }
     case 'wait':
