@@ -110,7 +110,7 @@ function collectEvents(doc) {
     const firstRow = n.querySelector('tr');
     const label = firstRow && firstRow.children.length === 1 ? cellText(firstRow.children[0]) : null;
     const ev = parseEventTable(n, label || h4);
-    if (ev) events[category].push(ev);
+    if (ev && ev.choices.length > 0) events[category].push(ev); // 選択肢なしイベントは除外
   }
   return events;
 }
