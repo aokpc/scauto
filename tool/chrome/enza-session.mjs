@@ -106,8 +106,18 @@ async function handle(c) {
       return { clicked: [c.x, c.y] };
     case 'shot': {
       const p = c.path || '/home/hatch/workspace/browser-test/session-shot.png';
-      await withTimeout(page.screenshot({ path: p }), 20000, 'shot');
-      return { shot: p };
+      // CPU 節減: 普段は no-draw で回し、撮影時だけ描画を戻して撮り、終わったら再び止める
+      const wasNoDraw = await withTimeout(page.evaluate(() => !!window.__noDraw), 15000, 'shot-state').catch(() => false);
+      try {
+        if (wasNoDraw) {
+          await withTimeout(page.evaluate(() => { window.__noDraw = false; }), 15000, 'shot-drawon');
+          await page.waitForTimeout(c.settleMs ?? 3000); // 描画が反映されるまで待つ
+        }
+        await withTimeout(page.screenshot({ path: p }), 20000, 'shot');
+      } finally {
+        if (wasNoDraw) await withTimeout(page.evaluate(() => { window.__noDraw = true; }), 15000, 'shot-drawoff').catch(() => {});
+      }
+      return { shot: p, drew: wasNoDraw };
     }
     case 'eval': {
       const r = await withTimeout(page.evaluate(c.js), c.timeout || 15000, 'eval');
