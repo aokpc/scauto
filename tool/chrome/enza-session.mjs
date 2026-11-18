@@ -1,6 +1,6 @@
 // enza 操作セッション v2: probe を document-start 注入した Chrome を常駐させ、stdin の JSON コマンドで操作する
 // 各コマンドにタイムアウトを付け、1 コマンドのハングで全体が止まらないようにする
-// コマンド: status / snapshot / tapText / tapImage / tapButton / tapAt(論理座標) / click(表示座標) / shot / eval / wait / reload / quit
+// コマンド: status / snapshot / tapText / tapImage / tapButton / tapAt(論理座標) / click(表示座標) / shot / eval / wait / reload / reloadScripts / quit
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import readline from 'node:readline';
@@ -8,6 +8,10 @@ import readline from 'node:readline';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36';
 const probeSrc = fs.readFileSync('/home/hatch/workspace/shinycolors-probe/shinycolors-pixi-probe.user.js', 'utf8');
 const nodrawSrc = fs.readFileSync('/home/hatch/workspace/shinycolors-probe/tool/chrome/nodraw.js', 'utf8');
+const BATTLE_PATH = '/home/hatch/workspace/shinycolors-probe/shinycolors-battle.user.js';
+const AUTO_PATH = '/home/hatch/workspace/shinycolors-probe/shinycolors-auto.user.js';
+let battleSrc = fs.readFileSync(BATTLE_PATH, 'utf8');
+let autoSrc = fs.readFileSync(AUTO_PATH, 'utf8');
 
 function withTimeout(p, ms, label) {
   return Promise.race([
@@ -28,6 +32,10 @@ const ctx = await chromium.launchPersistentContext('/home/hatch/workspace/browse
 });
 await ctx.addInitScript({ content: nodrawSrc });
 await ctx.addInitScript({ content: probeSrc });
+// battle/auto は @match 相当のホストガード付き (OOPIF 等の別オリジンでは動かさない)
+const hostGuard = (src) => "if (location.hostname === 'shinycolors.enza.fun') {\n" + src + '\n}';
+await ctx.addInitScript({ content: hostGuard(battleSrc) });
+await ctx.addInitScript({ content: hostGuard(autoSrc) });
 const page = ctx.pages().find((p) => p.url().includes('shinycolors')) || ctx.pages()[0] || (await ctx.newPage());
 // ネットワーク診断ログ: 失敗/エラー応答とページエラーのみ stdout に流す (開始ログは量が多すぎるため落とした)
 page.on('requestfailed', (r) => console.log(JSON.stringify({ net: 'failed', err: r.failure()?.errorText, url: r.url().slice(0, 130) })));
@@ -62,6 +70,8 @@ async function handle(c) {
         url: location.href,
         probe: typeof window.__scProbe !== 'undefined',
         probeVersion: window.__scProbe?.version ?? null,
+        battle: typeof window.__scBattle !== 'undefined',
+        auto: typeof window.__scAuto !== 'undefined',
         pixi: typeof window.PIXI !== 'undefined',
         pixiVersion: window.PIXI?.VERSION ?? null,
       })), 15000, 'status');
@@ -157,6 +167,22 @@ async function handle(c) {
     case 'reload':
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
       return { reloaded: true };
+    case 'reloadScripts': {
+      // 前の __scAuto / __scBattle を dispose (auto は battle を駆動するので auto から止める)
+      await withTimeout(page.evaluate(() => {
+        try { window.__scAuto?.stop?.('reloadScripts'); } catch (e) {}
+        try { window.__scBattle?.stop?.('reloadScripts'); } catch (e) {}
+      }), 15000, 'reloadScripts-dispose').catch(() => {});
+      battleSrc = fs.readFileSync(BATTLE_PATH, 'utf8');
+      autoSrc = fs.readFileSync(AUTO_PATH, 'utf8');
+      await withTimeout(page.addScriptTag({ content: battleSrc }), 20000, 'reloadScripts-battle');
+      await withTimeout(page.addScriptTag({ content: autoSrc }), 20000, 'reloadScripts-auto');
+      const now = await withTimeout(page.evaluate(() => ({
+        battle: typeof window.__scBattle !== 'undefined',
+        auto: typeof window.__scAuto !== 'undefined',
+      })), 15000, 'reloadScripts-check');
+      return { scriptsReloaded: true, battleBytes: battleSrc.length, autoBytes: autoSrc.length, ...now };
+    }
     case 'wait':
       await page.waitForTimeout(c.ms || 3000);
       return { waited: c.ms || 3000 };
