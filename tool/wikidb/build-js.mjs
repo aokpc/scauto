@@ -13,7 +13,7 @@ const _data = JSON.parse(fs.readFileSync(jsonPath, 'utf8')).cards.map(e => Objec
 const data = [];
 _data.forEach(e =>
     data.find(f => {
-        f.choices[0].text === e.choices[0].text &&
+        return f.choices[0].text === e.choices[0].text &&
         f.choices[1].text === e.choices[1].text &&
         f.choices[2].text === e.choices[2].text
     }) || data.push(e)
