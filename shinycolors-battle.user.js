@@ -238,36 +238,44 @@
         return info;
     }
 
-    const battleUtil = {
-        /**
-         * @type {ScBattle.BattleState}
-         */
-        state: {
-            judge: {
-                1: {},
-                2: {},
-                3: {},
-            },
-            skills: [],
-            turn: 0,           // ゲートを通過したターン数
-            seen: {},          // 在席を確認した審査員 (予備)
-        },
+    // バトル操作の実装クラス。生成したインスタンスを battleUtil として
+    // 従来どおり公開する (__battleUtil / __scBattle.battleUtil)。
+    class BattleUtil {
+        constructor() {
+            /**
+             * @type {ScBattleState}
+             */
+            this.state = {
+                judge: {
+                    1: {},
+                    2: {},
+                    3: {},
+                },
+                skills: [],
+                turn: 0,           // ゲートを通過したターン数
+                seen: {},          // 在席を確認した審査員 (予備)
+            };
 
-        mode: 2, // vo da vi
+            this.mode = 2; // vo da vi
 
-        lastfail: 0,
+            this.lastfail = 0;
 
-        // 一時停止 > スキルタブから取得した使用中キャラとデッキ。
-        // {stats:{vo,da,vi}, mental:{cur,max}, produceCard,
-        //  skills:[{owner:'produce'|'support', card, attr, center}]}
-        // start 時に1回だけ取得し (オーディションのみ)、stop で null に戻す。
-        deckInfo: null,
+            // 一時停止 > スキルタブから取得した使用中キャラとデッキ。
+            // {stats:{vo,da,vi}, mental:{cur,max}, produceCard,
+            //  skills:[{owner:'produce'|'support', card, attr, center}]}
+            // start 時に1回だけ取得し (オーディションのみ)、stop で null に戻す。
+            this.deckInfo = null;
 
-        // 審査員詳細ダイアログから読んだ興味値の実数 (審査員インデックス順)。
-        // [{cur, max, attr}|null, ...]。start 時に1回だけ取得し、stop で null。
-        // ゲージ幅プロキシと違い「現在 / 最大」がそのまま分かる (TA ロックは max/2)。
-        judgeInfo: null,
+            // 審査員詳細ダイアログから読んだ興味値の実数 (審査員インデックス順)。
+            // [{cur, max, attr}|null, ...]。start 時に1回だけ取得し、stop で null。
+            // ゲージ幅プロキシと違い「現在 / 最大」がそのまま分かる (TA ロックは max/2)。
+            this.judgeInfo = null;
 
+            // skill() が読み取った札詳細と skillIcon ノード
+            // (従来は実行時に動的に付与していたもの)
+            this.cardReads = null;
+            this.__skills = null;
+        }
         /**
          * @param {ScSnapshotWithTree} snap 
          */
@@ -305,7 +313,7 @@
             }
 
             this.run1turn.locked = false;
-        },
+        }
         /**
          * 思い出アピールを撃つべきか。'la' (デフォルト) では LA 用に温存し、
          * 審査員の実体力が残りわずかになったら撃つ (memoryTarget 参照)。
@@ -314,7 +322,7 @@
         shouldMemory() {
             if (config.memory === 'now') return true;
             return this.memoryTarget() !== null;
-        },
+        }
         /**
          * 審査員の実体力の推定 {cur, max, remain}。全体値 (max) は審査員詳細
          * 読みの実数 (judgeInfo) を使い、現在値 (cur) はライブな興味ゲージの
@@ -330,7 +338,7 @@
             var ratio = Math.max(0, Math.min(100, fill)) / 100;
             var cur = ratio * max;
             return { cur: cur, max: max, remain: max - cur };
-        },
+        }
         /**
          * LA で仕留める対象: 在席中の審査員のうち、残り HP が
          * memoryLaThreshold (実数) 以下で、残り HP が最も少ない者。
@@ -350,7 +358,7 @@
                 }
             }
             return best;
-        },
+        }
         /**
          * 本命審査員 (番号 1=Vo / 2=Da / 3=Vi)。戦略は TA から組むのが定石:
          * 流1TA が基本、特化が流2位なら Excellent で流2TA を取りにいく、
@@ -373,7 +381,7 @@
             var myCode = { 1: 'vo', 2: 'da', 3: 'vi' }[this.mode];
             if (rankOf[myCode] === 2) return judgeOf[2] || this.mode;
             return judgeOf[1] || this.mode;
-        },
+        }
         /**
          * 審査員が在席しているか。基本はゲージ幅プロキシ (state.judge) で
          * 判断し、審査員詳細の実数 (judgeInfo) があって現在値が最大に
@@ -384,7 +392,7 @@
             if (this.judgeInfo && this.judgeInfo[j - 1] &&
                 this.judgeInfo[j - 1].cur >= this.judgeInfo[j - 1].max) return false;
             return this.state.judge[j].interesting !== 100;
-        },
+        }
         /**
          * 実際にアピールする審査員。本命が退場済みなら流行順 → 番号順に
          * 在席している審査員を選ぶ。誰もいなければ null。
@@ -404,7 +412,7 @@
                 if (this.judgePresent(order[i])) return order[i];
             }
             return null;
-        },
+        }
         /**
          * アピール先の審査員をタップする (pickJudge で選んだ審査員)。
          * force を渡すと、その審査員を直接狙う (思い出の LA 狙い用)。
@@ -415,7 +423,7 @@
             var target = force || this.pickJudge();
             if (target === null) return;
             await __scProbe.tap(bound2center(treePath(snap.tree, pathOf(currentPaths().judge, target - 1)).bounds))
-        },
+        }
         /**
          * @param {ScSnapshotWithTree} snap 
          */
@@ -529,7 +537,7 @@
             await sleep(700);
             await this.timingGauge();
             await sleep(3000);
-        },
+        }
         /**
          * スキル詳細 (タップ後に開く skill_detail_base のパネル) を読む。
          * 詳細ルート配下のテキストから、名前 / 効果文の倍率 (「Dance2.6倍
@@ -560,7 +568,7 @@
             });
             if (mult === null || baseVal === null) return null;
             return { name: name, multiplier: mult, base: baseVal, buff: buff };
-        },
+        }
         /**
          * 手札の札 (skillIcon ノード) をタップして詳細を読む。
          * @param {ScTreeNode} iconNode skill() が集めた skillIcon ノード
@@ -572,7 +580,7 @@
             if (!await this.waitSelected()) return null;
             var snap = snapNow();
             return snap ? this.parseCardDetail(snap) : null;
-        },
+        }
         /**
          * 審査員詳細ダイアログ (/0/0/11/1) から、タイトル (「Dance審査員」)
          * と興味値テキスト (「0 / 40,000」= 現在 / 最大) を読む。
@@ -629,7 +637,7 @@
             }
             if (!val || val.max <= 0 || val.cur > val.max) return null;
             return { cur: val.cur, max: val.max, attr: attr };
-        },
+        }
         /**
          * 在席中の審査員を1人ずつ (札未選択の状態で) タップし、詳細
          * ダイアログから興味値の実数を読む。start 時に1回だけ呼ぶ。
@@ -678,7 +686,7 @@
             } finally {
                 S.judgeBusy = false;
             }
-        },
+        }
         /**
          * スキル選択 (tap後) の UI が出ているか。札タップが正常に処理
          * されると、スキル詳細 (skill_detail_base.png) か審査員への
@@ -690,7 +698,7 @@
                 return e.file === 'skill_detail_base.png' ||
                     e.file.indexOf('judge_target_arrow') === 0;
             });
-        },
+        }
         /**
          * 札タップ後に選択 UI が出るまで少し待つ (出なければ false)。
          * @returns {Promise<boolean>}
@@ -702,7 +710,7 @@
                 await sleep(150);
             }
             return false;
-        },
+        }
         /**
          * 審査員詳細 (興味値) ダイアログが出ていたら閉じる。スキル未選択の
          * まま審査員を叩くと、このダイアログが出て進行が止まる。
@@ -726,7 +734,7 @@
             await __scProbe.tap(pt);
             await sleep(300);
             return true;
-        },
+        }
         async mskill(snap) {
             await __scProbe.run([{ tapImage: "icon_heart_100.png" }])
             // スキル札と同じ対策: ハートのタップが処理されず未選択のまま
@@ -757,7 +765,7 @@
             await __scProbe.tap({ x: 100, y: 100 });
             await sleep(3000);
 
-        },
+        }
         /**
          * 使用中のキャラとデッキを、一時停止 > スキルタブから取得する。
          * オーディション (gamemode=0) のみ。start から1回だけ呼ばれる。
@@ -824,7 +832,7 @@
             } finally {
                 S.deckBusy = false;
             }
-        },
+        }
         timingGauge() {
             return new Promise((resolve, reject) => {
                 const cb = () => {
@@ -845,7 +853,7 @@
                 }
                 requestAnimationFrame(cb);
             })
-        },
+        }
         /**
          * 思い出アピール ルーレットの目押し。timingGauge と同じ形。
          * 画面中央 (選択フレームの中心) に good パネルが来た瞬間に
@@ -882,6 +890,7 @@
             })
         }
     }
+    const battleUtil = new BattleUtil();
     window.__battleUtil = battleUtil;
 
     function probe() {

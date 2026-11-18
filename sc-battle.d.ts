@@ -23,7 +23,7 @@ interface ScBattleConfig {
   stats: { vo: number; da: number; vi: number } | null;
   /** 思い出アピール: la = LA のとどめ用に温存 / now = 溜まったら即撃ち (従来) */
   memory: 'la' | 'now';
-  /** memory='la' でも、これだけターン温存したら撃つ (撃ち漏らし防止) */
+  /** memory='la': 残り HP (実数) がこれ以下になった審査員を LA で仕留める */
   memoryLaThreshold: number;
   /** 手札を1枚ずつタップして詳細 (実倍率・基礎能力・バフ%) を読み、予測アピールに使う */
   cardDetail: boolean;
@@ -82,10 +82,85 @@ interface ScBattleStatus {
   log: ScBattleLogEntry[];
 }
 
+/** BattleUtil.state の形 (審査員は番号 1=Vo / 2=Da / 3=Vi) */
+interface ScBattleState {
+  judge: {
+    1: { interesting?: number };
+    2: { interesting?: number };
+    3: { interesting?: number };
+  };
+  skills: unknown[];
+  /** ゲートを通過したターン数 */
+  turn: number;
+  seen: Record<string, unknown>;
+}
+
+/** 札の詳細 (タップ後に開くパネル) から読んだ実倍率・基礎能力・バフ */
+interface ScBattleCardDetail {
+  name: string | null;
+  multiplier: number;
+  base: number;
+  buff: number;
+}
+
+/** skill() が手札各札について保持する詳細読みの結果 */
+interface ScBattleCardRead {
+  attr: number;
+  detail: ScBattleCardDetail;
+  score: number;
+}
+
+/**
+ * バトル操作の実装クラス。インスタンスは battleUtil として公開される
+ * (window.__battleUtil / __scBattle.battleUtil)。
+ */
+declare class BattleUtil {
+  state: ScBattleState;
+  /** 特化属性 (1=Vo / 2=Da / 3=Vi)。sc-auto が config.mode を流し込む */
+  mode: number;
+  /** 直近のゲート失敗時刻 (ms)。クールダウン判定に使う */
+  lastfail: number;
+  /** start 時に取得したデッキ (stop でクリア)。未取得なら null */
+  deckInfo: ScBattleDeckInfo | null;
+  /** start 時に取得した審査員の興味値実数 (審査員インデックス順、stop でクリア) */
+  judgeInfo: (ScBattleJudgeInfo | null)[] | null;
+  /** skill() が最後に読んだ札詳細の一覧 */
+  cardReads: ScBattleCardRead[] | null;
+
+  run1turn(snap: ScSnapshotWithTree): Promise<void>;
+  shouldMemory(): boolean;
+  /** 審査員の実体力の推定。judgeInfo が無い場合は null */
+  judgeHp(j: number): { cur: number; max: number; remain: number } | null;
+  /** LA で仕留める対象の審査員番号。いなければ null */
+  memoryTarget(): number | null;
+  planTarget(): number;
+  judgePresent(j: number): boolean;
+  pickJudge(): number | null;
+  tapJudge(snap: ScSnapshotWithTree, force?: number): Promise<void>;
+  skill(snap: ScSnapshotWithTree): Promise<void>;
+  parseCardDetail(snap: ScSnapshot): ScBattleCardDetail | null;
+  readCardDetail(iconNode: ScTreeNode): Promise<ScBattleCardDetail | null>;
+  parseJudgeDetail(snap: ScSnapshot): ScBattleJudgeInfo | null;
+  readJudgeInterests(): Promise<(ScBattleJudgeInfo | null)[] | null>;
+  selectionShown(snap: ScSnapshot): boolean;
+  waitSelected(): Promise<boolean>;
+  closeJudgeDetail(): Promise<boolean>;
+  mskill(snap: ScSnapshotWithTree): Promise<void>;
+  fetchDeck(): Promise<ScBattleDeckInfo | null>;
+  timingGauge(): Promise<void>;
+  memoryRoulette(): Promise<boolean>;
+}
+
+/** battleUtil インスタンス (window.__battleUtil としても公開) */
+declare const battleUtil: BattleUtil;
+declare const __battleUtil: BattleUtil;
+
 interface ScBattleApi {
   readonly version: string;
   /** 設定 (直接書き換え可。start の引数でも上書きできる) */
   config: ScBattleConfig;
+  /** バトル操作の実装インスタンス */
+  battleUtil: BattleUtil;
   /** ループ開始 */
   start(opts?: Partial<ScBattleConfig>): ScBattleStatus;
   /** 停止 */
@@ -98,4 +173,5 @@ declare const __scBattle: ScBattleApi;
 
 interface Window {
   __scBattle: ScBattleApi;
+  __battleUtil: BattleUtil;
 }
