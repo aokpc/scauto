@@ -1,0 +1,173 @@
+// enza 操作セッション v2: probe を document-start 注入した Chrome を常駐させ、stdin の JSON コマンドで操作する
+// 各コマンドにタイムアウトを付け、1 コマンドのハングで全体が止まらないようにする
+// コマンド: status / snapshot / tapText / tapImage / tapButton / tapAt(論理座標) / click(表示座標) / shot / eval / wait / reload / quit
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import readline from 'node:readline';
+
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36';
+const probeSrc = fs.readFileSync('/home/hatch/workspace/shinycolors-probe/shinycolors-pixi-probe.user.js', 'utf8');
+const nodrawSrc = fs.readFileSync('/home/hatch/workspace/shinycolors-probe/tool/chrome/nodraw.js', 'utf8');
+
+function withTimeout(p, ms, label) {
+  return Promise.race([
+    p,
+    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout: ' + label)), ms)),
+  ]);
+}
+
+const ctx = await chromium.launchPersistentContext('/home/hatch/workspace/browser-test/profile', {
+  executablePath: '/home/hatch/workspace/browser-test/chrome/chrome',
+  proxy: { server: 'http://127.0.0.1:18080' },
+  ignoreHTTPSErrors: true,
+  userAgent: UA,
+  locale: 'ja-JP',
+  timezoneId: 'Asia/Tokyo',
+  viewport: { width: 1280, height: 720 },
+  args: ['--no-sandbox', '--use-gl=swiftshader', '--lang=ja-JP'],
+});
+await ctx.addInitScript({ content: nodrawSrc });
+await ctx.addInitScript({ content: probeSrc });
+const page = ctx.pages().find((p) => p.url().includes('shinycolors')) || ctx.pages()[0] || (await ctx.newPage());
+// ネットワーク診断ログ: 失敗/エラー応答とページエラーのみ stdout に流す (開始ログは量が多すぎるため落とした)
+page.on('requestfailed', (r) => console.log(JSON.stringify({ net: 'failed', err: r.failure()?.errorText, url: r.url().slice(0, 130) })));
+page.on('response', (r) => { if (r.status() >= 400) console.log(JSON.stringify({ net: 'bad', status: r.status(), url: r.url().slice(0, 130) })); });
+page.on('pageerror', (e) => console.log(JSON.stringify({ net: 'pageerror', msg: String(e).slice(0, 200) })));
+if (!page.url().includes('shinycolors')) {
+  await page.goto('https://shinycolors.enza.fun/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+}
+console.log(JSON.stringify({ ready: true, url: page.url() }));
+
+async function canvasBox() {
+  return page.evaluate(() => {
+    const r = document.querySelector('canvas').getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height };
+  });
+}
+async function clickLogical(x, y) {
+  const b = await canvasBox();
+  await page.mouse.click(b.x + (x / 1136) * b.w, b.y + (y / 640) * b.h);
+}
+async function snapshot() {
+  return withTimeout(
+    page.evaluate(() => (window.__scProbe ? window.__scProbe.snapshot() : null)),
+    25000, 'snapshot'
+  );
+}
+
+async function handle(c) {
+  switch (c.cmd) {
+    case 'status': {
+      const s = await withTimeout(page.evaluate(() => ({
+        url: location.href,
+        probe: typeof window.__scProbe !== 'undefined',
+        probeVersion: window.__scProbe?.version ?? null,
+        pixi: typeof window.PIXI !== 'undefined',
+        pixiVersion: window.PIXI?.VERSION ?? null,
+      })), 15000, 'status');
+      return s;
+    }
+    case 'snapshot': {
+      const snap = await snapshot();
+      if (!snap) return { error: 'no probe' };
+      fs.writeFileSync('/home/hatch/workspace/browser-test/snap.json', JSON.stringify(snap));
+      return {
+        texts: (snap.texts || []).map((t) => t.text).filter(Boolean).slice(0, 40),
+        buttons: (snap.buttons || []).map((b) => b.name || b.id).slice(0, 40),
+        images: (snap.images || []).length,
+      };
+    }
+    case 'tapText': {
+      const snap = await snapshot();
+      const t = (snap.texts || []).find((e) => e.text === c.text) || (snap.buttons || []).find((e) => e.text === c.text);
+      if (!t?.center) return { error: 'not found', text: c.text };
+      await clickLogical(t.center.x, t.center.y);
+      return { tapped: c.text, at: t.center };
+    }
+    case 'tapImage': {
+      const snap = await snapshot();
+      const im = (snap.images || []).find((e) => (e.file || e.texture || '').includes(c.file));
+      if (!im?.center) return { error: 'not found', file: c.file };
+      await clickLogical(im.center.x, im.center.y);
+      return { tapped: c.file, at: im.center };
+    }
+    case 'tapButton': {
+      const snap = await snapshot();
+      const b = (snap.buttons || []).find((e) => e.name === c.name || e.id === c.name);
+      if (!b?.center) return { error: 'not found', name: c.name };
+      await clickLogical(b.center.x, b.center.y);
+      return { tapped: c.name, at: b.center };
+    }
+    case 'tapAt':
+      await clickLogical(c.x, c.y);
+      return { tapped: [c.x, c.y] };
+    case 'click':
+      await page.mouse.click(c.x, c.y);
+      return { clicked: [c.x, c.y] };
+    case 'shot': {
+      const p = c.path || '/home/hatch/workspace/browser-test/session-shot.png';
+      await withTimeout(page.screenshot({ path: p }), 20000, 'shot');
+      return { shot: p };
+    }
+    case 'eval': {
+      const r = await withTimeout(page.evaluate(c.js), c.timeout || 15000, 'eval');
+      return { result: r ?? null };
+    }
+    case 'drawon':
+      await withTimeout(page.evaluate(() => { window.__noDraw = false; return 'draw on'; }), 15000, 'drawon');
+      return { draw: 'on' };
+    case 'drawoff':
+      await withTimeout(page.evaluate(() => { window.__noDraw = true; return 'draw off'; }), 15000, 'drawoff');
+      return { draw: 'off' };
+    case 'skipped': {
+      const n = await withTimeout(page.evaluate(() => window.__drawSkipped ?? -1), 15000, 'skipped');
+      return { drawSkipped: n };
+    }
+    case 'frames':
+      return { frames: page.frames().map((f) => f.url().slice(0, 140)) };
+    case 'feval': {
+      const fr = page.frames().find((f) => f.url().includes(cmd.match || ''));
+      if (!fr) return { error: 'frame not found' };
+      const r = await withTimeout(fr.evaluate(cmd.js), 20000, 'feval');
+      return { result: r };
+    }
+    case 'fclick': {
+      const fr = page.frames().find((f) => f.url().includes(cmd.match || ''));
+      if (!fr) return { error: 'frame not found' };
+      const r = await withTimeout(fr.evaluate((text) => {
+        const els = [...document.querySelectorAll('button, a, input[type=button], input[type=submit], [role=button]')];
+        const vis = (e) => { const rc = e.getBoundingClientRect(); const s = getComputedStyle(e); return rc.width > 0 && rc.height > 0 && s.display !== 'none' && s.visibility !== 'hidden'; };
+        const el = els.find((e) => vis(e) && (e.textContent || e.value || '').includes(text));
+        if (!el) return 'not found. visible buttons: ' + els.filter(vis).map((e) => (e.textContent || e.value || '').trim().slice(0, 30)).join(' | ');
+        el.click();
+        return 'clicked: ' + (el.textContent || el.value || '').trim().slice(0, 40);
+      }, cmd.text), 20000, 'fclick');
+      return { result: r };
+    }
+    case 'reload':
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+      return { reloaded: true };
+    case 'wait':
+      await page.waitForTimeout(c.ms || 3000);
+      return { waited: c.ms || 3000 };
+    default:
+      return { error: 'unknown cmd ' + c.cmd };
+  }
+}
+
+const rl = readline.createInterface({ input: process.stdin });
+for await (const line of rl) {
+  const t = line.trim();
+  if (!t) continue;
+  let c;
+  try { c = JSON.parse(t); } catch { console.log(JSON.stringify({ error: 'bad json' })); continue; }
+  if (c.cmd === 'quit') break;
+  try {
+    const r = await handle(c);
+    console.log(JSON.stringify({ id: c.id ?? null, ...r }));
+  } catch (e) {
+    console.log(JSON.stringify({ id: c.id ?? null, error: String(e).slice(0, 300) }));
+  }
+}
+await ctx.close();
+console.log(JSON.stringify({ bye: true }));

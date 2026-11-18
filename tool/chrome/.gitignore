@@ -1,0 +1,7 @@
+# 実行時生成物 (このディレクトリで直接実行した場合)
+node_modules
+profile/
+*.png
+snap.json
+cookies-backup-*.json
+proxy.log
