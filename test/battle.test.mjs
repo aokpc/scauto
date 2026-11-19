@@ -33,6 +33,7 @@ function makeSandbox(withProbe, withTree = true) {
     },
   };
   sandbox.window = sandbox;
+  sandbox.unsafeWindow = sandbox;
   if (withProbe) {
     sandbox.__scProbe = {
       version: '0.13.6',

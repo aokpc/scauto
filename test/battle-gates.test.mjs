@@ -105,6 +105,7 @@ const sandbox = {
   Date, console,
 };
 sandbox.window = sandbox;
+sandbox.unsafeWindow = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(src, sandbox);
 const util = sandbox.window.__battleUtil;

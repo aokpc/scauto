@@ -54,6 +54,7 @@ function makeWorld() {
     Date, console,
   };
   sandbox.window = sandbox;
+  sandbox.unsafeWindow = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(src, sandbox);
   world.auto = sandbox.__scAuto;
