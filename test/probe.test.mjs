@@ -926,6 +926,26 @@ sandbox.__scProbe.state.ui.highlightImagePath = null;
   }
 }
 
+// ---- v0.14.1: 中心が画面外のボタンは buttons に入らず excluded (off-screen) になる
+{
+  const offBtn = new SpriteObj('button_off.png', 300, 1500); // 中心 (400,1525): 画面 (750x1334) の下外
+  offBtn.interactive = true; offBtn._events = ['pointertap', 'tap']; offBtn.name = 'offScreenButton';
+  stage.addChild(offBtn);
+  const edgeBtn = new SpriteObj('button_edge.png', 300, 1300); // 中心 (400,1325): 画面内 (下端にかかる)
+  edgeBtn.interactive = true; edgeBtn._events = ['pointertap', 'tap']; edgeBtn.name = 'edgeButton';
+  stage.addChild(edgeBtn);
+  const snapOff = sandbox.__scProbe.snapshot();
+  assert.equal(snapOff.buttons.some((b) => b.name === 'offScreenButton'), false,
+    'off-screen: 中心が画面外のボタンは buttons に入らない');
+  assert.equal(snapOff.buttons.some((b) => b.name === 'edgeButton'), true,
+    'off-screen: 中心が画面内なら下端にかかっていても buttons に入る');
+  const exclOff = (snapOff.diagnostics.excluded || []).find((e) => e.name === 'offScreenButton');
+  assert.ok(exclOff && exclOff.reason === 'off-screen',
+    'off-screen: excluded に reason off-screen で記録される');
+  stage.children.splice(stage.children.indexOf(offBtn), 1);
+  stage.children.splice(stage.children.indexOf(edgeBtn), 1);
+}
+
 console.log('ALL TESTS PASSED');
 console.log('  Q1 PIXI', report.q1_pixiGlobal.version,
   '| Q2 stages', report.q2_stageAccess.stagesDumped.map((s) => `${s.candidatePath}:${s.nodes}nodes`).join(','),

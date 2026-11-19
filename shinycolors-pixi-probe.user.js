@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ShinyColors Pixi Probe (Phase 0, read-only)
 // @namespace    https://shinycolors.enza.fun/probe
-// @version      0.14.0
+// @version      0.14.1
 // @description  シャニマス (enza-game.js / PixiJS) の描画構造を調査・操作するプローブ。Phase 4: rAF ゲートによるフリーズ/フレームステップ/スローモーション＋タイマーゲート。
 // @author       Muse (for Keisuke)
 // @match        https://shinycolors.enza.fun/*
@@ -53,7 +53,7 @@
 	if (typeof window === 'undefined') return;
 	if (window.__scProbe) return; // 二重インストール防止
 
-	var VERSION = '0.14.0';
+	var VERSION = '0.14.1';
 	var NATIVE_DATE = Date; // 包摂前のネイティブ Date (プローブ内部用)
 	var PREFIX = '[sc-probe]';
 
@@ -966,7 +966,7 @@
 	//   buttons:    tap / pointertap / click を持ち、名前のあるもの (確実)
 	//   candidates: それ以外 (touchend / select / decide / press、または
 	//               interactive=true、または無名)。理由つきで保持する
-	//   excluded:   タップ系なのに拾えなかったもの (不可視チェーン / bounds 0)
+	//   excluded:   タップ系なのに拾えなかったもの (不可視チェーン / bounds 0 / 中心が画面外)
 	var TAP_STRONG = { tap: 1, pointertap: 1, click: 1 };
 	var TAP_WEAK = { touchend: 1, select: 1, decide: 1, press: 1, push: 1 };
 	function normalizeLiveTree(tree, sceneW, sceneH) {
@@ -1009,6 +1009,8 @@
 					if (excluded.length < 20) excluded.push({ path: node.path, name: entry.name, events: events, reason: 'invisible-chain' });
 				} else if (!node.bounds || !(node.bounds.width > 0)) {
 					if (excluded.length < 20) excluded.push({ path: node.path, name: entry.name, events: events, reason: 'zero-bounds' });
+				} else if (!entry.center || entry.center.x < 0 || entry.center.x > (sceneW || 1136) || entry.center.y < 0 || entry.center.y > (sceneH || 640)) {
+					if (excluded.length < 20) excluded.push({ path: node.path, name: entry.name, events: events, reason: 'off-screen' });
 				} else {
 					raw.push(entry);
 				}
