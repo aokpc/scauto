@@ -107,6 +107,11 @@
       priority: 2
     },
     {
+      name: "produce-talk-select3",
+      conditions: [{ hasContext: "produce-talk" }, { image: "images/event/select_frame/003.png" }, { image: "images/event/select_frame/002.png" }, { image: "images/event/select_frame/001.png" }],
+      priority: 2
+    },
+    {
       name: "produce-home",
       conditions: [{ hasContext: "produce" }, { textUnder: ["(render-hook root)/0/0/0/0/0/2/22/3", "プロデュース"] }],
       priority: 2
@@ -176,7 +181,7 @@
       typeof p.tap === 'function') ? p : null;
   }
 
-// プロデュース関連 (produceState / 定数 / 自動化) は Produce クラスに集約した (ファイル後半)。
+  // プロデュース関連 (produceState / 定数 / 自動化) は Produce クラスに集約した (ファイル後半)。
   // __scAuto.produceState は従来どおり公開している。
 
 

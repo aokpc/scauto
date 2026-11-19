@@ -1,1 +1,537 @@
-[{"log":"プレゼント+ミッション全回収: 開始 (ホームから)"},{"tap":"presentButton"},{"waitButton":"btnAllReceive"},{"sleep":1000},{"do":[{"if":{"button":"btnReceive"},"then":[{"tap":"btnAllReceive"},{"sleep":2500},{"if":{"button":"okButton"},"then":[{"tap":"okButton"}]},{"if":{"button":"btnOk"},"then":[{"tap":"btnOk"}]},{"if":{"image":"ok_button.png"},"then":[{"tapImage":"ok_button.png"}]},{"sleep":1000}]}],"repeat":3},{"tapImage":"back_button.png"},{"waitButton":"missionButton"},{"sleep":1000},{"tap":"missionButton"},{"waitButton":"allReceiveButton"},{"sleep":1000},{"if":{"button":"forwardButton"},"then":[{"tap":"closeButton"},{"sleep":800}]},{"tapAt":[90,110]},{"sleep":1200},{"do":[{"if":{"button":"tex:receive_button.png"},"then":[{"if":{"button":"allReceiveButton"},"then":[{"tap":"allReceiveButton"}],"else":[{"tap":"tex:receive_button.png"}]},{"sleep":2500},{"if":{"button":"okButton"},"then":[{"tap":"okButton"}]},{"if":{"button":"btnOk"},"then":[{"tap":"btnOk"}]},{"if":{"image":"ok_button.png"},"then":[{"tapImage":"ok_button.png"}]},{"sleep":1000}]}],"repeat":3},{"tapAt":[90,186]},{"sleep":1200},{"do":[{"if":{"button":"tex:receive_button.png"},"then":[{"if":{"button":"allReceiveButton"},"then":[{"tap":"allReceiveButton"}],"else":[{"tap":"tex:receive_button.png"}]},{"sleep":2500},{"if":{"button":"okButton"},"then":[{"tap":"okButton"}]},{"if":{"button":"btnOk"},"then":[{"tap":"btnOk"}]},{"if":{"image":"ok_button.png"},"then":[{"tapImage":"ok_button.png"}]},{"sleep":1000}]}],"repeat":3},{"tapAt":[90,262]},{"sleep":1200},{"do":[{"if":{"button":"tex:receive_button.png"},"then":[{"if":{"button":"allReceiveButton"},"then":[{"tap":"allReceiveButton"}],"else":[{"tap":"tex:receive_button.png"}]},{"sleep":2500},{"if":{"button":"okButton"},"then":[{"tap":"okButton"}]},{"if":{"button":"btnOk"},"then":[{"tap":"btnOk"}]},{"if":{"image":"ok_button.png"},"then":[{"tapImage":"ok_button.png"}]},{"sleep":1000}]}],"repeat":3},{"tapAt":[90,338]},{"sleep":1200},{"do":[{"if":{"button":"tex:receive_button.png"},"then":[{"if":{"button":"allReceiveButton"},"then":[{"tap":"allReceiveButton"}],"else":[{"tap":"tex:receive_button.png"}]},{"sleep":2500},{"if":{"button":"okButton"},"then":[{"tap":"okButton"}]},{"if":{"button":"btnOk"},"then":[{"tap":"btnOk"}]},{"if":{"image":"ok_button.png"},"then":[{"tapImage":"ok_button.png"}]},{"sleep":1000}]}],"repeat":3},{"tapAt":[90,414]},{"sleep":1200},{"do":[{"if":{"button":"tex:receive_button.png"},"then":[{"if":{"button":"allReceiveButton"},"then":[{"tap":"allReceiveButton"}],"else":[{"tap":"tex:receive_button.png"}]},{"sleep":2500},{"if":{"button":"okButton"},"then":[{"tap":"okButton"}]},{"if":{"button":"btnOk"},"then":[{"tap":"btnOk"}]},{"if":{"image":"ok_button.png"},"then":[{"tapImage":"ok_button.png"}]},{"sleep":1000}]}],"repeat":3},{"tapAt":[90,490]},{"sleep":1200},{"do":[{"if":{"button":"tex:receive_button.png"},"then":[{"if":{"button":"allReceiveButton"},"then":[{"tap":"allReceiveButton"}],"else":[{"tap":"tex:receive_button.png"}]},{"sleep":2500},{"if":{"button":"okButton"},"then":[{"tap":"okButton"}]},{"if":{"button":"btnOk"},"then":[{"tap":"btnOk"}]},{"if":{"image":"ok_button.png"},"then":[{"tapImage":"ok_button.png"}]},{"sleep":1000}]}],"repeat":3},{"tapImage":"back_button.png"},{"waitButton":"produceButton"},{"log":"プレゼント+ミッション全回収: 完了"}]
+[
+ {
+  "log": "プレゼント+ミッション全回収: 開始 (ホームから)"
+ },
+ {
+  "tap": "presentButton"
+ },
+ {
+  "waitButton": "btnAllReceive"
+ },
+ {
+  "sleep": 1000
+ },
+ {
+  "do": [
+   {
+    "if": {
+     "button": "btnReceive"
+    },
+    "then": [
+     {
+      "tap": "btnAllReceive"
+     },
+     {
+      "sleep": 2500
+     },
+     {
+      "if": {
+       "button": "okButton"
+      },
+      "then": [
+       {
+        "tap": "okButton"
+       }
+      ]
+     },
+     {
+      "if": {
+       "button": "btnOk"
+      },
+      "then": [
+       {
+        "tap": "btnOk"
+       }
+      ]
+     },
+     {
+      "if": {
+       "image": "ok_button.png"
+      },
+      "then": [
+       {
+        "tapImage": "ok_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 1000
+     }
+    ]
+   }
+  ],
+  "repeat": 3
+ },
+ {
+  "tapImage": "back_button.png"
+ },
+ {
+  "waitButton": "missionButton"
+ },
+ {
+  "sleep": 1000
+ },
+ {
+  "tap": "missionButton"
+ },
+ {
+  "waitButton": "allReceiveButton"
+ },
+ {
+  "sleep": 1000
+ },
+ {
+  "if": {
+   "button": "forwardButton"
+  },
+  "then": [
+   {
+    "tap": "closeButton"
+   },
+   {
+    "sleep": 800
+   }
+  ]
+ },
+ {
+  "tapAt": [
+   90,
+   110
+  ]
+ },
+ {
+  "sleep": 1200
+ },
+ {
+  "do": [
+   {
+    "if": {
+     "button": "tex:receive_button.png"
+    },
+    "then": [
+     {
+      "if": {
+       "button": "allReceiveButton"
+      },
+      "then": [
+       {
+        "tap": "allReceiveButton"
+       }
+      ],
+      "else": [
+       {
+        "tap": "tex:receive_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 2500
+     },
+     {
+      "if": {
+       "button": "okButton"
+      },
+      "then": [
+       {
+        "tap": "okButton"
+       }
+      ]
+     },
+     {
+      "if": {
+       "button": "btnOk"
+      },
+      "then": [
+       {
+        "tap": "btnOk"
+       }
+      ]
+     },
+     {
+      "if": {
+       "image": "ok_button.png"
+      },
+      "then": [
+       {
+        "tapImage": "ok_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 1000
+     }
+    ]
+   }
+  ],
+  "repeat": 3
+ },
+ {
+  "tapAt": [
+   90,
+   186
+  ]
+ },
+ {
+  "sleep": 1200
+ },
+ {
+  "do": [
+   {
+    "if": {
+     "button": "tex:receive_button.png"
+    },
+    "then": [
+     {
+      "if": {
+       "button": "allReceiveButton"
+      },
+      "then": [
+       {
+        "tap": "allReceiveButton"
+       }
+      ],
+      "else": [
+       {
+        "tap": "tex:receive_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 2500
+     },
+     {
+      "if": {
+       "button": "okButton"
+      },
+      "then": [
+       {
+        "tap": "okButton"
+       }
+      ]
+     },
+     {
+      "if": {
+       "button": "btnOk"
+      },
+      "then": [
+       {
+        "tap": "btnOk"
+       }
+      ]
+     },
+     {
+      "if": {
+       "image": "ok_button.png"
+      },
+      "then": [
+       {
+        "tapImage": "ok_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 1000
+     }
+    ]
+   }
+  ],
+  "repeat": 3
+ },
+ {
+  "tapAt": [
+   90,
+   262
+  ]
+ },
+ {
+  "sleep": 1200
+ },
+ {
+  "do": [
+   {
+    "if": {
+     "button": "tex:receive_button.png"
+    },
+    "then": [
+     {
+      "if": {
+       "button": "allReceiveButton"
+      },
+      "then": [
+       {
+        "tap": "allReceiveButton"
+       }
+      ],
+      "else": [
+       {
+        "tap": "tex:receive_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 2500
+     },
+     {
+      "if": {
+       "button": "okButton"
+      },
+      "then": [
+       {
+        "tap": "okButton"
+       }
+      ]
+     },
+     {
+      "if": {
+       "button": "btnOk"
+      },
+      "then": [
+       {
+        "tap": "btnOk"
+       }
+      ]
+     },
+     {
+      "if": {
+       "image": "ok_button.png"
+      },
+      "then": [
+       {
+        "tapImage": "ok_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 1000
+     }
+    ]
+   }
+  ],
+  "repeat": 3
+ },
+ {
+  "tapAt": [
+   90,
+   338
+  ]
+ },
+ {
+  "sleep": 1200
+ },
+ {
+  "do": [
+   {
+    "if": {
+     "button": "tex:receive_button.png"
+    },
+    "then": [
+     {
+      "if": {
+       "button": "allReceiveButton"
+      },
+      "then": [
+       {
+        "tap": "allReceiveButton"
+       }
+      ],
+      "else": [
+       {
+        "tap": "tex:receive_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 2500
+     },
+     {
+      "if": {
+       "button": "okButton"
+      },
+      "then": [
+       {
+        "tap": "okButton"
+       }
+      ]
+     },
+     {
+      "if": {
+       "button": "btnOk"
+      },
+      "then": [
+       {
+        "tap": "btnOk"
+       }
+      ]
+     },
+     {
+      "if": {
+       "image": "ok_button.png"
+      },
+      "then": [
+       {
+        "tapImage": "ok_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 1000
+     }
+    ]
+   }
+  ],
+  "repeat": 3
+ },
+ {
+  "tapAt": [
+   90,
+   414
+  ]
+ },
+ {
+  "sleep": 1200
+ },
+ {
+  "do": [
+   {
+    "if": {
+     "button": "tex:receive_button.png"
+    },
+    "then": [
+     {
+      "if": {
+       "button": "allReceiveButton"
+      },
+      "then": [
+       {
+        "tap": "allReceiveButton"
+       }
+      ],
+      "else": [
+       {
+        "tap": "tex:receive_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 2500
+     },
+     {
+      "if": {
+       "button": "okButton"
+      },
+      "then": [
+       {
+        "tap": "okButton"
+       }
+      ]
+     },
+     {
+      "if": {
+       "button": "btnOk"
+      },
+      "then": [
+       {
+        "tap": "btnOk"
+       }
+      ]
+     },
+     {
+      "if": {
+       "image": "ok_button.png"
+      },
+      "then": [
+       {
+        "tapImage": "ok_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 1000
+     }
+    ]
+   }
+  ],
+  "repeat": 3
+ },
+ {
+  "tapAt": [
+   90,
+   490
+  ]
+ },
+ {
+  "sleep": 1200
+ },
+ {
+  "do": [
+   {
+    "if": {
+     "button": "tex:receive_button.png"
+    },
+    "then": [
+     {
+      "if": {
+       "button": "allReceiveButton"
+      },
+      "then": [
+       {
+        "tap": "allReceiveButton"
+       }
+      ],
+      "else": [
+       {
+        "tap": "tex:receive_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 2500
+     },
+     {
+      "if": {
+       "button": "okButton"
+      },
+      "then": [
+       {
+        "tap": "okButton"
+       }
+      ]
+     },
+     {
+      "if": {
+       "button": "btnOk"
+      },
+      "then": [
+       {
+        "tap": "btnOk"
+       }
+      ]
+     },
+     {
+      "if": {
+       "image": "ok_button.png"
+      },
+      "then": [
+       {
+        "tapImage": "ok_button.png"
+       }
+      ]
+     },
+     {
+      "sleep": 1000
+     }
+    ]
+   }
+  ],
+  "repeat": 3
+ },
+ {
+  "tapImage": "back_button.png"
+ },
+ {
+  "waitButton": "produceButton"
+ },
+ {
+  "log": "プレゼント+ミッション全回収: 完了"
+ }
+]
