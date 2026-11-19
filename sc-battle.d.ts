@@ -133,6 +133,10 @@ declare class BattleUtil {
   judgeHp(j: number): { cur: number; max: number; remain: number } | null;
   /** LA で仕留める対象の審査員番号。いなければ null */
   memoryTarget(): number | null;
+  /** スナップショットの trend_order から流行順 (1位→3位の属性コード) を読む。3つ揃わなければ null */
+  trendFromSnap(snap: ScSnapshot): string[] | null;
+  /** 流行順を読んで config.trend に反映する。読めなければ既存値を残す */
+  readTrend(snap?: ScSnapshot): string[] | null;
   planTarget(): number;
   judgePresent(j: number): boolean;
   pickJudge(): number | null;

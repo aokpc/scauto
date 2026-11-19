@@ -1,0 +1,3181 @@
+{
+  "texts": [
+    {
+      "text": "★2倍",
+      "path": "(render-hook root)/0/0/4/1/0/5/2",
+      "center": {
+        "x": 30,
+        "y": 266
+      },
+      "bounds": {
+        "x": 11,
+        "y": 256,
+        "width": 38,
+        "height": 20
+      }
+    },
+    {
+      "text": "★1.5倍",
+      "path": "(render-hook root)/0/0/4/2/0/5/2",
+      "center": {
+        "x": 30,
+        "y": 414
+      },
+      "bounds": {
+        "x": 4,
+        "y": 404,
+        "width": 52,
+        "height": 20
+      }
+    },
+    {
+      "text": "00",
+      "path": "(render-hook root)/0/0/5/0/0/0/3",
+      "center": {
+        "x": 936.5,
+        "y": 103.5
+      },
+      "bounds": {
+        "x": 912,
+        "y": 80,
+        "width": 49,
+        "height": 47
+      }
+    },
+    {
+      "text": "ゲスト",
+      "path": "(render-hook root)/0/0/5/0/0/0/4",
+      "center": {
+        "x": 991,
+        "y": 101
+      },
+      "bounds": {
+        "x": 967,
+        "y": 90,
+        "width": 48,
+        "height": 22
+      }
+    },
+    {
+      "text": "275/319",
+      "path": "(render-hook root)/0/0/5/0/0/0/5/3",
+      "center": {
+        "x": 985,
+        "y": 131
+      },
+      "bounds": {
+        "x": 945,
+        "y": 118,
+        "width": 80,
+        "height": 26
+      }
+    },
+    {
+      "text": "00",
+      "path": "(render-hook root)/0/0/5/0/1/0/3",
+      "center": {
+        "x": 936.5,
+        "y": 175.5
+      },
+      "bounds": {
+        "x": 912,
+        "y": 152,
+        "width": 49,
+        "height": 47
+      }
+    },
+    {
+      "text": "アイドルE",
+      "path": "(render-hook root)/0/0/5/0/1/0/4",
+      "center": {
+        "x": 1004,
+        "y": 173
+      },
+      "bounds": {
+        "x": 967,
+        "y": 162,
+        "width": 74,
+        "height": 22
+      }
+    },
+    {
+      "text": "495/540",
+      "path": "(render-hook root)/0/0/5/0/1/0/5/3",
+      "center": {
+        "x": 985,
+        "y": 203
+      },
+      "bounds": {
+        "x": 945,
+        "y": 190,
+        "width": 80,
+        "height": 26
+      }
+    },
+    {
+      "text": "00",
+      "path": "(render-hook root)/0/0/5/0/2/0/3",
+      "center": {
+        "x": 936.5,
+        "y": 247.5
+      },
+      "bounds": {
+        "x": 912,
+        "y": 224,
+        "width": 49,
+        "height": 47
+      }
+    },
+    {
+      "text": "アイドルD",
+      "path": "(render-hook root)/0/0/5/0/2/0/4",
+      "center": {
+        "x": 1006,
+        "y": 245
+      },
+      "bounds": {
+        "x": 967,
+        "y": 234,
+        "width": 78,
+        "height": 22
+      }
+    },
+    {
+      "text": "510/540",
+      "path": "(render-hook root)/0/0/5/0/2/0/5/3",
+      "center": {
+        "x": 985,
+        "y": 275
+      },
+      "bounds": {
+        "x": 945,
+        "y": 262,
+        "width": 80,
+        "height": 26
+      }
+    },
+    {
+      "text": "00",
+      "path": "(render-hook root)/0/0/5/0/3/0/3",
+      "center": {
+        "x": 936.5,
+        "y": 319.5
+      },
+      "bounds": {
+        "x": 912,
+        "y": 296,
+        "width": 49,
+        "height": 47
+      }
+    },
+    {
+      "text": "アイドルC",
+      "path": "(render-hook root)/0/0/5/0/3/0/4",
+      "center": {
+        "x": 1005.5,
+        "y": 317
+      },
+      "bounds": {
+        "x": 967,
+        "y": 306,
+        "width": 77,
+        "height": 22
+      }
+    },
+    {
+      "text": "540/540",
+      "path": "(render-hook root)/0/0/5/0/3/0/5/3",
+      "center": {
+        "x": 985,
+        "y": 347
+      },
+      "bounds": {
+        "x": 945,
+        "y": 334,
+        "width": 80,
+        "height": 26
+      }
+    },
+    {
+      "text": "00",
+      "path": "(render-hook root)/0/0/5/0/4/0/3",
+      "center": {
+        "x": 936.5,
+        "y": 391.5
+      },
+      "bounds": {
+        "x": 912,
+        "y": 368,
+        "width": 49,
+        "height": 47
+      }
+    },
+    {
+      "text": "アイドルB",
+      "path": "(render-hook root)/0/0/5/0/4/0/4",
+      "center": {
+        "x": 1004.5,
+        "y": 389
+      },
+      "bounds": {
+        "x": 967,
+        "y": 378,
+        "width": 75,
+        "height": 22
+      }
+    },
+    {
+      "text": "525/540",
+      "path": "(render-hook root)/0/0/5/0/4/0/5/3",
+      "center": {
+        "x": 985,
+        "y": 419
+      },
+      "bounds": {
+        "x": 945,
+        "y": 406,
+        "width": 80,
+        "height": 26
+      }
+    },
+    {
+      "text": "00",
+      "path": "(render-hook root)/0/0/5/0/5/0/3",
+      "center": {
+        "x": 936.5,
+        "y": 463.5
+      },
+      "bounds": {
+        "x": 912,
+        "y": 440,
+        "width": 49,
+        "height": 47
+      }
+    },
+    {
+      "text": "アイドルA",
+      "path": "(render-hook root)/0/0/5/0/5/0/4",
+      "center": {
+        "x": 1005.5,
+        "y": 461
+      },
+      "bounds": {
+        "x": 967,
+        "y": 450,
+        "width": 77,
+        "height": 22
+      }
+    },
+    {
+      "text": "525/540",
+      "path": "(render-hook root)/0/0/5/0/5/0/5/3",
+      "center": {
+        "x": 985,
+        "y": 491
+      },
+      "bounds": {
+        "x": 945,
+        "y": 478,
+        "width": 80,
+        "height": 26
+      }
+    },
+    {
+      "text": "I・OWE・U",
+      "path": "(render-hook root)/0/0/6/0/0/2",
+      "center": {
+        "x": 292.6,
+        "y": 451
+      },
+      "bounds": {
+        "x": 236.2,
+        "y": 438,
+        "width": 112.8,
+        "height": 26
+      }
+    },
+    {
+      "text": "Dance3.5倍アピール/Dance＆Visual20％UP[4ターン]/メンタルダメージ50％UP[1ターン]",
+      "path": "(render-hook root)/0/0/6/0/0/3",
+      "center": {
+        "x": 396.5,
+        "y": 497.8
+      },
+      "bounds": {
+        "x": 241,
+        "y": 466.6,
+        "width": 311,
+        "height": 62.4
+      }
+    },
+    {
+      "text": "488 + 16%",
+      "path": "(render-hook root)/0/0/6/0/0/4/1",
+      "center": {
+        "x": 442.6,
+        "y": 377.8
+      },
+      "bounds": {
+        "x": 394.6,
+        "y": 365.8,
+        "width": 96,
+        "height": 24
+      }
+    },
+    {
+      "text": "リンクアピール",
+      "path": "(render-hook root)/0/0/6/0/1/1",
+      "center": {
+        "x": 657.4,
+        "y": 447.4
+      },
+      "bounds": {
+        "x": 590.2,
+        "y": 434.2,
+        "width": 134.4,
+        "height": 26.4
+      }
+    },
+    {
+      "text": "Dance3倍アピール",
+      "path": "(render-hook root)/0/0/6/0/1/2",
+      "center": {
+        "x": 670.5,
+        "y": 475
+      },
+      "bounds": {
+        "x": 595,
+        "y": 463,
+        "width": 151,
+        "height": 24
+      }
+    },
+    {
+      "text": " ",
+      "path": "(render-hook root)/0/0/9/1/1/0",
+      "center": {
+        "x": 896,
+        "y": 38
+      },
+      "bounds": {
+        "x": 896,
+        "y": 38,
+        "width": 0,
+        "height": 0
+      }
+    }
+  ],
+  "images": [
+    {
+      "file": "images/bg/concert/wing_last_live.jpg",
+      "key": "images/bg/concert/wing_last_live.jpg@0,0,1136x644",
+      "path": "(render-hook root)/0/0/0/0",
+      "center": {
+        "x": 522.4,
+        "y": 437.9
+      },
+      "bounds": {
+        "x": -383,
+        "y": -50.13,
+        "width": 1810.78,
+        "height": 976.02
+      }
+    },
+    {
+      "file": "effect_last_live.png",
+      "key": "effect_last_live.png@365,842,256x144",
+      "path": "(render-hook root)/0/0/0/0/0",
+      "center": {
+        "x": 567.5,
+        "y": 319
+      },
+      "bounds": {
+        "x": -0.5,
+        "y": -0.5,
+        "width": 1136,
+        "height": 639
+      }
+    },
+    {
+      "file": "audience_last_live_2.png",
+      "key": "audience_last_live_2.png@1,230,512x70",
+      "path": "(render-hook root)/0/0/0/0/1",
+      "center": {
+        "x": 567.5,
+        "y": 562.5
+      },
+      "bounds": {
+        "x": 4.3,
+        "y": 485.5,
+        "width": 1126.4,
+        "height": 154
+      }
+    },
+    {
+      "file": "spotlight_1.png",
+      "key": "spotlight_1.png@806,445,257x24",
+      "path": "(render-hook root)/0/0/0/0/2/0",
+      "center": {
+        "x": 568.4,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 307.5,
+        "y": 115.5,
+        "width": 521.71,
+        "height": 48.72
+      }
+    },
+    {
+      "file": "spotlight_2.png",
+      "key": "spotlight_2.png@897,1080,256x20",
+      "path": "(render-hook root)/0/0/0/0/2/1",
+      "center": {
+        "x": 574.9,
+        "y": 78.2
+      },
+      "bounds": {
+        "x": 207.5,
+        "y": 49.5,
+        "width": 734.72,
+        "height": 57.4
+      }
+    },
+    {
+      "file": "light_1.png",
+      "key": "light_1.png@245,643,116x186",
+      "path": "(render-hook root)/0/0/0/0/2/2",
+      "center": {
+        "x": 265.5,
+        "y": 179.5
+      },
+      "bounds": {
+        "x": 149.5,
+        "y": -6.5,
+        "width": 232,
+        "height": 372
+      }
+    },
+    {
+      "file": "light_2.png",
+      "key": "light_2.png@987,775,57x186",
+      "path": "(render-hook root)/0/0/0/0/2/3",
+      "center": {
+        "x": 415.5,
+        "y": 179.5
+      },
+      "bounds": {
+        "x": 358.5,
+        "y": -6.5,
+        "width": 114,
+        "height": 372
+      }
+    },
+    {
+      "file": "light_3.png",
+      "key": "light_3.png@987,583,57x188",
+      "path": "(render-hook root)/0/0/0/0/2/4",
+      "center": {
+        "x": 716.5,
+        "y": 187.5
+      },
+      "bounds": {
+        "x": 659.5,
+        "y": -0.5,
+        "width": 114,
+        "height": 376
+      }
+    },
+    {
+      "file": "light_4.png",
+      "key": "light_4.png@245,833,116x186",
+      "path": "(render-hook root)/0/0/0/0/2/5",
+      "center": {
+        "x": 881.5,
+        "y": 185.5
+      },
+      "bounds": {
+        "x": 765.5,
+        "y": -0.5,
+        "width": 232,
+        "height": 372
+      }
+    },
+    {
+      "file": "speaker_l_left.png",
+      "key": "speaker_l_left.png@1067,297,98x186",
+      "path": "(render-hook root)/0/0/0/0/2/6",
+      "center": {
+        "x": 162.5,
+        "y": 151.5
+      },
+      "bounds": {
+        "x": 109.54,
+        "y": 50.98,
+        "width": 105.92,
+        "height": 201.04
+      }
+    },
+    {
+      "file": "speaker_l_right.png",
+      "key": "speaker_l_right.png@885,583,98x186",
+      "path": "(render-hook root)/0/0/0/0/2/7",
+      "center": {
+        "x": 966.5,
+        "y": 151.5
+      },
+      "bounds": {
+        "x": 913.54,
+        "y": 50.98,
+        "width": 105.92,
+        "height": 201.04
+      }
+    },
+    {
+      "file": "effect_side.png",
+      "key": "effect_side.png@1,643,161x256",
+      "path": "(render-hook root)/0/0/0/0/2/8",
+      "center": {
+        "x": -47.6,
+        "y": 437.9
+      },
+      "bounds": {
+        "x": -383,
+        "y": -50.13,
+        "width": 670.78,
+        "height": 976.02
+      }
+    },
+    {
+      "file": "effect_side.png",
+      "key": "effect_side.png@1,643,161x256",
+      "path": "(render-hook root)/0/0/0/0/2/9",
+      "center": {
+        "x": 1092.4,
+        "y": 437.9
+      },
+      "bounds": {
+        "x": 757,
+        "y": -50.13,
+        "width": 670.78,
+        "height": 976.02
+      }
+    },
+    {
+      "file": "concert_turn_base.png",
+      "key": "concert_turn_base.png@1719,1308,185x47",
+      "path": "(render-hook root)/0/0/1/0",
+      "center": {
+        "x": 92.5,
+        "y": 23.5
+      },
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 185,
+        "height": 47
+      }
+    },
+    {
+      "file": "turn_number_2.png",
+      "key": "turn_number_2.png@58,72,23x31",
+      "path": "(render-hook root)/0/0/1/2/0",
+      "center": {
+        "x": 134,
+        "y": 23.5
+      },
+      "bounds": {
+        "x": 122.5,
+        "y": 8,
+        "width": 23,
+        "height": 31
+      }
+    },
+    {
+      "file": "pause_button.png",
+      "key": "pause_button.png@1454,1418,64x64",
+      "path": "(render-hook root)/0/0/2",
+      "center": {
+        "x": 1098,
+        "y": 38
+      },
+      "bounds": {
+        "x": 1066,
+        "y": 6,
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "file": "speed_button_2.png",
+      "key": "speed_button_2.png@1525,298,64x64",
+      "path": "(render-hook root)/0/0/3",
+      "center": {
+        "x": 1014,
+        "y": 38
+      },
+      "bounds": {
+        "x": 982,
+        "y": 6,
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "file": "judge_image_vocal.png",
+      "key": "judge_image_vocal.png@1444,1868,116x136",
+      "path": "(render-hook root)/0/0/4/0/0/0",
+      "center": {
+        "x": 67.5,
+        "y": 151
+      },
+      "bounds": {
+        "x": 9.5,
+        "y": 83,
+        "width": 116,
+        "height": 136
+      }
+    },
+    {
+      "file": "interesting_gauge_base.png",
+      "key": "interesting_gauge_base.png@1884,1465,100x16",
+      "path": "(render-hook root)/0/0/4/0/0/1",
+      "center": {
+        "x": 68.5,
+        "y": 204
+      },
+      "bounds": {
+        "x": 18.5,
+        "y": 196,
+        "width": 100,
+        "height": 16
+      }
+    },
+    {
+      "file": "interesting_gauge.png",
+      "key": "interesting_gauge.png@1181,1930,100x16",
+      "path": "(render-hook root)/0/0/4/0/0/2/1",
+      "center": {
+        "x": 68.5,
+        "y": 204
+      },
+      "bounds": {
+        "x": 18.5,
+        "y": 196,
+        "width": 100,
+        "height": 16
+      }
+    },
+    {
+      "file": "trend_order_3.png",
+      "key": "trend_order_3.png@140,85,51x51",
+      "path": "(render-hook root)/0/0/4/0/0/5/0",
+      "center": {
+        "x": 27,
+        "y": 92.5
+      },
+      "bounds": {
+        "x": 1.5,
+        "y": 67,
+        "width": 51,
+        "height": 51
+      }
+    },
+    {
+      "file": "icon_notice_white.png",
+      "key": "icon_notice_white.png@884,993,32x32",
+      "path": "(render-hook root)/0/0/4/0/0/6",
+      "center": {
+        "x": 103.5,
+        "y": 105
+      },
+      "bounds": {
+        "x": 87.5,
+        "y": 89,
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "file": "judge_target_frame.png",
+      "key": "judge_target_frame.png@1613,1376,135x156",
+      "path": "(render-hook root)/0/0/4/0/1",
+      "center": {
+        "x": 67,
+        "y": 151
+      },
+      "bounds": {
+        "x": -0.5,
+        "y": 73,
+        "width": 135,
+        "height": 156
+      }
+    },
+    {
+      "file": "judge_image_dance.png",
+      "key": "judge_image_dance.png@1273,1364,116x136",
+      "path": "(render-hook root)/0/0/4/1/0/0",
+      "center": {
+        "x": 67,
+        "y": 299
+      },
+      "bounds": {
+        "x": 9,
+        "y": 231,
+        "width": 116,
+        "height": 136
+      }
+    },
+    {
+      "file": "interesting_gauge_base.png",
+      "key": "interesting_gauge_base.png@1884,1465,100x16",
+      "path": "(render-hook root)/0/0/4/1/0/1",
+      "center": {
+        "x": 68,
+        "y": 352
+      },
+      "bounds": {
+        "x": 18,
+        "y": 344,
+        "width": 100,
+        "height": 16
+      }
+    },
+    {
+      "file": "interesting_gauge.png",
+      "key": "interesting_gauge.png@1181,1930,100x16",
+      "path": "(render-hook root)/0/0/4/1/0/2/1",
+      "center": {
+        "x": 68,
+        "y": 352
+      },
+      "bounds": {
+        "x": 18,
+        "y": 344,
+        "width": 100,
+        "height": 16
+      }
+    },
+    {
+      "file": "trend_order_1.png",
+      "key": "trend_order_1.png@85,85,51x51",
+      "path": "(render-hook root)/0/0/4/1/0/5/0",
+      "center": {
+        "x": 26.5,
+        "y": 240.5
+      },
+      "bounds": {
+        "x": 1,
+        "y": 215,
+        "width": 51,
+        "height": 51
+      }
+    },
+    {
+      "file": "text_4380",
+      "key": "text_4380@0,0,38x20",
+      "path": "(render-hook root)/0/0/4/1/0/5/2",
+      "center": {
+        "x": 30,
+        "y": 266
+      },
+      "bounds": {
+        "x": 11,
+        "y": 256,
+        "width": 38,
+        "height": 20
+      }
+    },
+    {
+      "file": "icon_notice_white.png",
+      "key": "icon_notice_white.png@884,993,32x32",
+      "path": "(render-hook root)/0/0/4/1/0/6",
+      "center": {
+        "x": 103,
+        "y": 253
+      },
+      "bounds": {
+        "x": 87,
+        "y": 237,
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "file": "judge_image_visual.png",
+      "key": "judge_image_visual.png@1181,1790,116x136",
+      "path": "(render-hook root)/0/0/4/2/0/0",
+      "center": {
+        "x": 67,
+        "y": 447
+      },
+      "bounds": {
+        "x": 9,
+        "y": 379,
+        "width": 116,
+        "height": 136
+      }
+    },
+    {
+      "file": "interesting_gauge_base.png",
+      "key": "interesting_gauge_base.png@1884,1465,100x16",
+      "path": "(render-hook root)/0/0/4/2/0/1",
+      "center": {
+        "x": 68,
+        "y": 500
+      },
+      "bounds": {
+        "x": 18,
+        "y": 492,
+        "width": 100,
+        "height": 16
+      }
+    },
+    {
+      "file": "interesting_gauge.png",
+      "key": "interesting_gauge.png@1181,1930,100x16",
+      "path": "(render-hook root)/0/0/4/2/0/2/1",
+      "center": {
+        "x": 68,
+        "y": 500
+      },
+      "bounds": {
+        "x": 18,
+        "y": 492,
+        "width": 100,
+        "height": 16
+      }
+    },
+    {
+      "file": "trend_order_2.png",
+      "key": "trend_order_2.png@85,140,51x51",
+      "path": "(render-hook root)/0/0/4/2/0/5/0",
+      "center": {
+        "x": 26.5,
+        "y": 388.5
+      },
+      "bounds": {
+        "x": 1,
+        "y": 363,
+        "width": 51,
+        "height": 51
+      }
+    },
+    {
+      "file": "text_4386",
+      "key": "text_4386@0,0,52x20",
+      "path": "(render-hook root)/0/0/4/2/0/5/2",
+      "center": {
+        "x": 30,
+        "y": 414
+      },
+      "bounds": {
+        "x": 4,
+        "y": 404,
+        "width": 52,
+        "height": 20
+      }
+    },
+    {
+      "file": "icon_notice_white.png",
+      "key": "icon_notice_white.png@884,993,32x32",
+      "path": "(render-hook root)/0/0/4/2/0/6",
+      "center": {
+        "x": 103,
+        "y": 401
+      },
+      "bounds": {
+        "x": 87,
+        "y": 385,
+        "width": 32,
+        "height": 32
+      }
+    },
+    {
+      "file": "idol_base_player.png",
+      "key": "idol_base_player.png@1,1933,250x74",
+      "path": "(render-hook root)/0/0/5/0/0/0/0",
+      "center": {
+        "x": 1009,
+        "y": 113
+      },
+      "bounds": {
+        "x": 884,
+        "y": 76,
+        "width": 250,
+        "height": 74
+      }
+    },
+    {
+      "file": "images/content/characters/concert_player_icon/011.png",
+      "key": "images/content/characters/concert_player_icon/011.png@0,0,110x64",
+      "path": "(render-hook root)/0/0/5/0/0/0/1",
+      "center": {
+        "x": 1075,
+        "y": 113
+      },
+      "bounds": {
+        "x": 1020,
+        "y": 81,
+        "width": 110,
+        "height": 64
+      }
+    },
+    {
+      "file": "concert_star_icon.png",
+      "key": "concert_star_icon.png@1237,1520,28x26",
+      "path": "(render-hook root)/0/0/5/0/0/0/2",
+      "center": {
+        "x": 908,
+        "y": 100
+      },
+      "bounds": {
+        "x": 894,
+        "y": 87,
+        "width": 28,
+        "height": 26
+      }
+    },
+    {
+      "file": "text_4422",
+      "key": "text_4422@0,0,49x47",
+      "path": "(render-hook root)/0/0/5/0/0/0/3",
+      "center": {
+        "x": 936.5,
+        "y": 103.5
+      },
+      "bounds": {
+        "x": 912,
+        "y": 80,
+        "width": 49,
+        "height": 47
+      }
+    },
+    {
+      "file": "text_4426",
+      "key": "text_4426@0,0,48x22",
+      "path": "(render-hook root)/0/0/5/0/0/0/4",
+      "center": {
+        "x": 991,
+        "y": 101
+      },
+      "bounds": {
+        "x": 967,
+        "y": 90,
+        "width": 48,
+        "height": 22
+      }
+    },
+    {
+      "file": "icon_status_mental.png",
+      "key": "icon_status_mental.png@772,1048,28x28",
+      "path": "(render-hook root)/0/0/5/0/0/0/5/0",
+      "center": {
+        "x": 905.8,
+        "y": 127.8
+      },
+      "bounds": {
+        "x": 894,
+        "y": 116,
+        "width": 23.52,
+        "height": 23.52
+      }
+    },
+    {
+      "file": "concert_mental_gauge_base.png",
+      "key": "concert_mental_gauge_base.png@1825,1975,128x20",
+      "path": "(render-hook root)/0/0/5/0/0/0/5/1",
+      "center": {
+        "x": 985,
+        "y": 129
+      },
+      "bounds": {
+        "x": 921,
+        "y": 119,
+        "width": 128,
+        "height": 20
+      }
+    },
+    {
+      "file": "concert_mental_gauge.png",
+      "key": "concert_mental_gauge.png@970,1985,128x20",
+      "path": "(render-hook root)/0/0/5/0/0/0/5/2",
+      "center": {
+        "x": 985,
+        "y": 129
+      },
+      "bounds": {
+        "x": 921,
+        "y": 119,
+        "width": 128,
+        "height": 20
+      }
+    },
+    {
+      "file": "text_4424",
+      "key": "text_4424@0,0,80x26",
+      "path": "(render-hook root)/0/0/5/0/0/0/5/3",
+      "center": {
+        "x": 985,
+        "y": 131
+      },
+      "bounds": {
+        "x": 945,
+        "y": 118,
+        "width": 80,
+        "height": 26
+      }
+    },
+    {
+      "file": "skill_effects/icon/30003.png",
+      "key": "skill_effects/icon/30003.png@1,57,24x24",
+      "path": "(render-hook root)/0/0/5/0/0/0/6/0",
+      "center": {
+        "x": 1077,
+        "y": 89
+      },
+      "bounds": {
+        "x": 1065,
+        "y": 77,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "file": "skill_effects/icon/30002.png",
+      "key": "skill_effects/icon/30002.png@1,29,24x24",
+      "path": "(render-hook root)/0/0/5/0/0/0/6/1",
+      "center": {
+        "x": 1062,
+        "y": 89
+      },
+      "bounds": {
+        "x": 1050,
+        "y": 77,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "file": "concert_ranking_1.png",
+      "key": "concert_ranking_1.png@1,1,57x57",
+      "path": "(render-hook root)/0/0/5/0/0/0/8",
+      "center": {
+        "x": 870,
+        "y": 73.5
+      },
+      "bounds": {
+        "x": 841.5,
+        "y": 45,
+        "width": 57,
+        "height": 57
+      }
+    },
+    {
+      "file": "idol_base_rival.png",
+      "key": "idol_base_rival.png@255,1933,250x74",
+      "path": "(render-hook root)/0/0/5/0/1/0/0",
+      "center": {
+        "x": 1009,
+        "y": 185
+      },
+      "bounds": {
+        "x": 884,
+        "y": 148,
+        "width": 250,
+        "height": 74
+      }
+    },
+    {
+      "file": "images/content/characters/concert_rival_icon/001.png",
+      "key": "images/content/characters/concert_rival_icon/001.png@0,0,110x64",
+      "path": "(render-hook root)/0/0/5/0/1/0/1",
+      "center": {
+        "x": 1075,
+        "y": 185
+      },
+      "bounds": {
+        "x": 1020,
+        "y": 153,
+        "width": 110,
+        "height": 64
+      }
+    },
+    {
+      "file": "concert_star_icon.png",
+      "key": "concert_star_icon.png@1237,1520,28x26",
+      "path": "(render-hook root)/0/0/5/0/1/0/2",
+      "center": {
+        "x": 908,
+        "y": 172
+      },
+      "bounds": {
+        "x": 894,
+        "y": 159,
+        "width": 28,
+        "height": 26
+      }
+    },
+    {
+      "file": "text_4416",
+      "key": "text_4416@0,0,49x47",
+      "path": "(render-hook root)/0/0/5/0/1/0/3",
+      "center": {
+        "x": 936.5,
+        "y": 175.5
+      },
+      "bounds": {
+        "x": 912,
+        "y": 152,
+        "width": 49,
+        "height": 47
+      }
+    },
+    {
+      "file": "text_4420",
+      "key": "text_4420@0,0,74x22",
+      "path": "(render-hook root)/0/0/5/0/1/0/4",
+      "center": {
+        "x": 1004,
+        "y": 173
+      },
+      "bounds": {
+        "x": 967,
+        "y": 162,
+        "width": 74,
+        "height": 22
+      }
+    },
+    {
+      "file": "icon_status_mental.png",
+      "key": "icon_status_mental.png@772,1048,28x28",
+      "path": "(render-hook root)/0/0/5/0/1/0/5/0",
+      "center": {
+        "x": 905.8,
+        "y": 199.8
+      },
+      "bounds": {
+        "x": 894,
+        "y": 188,
+        "width": 23.52,
+        "height": 23.52
+      }
+    },
+    {
+      "file": "concert_mental_gauge_base.png",
+      "key": "concert_mental_gauge_base.png@1825,1975,128x20",
+      "path": "(render-hook root)/0/0/5/0/1/0/5/1",
+      "center": {
+        "x": 985,
+        "y": 201
+      },
+      "bounds": {
+        "x": 921,
+        "y": 191,
+        "width": 128,
+        "height": 20
+      }
+    },
+    {
+      "file": "concert_mental_gauge.png",
+      "key": "concert_mental_gauge.png@970,1985,128x20",
+      "path": "(render-hook root)/0/0/5/0/1/0/5/2",
+      "center": {
+        "x": 985,
+        "y": 201
+      },
+      "bounds": {
+        "x": 921,
+        "y": 191,
+        "width": 128,
+        "height": 20
+      }
+    },
+    {
+      "file": "text_4418",
+      "key": "text_4418@0,0,80x26",
+      "path": "(render-hook root)/0/0/5/0/1/0/5/3",
+      "center": {
+        "x": 985,
+        "y": 203
+      },
+      "bounds": {
+        "x": 945,
+        "y": 190,
+        "width": 80,
+        "height": 26
+      }
+    },
+    {
+      "file": "concert_ranking_2.png",
+      "key": "concert_ranking_2.png@62,1,40x55",
+      "path": "(render-hook root)/0/0/5/0/1/0/7",
+      "center": {
+        "x": 870,
+        "y": 154
+      },
+      "bounds": {
+        "x": 842.5,
+        "y": 134,
+        "width": 55,
+        "height": 40
+      }
+    },
+    {
+      "file": "text_timing_perfect.png",
+      "key": "text_timing_perfect.png@1108,1074,275x95",
+      "path": "(render-hook root)/0/0/5/0/1/1",
+      "center": {
+        "x": 837.8,
+        "y": 188
+      },
+      "bounds": {
+        "x": 779.6,
+        "y": 168.8,
+        "width": 116.4,
+        "height": 38.4
+      }
+    },
+    {
+      "file": "idol_base_rival.png",
+      "key": "idol_base_rival.png@255,1933,250x74",
+      "path": "(render-hook root)/0/0/5/0/2/0/0",
+      "center": {
+        "x": 1009,
+        "y": 257
+      },
+      "bounds": {
+        "x": 884,
+        "y": 220,
+        "width": 250,
+        "height": 74
+      }
+    },
+    {
+      "file": "images/content/characters/concert_rival_icon/016.png",
+      "key": "images/content/characters/concert_rival_icon/016.png@0,0,110x64",
+      "path": "(render-hook root)/0/0/5/0/2/0/1",
+      "center": {
+        "x": 1075,
+        "y": 257
+      },
+      "bounds": {
+        "x": 1020,
+        "y": 225,
+        "width": 110,
+        "height": 64
+      }
+    },
+    {
+      "file": "concert_star_icon.png",
+      "key": "concert_star_icon.png@1237,1520,28x26",
+      "path": "(render-hook root)/0/0/5/0/2/0/2",
+      "center": {
+        "x": 908,
+        "y": 244
+      },
+      "bounds": {
+        "x": 894,
+        "y": 231,
+        "width": 28,
+        "height": 26
+      }
+    },
+    {
+      "file": "text_4410",
+      "key": "text_4410@0,0,49x47",
+      "path": "(render-hook root)/0/0/5/0/2/0/3",
+      "center": {
+        "x": 936.5,
+        "y": 247.5
+      },
+      "bounds": {
+        "x": 912,
+        "y": 224,
+        "width": 49,
+        "height": 47
+      }
+    },
+    {
+      "file": "text_4414",
+      "key": "text_4414@0,0,78x22",
+      "path": "(render-hook root)/0/0/5/0/2/0/4",
+      "center": {
+        "x": 1006,
+        "y": 245
+      },
+      "bounds": {
+        "x": 967,
+        "y": 234,
+        "width": 78,
+        "height": 22
+      }
+    },
+    {
+      "file": "icon_status_mental.png",
+      "key": "icon_status_mental.png@772,1048,28x28",
+      "path": "(render-hook root)/0/0/5/0/2/0/5/0",
+      "center": {
+        "x": 905.8,
+        "y": 271.8
+      },
+      "bounds": {
+        "x": 894,
+        "y": 260,
+        "width": 23.52,
+        "height": 23.52
+      }
+    },
+    {
+      "file": "concert_mental_gauge_base.png",
+      "key": "concert_mental_gauge_base.png@1825,1975,128x20",
+      "path": "(render-hook root)/0/0/5/0/2/0/5/1",
+      "center": {
+        "x": 985,
+        "y": 273
+      },
+      "bounds": {
+        "x": 921,
+        "y": 263,
+        "width": 128,
+        "height": 20
+      }
+    },
+    {
+      "file": "concert_mental_gauge.png",
+      "key": "concert_mental_gauge.png@970,1985,128x20",
+      "path": "(render-hook root)/0/0/5/0/2/0/5/2",
+      "center": {
+        "x": 985,
+        "y": 273
+      },
+      "bounds": {
+        "x": 921,
+        "y": 263,
+        "width": 128,
+        "height": 20
+      }
+    },
+    {
+      "file": "text_4412",
+      "key": "text_4412@0,0,80x26",
+      "path": "(render-hook root)/0/0/5/0/2/0/5/3",
+      "center": {
+        "x": 985,
+        "y": 275
+      },
+      "bounds": {
+        "x": 945,
+        "y": 262,
+        "width": 80,
+        "height": 26
+      }
+    },
+    {
+      "file": "concert_ranking_3.png",
+      "key": "concert_ranking_3.png@106,1,37x49",
+      "path": "(render-hook root)/0/0/5/0/2/0/7",
+      "center": {
+        "x": 870,
+        "y": 227.5
+      },
+      "bounds": {
+        "x": 845.5,
+        "y": 209,
+        "width": 49,
+        "height": 37
+      }
+    },
+    {
+      "file": "text_timing_good.png",
+      "key": "text_timing_good.png@1140,211,216x95",
+      "path": "(render-hook root)/0/0/5/0/2/1",
+      "center": {
+        "x": 847.6,
+        "y": 260
+      },
+      "bounds": {
+        "x": 799.2,
+        "y": 240.8,
+        "width": 96.8,
+        "height": 38.4
+      }
+    },
+    {
+      "file": "idol_base_rival.png",
+      "key": "idol_base_rival.png@255,1933,250x74",
+      "path": "(render-hook root)/0/0/5/0/3/0/0",
+      "center": {
+        "x": 1009,
+        "y": 329
+      },
+      "bounds": {
+        "x": 884,
+        "y": 292,
+        "width": 250,
+        "height": 74
+      }
+    },
+    {
+      "file": "images/content/characters/concert_rival_icon/013.png",
+      "key": "images/content/characters/concert_rival_icon/013.png@0,0,110x64",
+      "path": "(render-hook root)/0/0/5/0/3/0/1",
+      "center": {
+        "x": 1075,
+        "y": 329
+      },
+      "bounds": {
+        "x": 1020,
+        "y": 297,
+        "width": 110,
+        "height": 64
+      }
+    },
+    {
+      "file": "concert_star_icon.png",
+      "key": "concert_star_icon.png@1237,1520,28x26",
+      "path": "(render-hook root)/0/0/5/0/3/0/2",
+      "center": {
+        "x": 908,
+        "y": 316
+      },
+      "bounds": {
+        "x": 894,
+        "y": 303,
+        "width": 28,
+        "height": 26
+      }
+    },
+    {
+      "file": "text_4404",
+      "key": "text_4404@0,0,49x47",
+      "path": "(render-hook root)/0/0/5/0/3/0/3",
+      "center": {
+        "x": 936.5,
+        "y": 319.5
+      },
+      "bounds": {
+        "x": 912,
+        "y": 296,
+        "width": 49,
+        "height": 47
+      }
+    },
+    {
+      "file": "text_4408",
+      "key": "text_4408@0,0,77x22",
+      "path": "(render-hook root)/0/0/5/0/3/0/4",
+      "center": {
+        "x": 1005.5,
+        "y": 317
+      },
+      "bounds": {
+        "x": 967,
+        "y": 306,
+        "width": 77,
+        "height": 22
+      }
+    },
+    {
+      "file": "icon_status_mental.png",
+      "key": "icon_status_mental.png@772,1048,28x28",
+      "path": "(render-hook root)/0/0/5/0/3/0/5/0",
+      "center": {
+        "x": 905.8,
+        "y": 343.8
+      },
+      "bounds": {
+        "x": 894,
+        "y": 332,
+        "width": 23.52,
+        "height": 23.52
+      }
+    },
+    {
+      "file": "concert_mental_gauge_base.png",
+      "key": "concert_mental_gauge_base.png@1825,1975,128x20",
+      "path": "(render-hook root)/0/0/5/0/3/0/5/1",
+      "center": {
+        "x": 985,
+        "y": 345
+      },
+      "bounds": {
+        "x": 921,
+        "y": 335,
+        "width": 128,
+        "height": 20
+      }
+    },
+    {
+      "file": "concert_mental_gauge.png",
+      "key": "concert_mental_gauge.png@970,1985,128x20",
+      "path": "(render-hook root)/0/0/5/0/3/0/5/2",
+      "center": {
+        "x": 985,
+        "y": 345
+      },
+      "bounds": {
+        "x": 921,
+        "y": 335,
+        "width": 128,
+        "height": 20
+      }
+    },
+    {
+      "file": "text_4406",
+      "key": "text_4406@0,0,80x26",
+      "path": "(render-hook root)/0/0/5/0/3/0/5/3",
+      "center": {
+        "x": 985,
+        "y": 347
+      },
+      "bounds": {
+        "x": 945,
+        "y": 334,
+        "width": 80,
+        "height": 26
+      }
+    },
+    {
+      "file": "text_timing_good.png",
+      "key": "text_timing_good.png@1140,211,216x95",
+      "path": "(render-hook root)/0/0/5/0/3/1",
+      "center": {
+        "x": 847.6,
+        "y": 332
+      },
+      "bounds": {
+        "x": 799.2,
+        "y": 312.8,
+        "width": 96.8,
+        "height": 38.4
+      }
+    },
+    {
+      "file": "idol_base_rival.png",
+      "key": "idol_base_rival.png@255,1933,250x74",
+      "path": "(render-hook root)/0/0/5/0/4/0/0",
+      "center": {
+        "x": 1009,
+        "y": 401
+      },
+      "bounds": {
+        "x": 884,
+        "y": 364,
+        "width": 250,
+        "height": 74
+      }
+    },
+    {
+      "file": "images/content/characters/concert_rival_icon/012.png",
+      "key": "images/content/characters/concert_rival_icon/012.png@0,0,110x64",
+      "path": "(render-hook root)/0/0/5/0/4/0/1",
+      "center": {
+        "x": 1075,
+        "y": 401
+      },
+      "bounds": {
+        "x": 1020,
+        "y": 369,
+        "width": 110,
+        "height": 64
+      }
+    },
+    {
+      "file": "concert_star_icon.png",
+      "key": "concert_star_icon.png@1237,1520,28x26",
+      "path": "(render-hook root)/0/0/5/0/4/0/2",
+      "center": {
+        "x": 908,
+        "y": 388
+      },
+      "bounds": {
+        "x": 894,
+        "y": 375,
+        "width": 28,
+        "height": 26
+      }
+    },
+    {
+      "file": "text_4398",
+      "key": "text_4398@0,0,49x47",
+      "path": "(render-hook root)/0/0/5/0/4/0/3",
+      "center": {
+        "x": 936.5,
+        "y": 391.5
+      },
+      "bounds": {
+        "x": 912,
+        "y": 368,
+        "width": 49,
+        "height": 47
+      }
+    },
+    {
+      "file": "text_4402",
+      "key": "text_4402@0,0,75x22",
+      "path": "(render-hook root)/0/0/5/0/4/0/4",
+      "center": {
+        "x": 1004.5,
+        "y": 389
+      },
+      "bounds": {
+        "x": 967,
+        "y": 378,
+        "width": 75,
+        "height": 22
+      }
+    },
+    {
+      "file": "icon_status_mental.png",
+      "key": "icon_status_mental.png@772,1048,28x28",
+      "path": "(render-hook root)/0/0/5/0/4/0/5/0",
+      "center": {
+        "x": 905.8,
+        "y": 415.8
+      },
+      "bounds": {
+        "x": 894,
+        "y": 404,
+        "width": 23.52,
+        "height": 23.52
+      }
+    },
+    {
+      "file": "concert_mental_gauge_base.png",
+      "key": "concert_mental_gauge_base.png@1825,1975,128x20",
+      "path": "(render-hook root)/0/0/5/0/4/0/5/1",
+      "center": {
+        "x": 985,
+        "y": 417
+      },
+      "bounds": {
+        "x": 921,
+        "y": 407,
+        "width": 128,
+        "height": 20
+      }
+    },
+    {
+      "file": "concert_mental_gauge.png",
+      "key": "concert_mental_gauge.png@970,1985,128x20",
+      "path": "(render-hook root)/0/0/5/0/4/0/5/2",
+      "center": {
+        "x": 985,
+        "y": 417
+      },
+      "bounds": {
+        "x": 921,
+        "y": 407,
+        "width": 128,
+        "height": 20
+      }
+    },
+    {
+      "file": "text_4400",
+      "key": "text_4400@0,0,80x26",
+      "path": "(render-hook root)/0/0/5/0/4/0/5/3",
+      "center": {
+        "x": 985,
+        "y": 419
+      },
+      "bounds": {
+        "x": 945,
+        "y": 406,
+        "width": 80,
+        "height": 26
+      }
+    },
+    {
+      "file": "text_timing_good.png",
+      "key": "text_timing_good.png@1140,211,216x95",
+      "path": "(render-hook root)/0/0/5/0/4/1",
+      "center": {
+        "x": 847.6,
+        "y": 404
+      },
+      "bounds": {
+        "x": 799.2,
+        "y": 384.8,
+        "width": 96.8,
+        "height": 38.4
+      }
+    },
+    {
+      "file": "idol_base_rival.png",
+      "key": "idol_base_rival.png@255,1933,250x74",
+      "path": "(render-hook root)/0/0/5/0/5/0/0",
+      "center": {
+        "x": 1009,
+        "y": 473
+      },
+      "bounds": {
+        "x": 884,
+        "y": 436,
+        "width": 250,
+        "height": 74
+      }
+    },
+    {
+      "file": "images/content/characters/concert_rival_icon/011.png",
+      "key": "images/content/characters/concert_rival_icon/011.png@0,0,110x64",
+      "path": "(render-hook root)/0/0/5/0/5/0/1",
+      "center": {
+        "x": 1075,
+        "y": 473
+      },
+      "bounds": {
+        "x": 1020,
+        "y": 441,
+        "width": 110,
+        "height": 64
+      }
+    },
+    {
+      "file": "concert_star_icon.png",
+      "key": "concert_star_icon.png@1237,1520,28x26",
+      "path": "(render-hook root)/0/0/5/0/5/0/2",
+      "center": {
+        "x": 908,
+        "y": 460
+      },
+      "bounds": {
+        "x": 894,
+        "y": 447,
+        "width": 28,
+        "height": 26
+      }
+    },
+    {
+      "file": "text_4392",
+      "key": "text_4392@0,0,49x47",
+      "path": "(render-hook root)/0/0/5/0/5/0/3",
+      "center": {
+        "x": 936.5,
+        "y": 463.5
+      },
+      "bounds": {
+        "x": 912,
+        "y": 440,
+        "width": 49,
+        "height": 47
+      }
+    },
+    {
+      "file": "text_4396",
+      "key": "text_4396@0,0,77x22",
+      "path": "(render-hook root)/0/0/5/0/5/0/4",
+      "center": {
+        "x": 1005.5,
+        "y": 461
+      },
+      "bounds": {
+        "x": 967,
+        "y": 450,
+        "width": 77,
+        "height": 22
+      }
+    },
+    {
+      "file": "icon_status_mental.png",
+      "key": "icon_status_mental.png@772,1048,28x28",
+      "path": "(render-hook root)/0/0/5/0/5/0/5/0",
+      "center": {
+        "x": 905.8,
+        "y": 487.8
+      },
+      "bounds": {
+        "x": 894,
+        "y": 476,
+        "width": 23.52,
+        "height": 23.52
+      }
+    },
+    {
+      "file": "concert_mental_gauge_base.png",
+      "key": "concert_mental_gauge_base.png@1825,1975,128x20",
+      "path": "(render-hook root)/0/0/5/0/5/0/5/1",
+      "center": {
+        "x": 985,
+        "y": 489
+      },
+      "bounds": {
+        "x": 921,
+        "y": 479,
+        "width": 128,
+        "height": 20
+      }
+    },
+    {
+      "file": "concert_mental_gauge.png",
+      "key": "concert_mental_gauge.png@970,1985,128x20",
+      "path": "(render-hook root)/0/0/5/0/5/0/5/2",
+      "center": {
+        "x": 985,
+        "y": 489
+      },
+      "bounds": {
+        "x": 921,
+        "y": 479,
+        "width": 128,
+        "height": 20
+      }
+    },
+    {
+      "file": "text_4394",
+      "key": "text_4394@0,0,80x26",
+      "path": "(render-hook root)/0/0/5/0/5/0/5/3",
+      "center": {
+        "x": 985,
+        "y": 491
+      },
+      "bounds": {
+        "x": 945,
+        "y": 478,
+        "width": 80,
+        "height": 26
+      }
+    },
+    {
+      "file": "text_timing_good.png",
+      "key": "text_timing_good.png@1140,211,216x95",
+      "path": "(render-hook root)/0/0/5/0/5/1",
+      "center": {
+        "x": 847.6,
+        "y": 476
+      },
+      "bounds": {
+        "x": 799.2,
+        "y": 456.8,
+        "width": 96.8,
+        "height": 38.4
+      }
+    },
+    {
+      "file": "skill_detail_base.png",
+      "key": "skill_detail_base.png@977,1364,292x152",
+      "path": "(render-hook root)/0/0/6/0/0/0",
+      "center": {
+        "x": 391,
+        "y": 445
+      },
+      "bounds": {
+        "x": 215.8,
+        "y": 353.8,
+        "width": 350.4,
+        "height": 182.4
+      }
+    },
+    {
+      "file": "images/content/idols/concert_icon/ba97d7c2b392de885ad3867914662e90_1040110060.png",
+      "key": "images/content/idols/concert_icon/ba97d7c2b392de885ad3867914662e90_1040110060.png@0,0,50x50",
+      "path": "(render-hook root)/0/0/6/0/0/1",
+      "center": {
+        "x": 272.2,
+        "y": 399.4
+      },
+      "bounds": {
+        "x": 242.2,
+        "y": 369.4,
+        "width": 60,
+        "height": 60
+      }
+    },
+    {
+      "file": "text_4474",
+      "key": "text_4474@0,0,94x22",
+      "path": "(render-hook root)/0/0/6/0/0/2",
+      "center": {
+        "x": 292.6,
+        "y": 451
+      },
+      "bounds": {
+        "x": 236.2,
+        "y": 438,
+        "width": 112.8,
+        "height": 26
+      }
+    },
+    {
+      "file": "text_4476",
+      "key": "text_4476@0,0,259x52",
+      "path": "(render-hook root)/0/0/6/0/0/3",
+      "center": {
+        "x": 396.5,
+        "y": 497.8
+      },
+      "bounds": {
+        "x": 241,
+        "y": 466.6,
+        "width": 311,
+        "height": 62.4
+      }
+    },
+    {
+      "file": "skillcard_icon_status_dance.png",
+      "key": "skillcard_icon_status_dance.png@1305,1668,56x16",
+      "path": "(render-hook root)/0/0/6/0/0/4/0",
+      "center": {
+        "x": 350.2,
+        "y": 376.6
+      },
+      "bounds": {
+        "x": 316.6,
+        "y": 367,
+        "width": 67.2,
+        "height": 19.2
+      }
+    },
+    {
+      "file": "text_4478",
+      "key": "text_4478@0,0,80x20",
+      "path": "(render-hook root)/0/0/6/0/0/4/1",
+      "center": {
+        "x": 442.6,
+        "y": 377.8
+      },
+      "bounds": {
+        "x": 394.6,
+        "y": 365.8,
+        "width": 96,
+        "height": 24
+      }
+    },
+    {
+      "file": "dot_white.png",
+      "key": "dot_white.png@938,905,3x2",
+      "path": "(render-hook root)/0/0/6/0/0/4/2",
+      "center": {
+        "x": 461.8,
+        "y": 387.4
+      },
+      "bounds": {
+        "x": 383.8,
+        "y": 386.2,
+        "width": 156,
+        "height": 2.4
+      }
+    },
+    {
+      "file": "skill_detail_base_link.png",
+      "key": "skill_detail_base_link.png@1,671,292x152",
+      "path": "(render-hook root)/0/0/6/0/1/0",
+      "center": {
+        "x": 745,
+        "y": 445
+      },
+      "bounds": {
+        "x": 569.8,
+        "y": 353.8,
+        "width": 350.4,
+        "height": 182.4
+      }
+    },
+    {
+      "file": "text_4480",
+      "key": "text_4480@0,0,112x22",
+      "path": "(render-hook root)/0/0/6/0/1/1",
+      "center": {
+        "x": 657.4,
+        "y": 447.4
+      },
+      "bounds": {
+        "x": 590.2,
+        "y": 434.2,
+        "width": 134.4,
+        "height": 26.4
+      }
+    },
+    {
+      "file": "text_4482",
+      "key": "text_4482@0,0,126x20",
+      "path": "(render-hook root)/0/0/6/0/1/2",
+      "center": {
+        "x": 670.5,
+        "y": 475
+      },
+      "bounds": {
+        "x": 595,
+        "y": 463,
+        "width": 151,
+        "height": 24
+      }
+    },
+    {
+      "file": "images/content/characters/link_skill_icon/009.png",
+      "key": "images/content/characters/link_skill_icon/009.png@0,0,50x50",
+      "path": "(render-hook root)/0/0/6/0/1/4/0",
+      "center": {
+        "x": 622.6,
+        "y": 397
+      },
+      "bounds": {
+        "x": 592.6,
+        "y": 367,
+        "width": 60,
+        "height": 60
+      }
+    },
+    {
+      "file": "unknown_idol_icon.png",
+      "key": "unknown_idol_icon.png@1934,1520,50x50",
+      "path": "(render-hook root)/0/0/6/0/1/4/1",
+      "center": {
+        "x": 685,
+        "y": 397
+      },
+      "bounds": {
+        "x": 655,
+        "y": 367,
+        "width": 60,
+        "height": 60
+      }
+    },
+    {
+      "file": "images/content/characters/link_skill_icon/011.png",
+      "key": "images/content/characters/link_skill_icon/011.png@0,0,50x50",
+      "path": "(render-hook root)/0/0/6/0/1/4/2",
+      "center": {
+        "x": 747.4,
+        "y": 397
+      },
+      "bounds": {
+        "x": 717.4,
+        "y": 367,
+        "width": 60,
+        "height": 60
+      }
+    },
+    {
+      "file": "unknown_idol_icon.png",
+      "key": "unknown_idol_icon.png@1934,1520,50x50",
+      "path": "(render-hook root)/0/0/6/0/1/4/3",
+      "center": {
+        "x": 809.8,
+        "y": 397
+      },
+      "bounds": {
+        "x": 779.8,
+        "y": 367,
+        "width": 60,
+        "height": 60
+      }
+    },
+    {
+      "file": "unknown_idol_icon.png",
+      "key": "unknown_idol_icon.png@1934,1520,50x50",
+      "path": "(render-hook root)/0/0/6/0/1/4/4",
+      "center": {
+        "x": 872.2,
+        "y": 397
+      },
+      "bounds": {
+        "x": 842.2,
+        "y": 367,
+        "width": 60,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_history_base.png",
+      "key": "skill_history_base.png@762,1,1136x128",
+      "path": "(render-hook root)/0/0/8/1",
+      "center": {
+        "x": 568,
+        "y": 576
+      },
+      "bounds": {
+        "x": 0,
+        "y": 512,
+        "width": 1136,
+        "height": 128
+      }
+    },
+    {
+      "file": "passive_skill_list_base.png",
+      "key": "passive_skill_list_base.png@681,1870,263x61",
+      "path": "(render-hook root)/0/0/8/2",
+      "center": {
+        "x": 132.5,
+        "y": 547.5
+      },
+      "bounds": {
+        "x": 1,
+        "y": 517,
+        "width": 263,
+        "height": 61
+      }
+    },
+    {
+      "file": "images/content/idols/concert_icon/ba97d7c2b392de885ad3867914662e90_1040110060.png",
+      "key": "images/content/idols/concert_icon/ba97d7c2b392de885ad3867914662e90_1040110060.png@0,0,50x50",
+      "path": "(render-hook root)/0/0/8/4/0",
+      "center": {
+        "x": 80,
+        "y": 604
+      },
+      "bounds": {
+        "x": 55,
+        "y": 579,
+        "width": 50,
+        "height": 50
+      }
+    },
+    {
+      "file": "skill_card_base.png",
+      "key": "skill_card_base.png@977,1520,256x116",
+      "path": "(render-hook root)/0/0/8/5/0/0",
+      "center": {
+        "x": 369,
+        "y": 586.2
+      },
+      "bounds": {
+        "x": 268.52,
+        "y": 540.68,
+        "width": 200.96,
+        "height": 91.06
+      }
+    },
+    {
+      "file": "images/content/idols/concert_card/ba97d7c2b392de885ad3867914662e90_1040110060.png",
+      "key": "images/content/idols/concert_card/ba97d7c2b392de885ad3867914662e90_1040110060.png@0,0,150x96",
+      "path": "(render-hook root)/0/0/8/5/0/1",
+      "center": {
+        "x": 335.2,
+        "y": 586.2
+      },
+      "bounds": {
+        "x": 276.37,
+        "y": 548.53,
+        "width": 117.75,
+        "height": 75.36
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/0/0/8/5/0/2",
+      "center": {
+        "x": 423.5,
+        "y": 584.9
+      },
+      "bounds": {
+        "x": 387.45,
+        "y": 548.93,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "file": "skill_card_base.png",
+      "key": "skill_card_base.png@977,1520,256x116",
+      "path": "(render-hook root)/0/0/8/5/1/0",
+      "center": {
+        "x": 573,
+        "y": 586.2
+      },
+      "bounds": {
+        "x": 472.52,
+        "y": 540.68,
+        "width": 200.96,
+        "height": 91.06
+      }
+    },
+    {
+      "file": "images/content/characters/concert_card/006.png",
+      "key": "images/content/characters/concert_card/006.png@0,0,150x96",
+      "path": "(render-hook root)/0/0/8/5/1/1",
+      "center": {
+        "x": 539.2,
+        "y": 586.2
+      },
+      "bounds": {
+        "x": 480.37,
+        "y": 548.53,
+        "width": 117.75,
+        "height": 75.36
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/0/0/8/5/1/2",
+      "center": {
+        "x": 627.5,
+        "y": 584.9
+      },
+      "bounds": {
+        "x": 591.45,
+        "y": 548.93,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "file": "skill_card_base.png",
+      "key": "skill_card_base.png@977,1520,256x116",
+      "path": "(render-hook root)/0/0/8/5/2/0",
+      "center": {
+        "x": 1009,
+        "y": 577.2
+      },
+      "bounds": {
+        "x": 881,
+        "y": 519.19,
+        "width": 256,
+        "height": 116
+      }
+    },
+    {
+      "file": "images/content/idols/concert_card/ba97d7c2b392de885ad3867914662e90_1040110060.png",
+      "key": "images/content/idols/concert_card/ba97d7c2b392de885ad3867914662e90_1040110060.png@0,0,150x96",
+      "path": "(render-hook root)/0/0/8/5/2/1",
+      "center": {
+        "x": 966,
+        "y": 577.2
+      },
+      "bounds": {
+        "x": 891,
+        "y": 529.19,
+        "width": 150,
+        "height": 96
+      }
+    },
+    {
+      "file": "memory_skill_gauge_base.png",
+      "key": "memory_skill_gauge_base.png@1564,1832,100x100",
+      "path": "(render-hook root)/0/0/8/5/2/3/0",
+      "center": {
+        "x": 1078.5,
+        "y": 575.7
+      },
+      "bounds": {
+        "x": 1028.5,
+        "y": 525.69,
+        "width": 100,
+        "height": 100
+      }
+    },
+    {
+      "file": "memory_skill_gauge.png",
+      "key": "memory_skill_gauge.png@1868,1881,90x90",
+      "path": "(render-hook root)/0/0/8/5/2/3/1",
+      "center": {
+        "x": 1078.5,
+        "y": 575.7
+      },
+      "bounds": {
+        "x": 1033.5,
+        "y": 530.69,
+        "width": 90,
+        "height": 90
+      }
+    },
+    {
+      "file": "memory_skill_gauge_frame.png",
+      "key": "memory_skill_gauge_frame.png@1668,1832,100x100",
+      "path": "(render-hook root)/0/0/8/5/2/3/2",
+      "center": {
+        "x": 1078.5,
+        "y": 575.7
+      },
+      "bounds": {
+        "x": 1028.5,
+        "y": 525.69,
+        "width": 100,
+        "height": 100
+      }
+    },
+    {
+      "file": "memory_skill_icon.png",
+      "key": "memory_skill_icon.png@681,1289,70x70",
+      "path": "(render-hook root)/0/0/8/5/2/3/3",
+      "center": {
+        "x": 1078.5,
+        "y": 575.7
+      },
+      "bounds": {
+        "x": 1043.5,
+        "y": 540.69,
+        "width": 70,
+        "height": 70
+      }
+    },
+    {
+      "file": "link_off.png",
+      "key": "link_off.png@1846,1749,80x30",
+      "path": "(render-hook root)/0/0/8/5/2/4",
+      "center": {
+        "x": 907,
+        "y": 519.2
+      },
+      "bounds": {
+        "x": 867,
+        "y": 504.19,
+        "width": 80,
+        "height": 30
+      }
+    },
+    {
+      "file": "memory_appeal_gauge_value_5.png",
+      "key": "memory_appeal_gauge_value_5.png@245,475,27x30",
+      "path": "(render-hook root)/0/0/8/5/2/5/0/0",
+      "center": {
+        "x": 1079,
+        "y": 592.2
+      },
+      "bounds": {
+        "x": 1065,
+        "y": 576.19,
+        "width": 28,
+        "height": 32
+      }
+    },
+    {
+      "file": "memory_appeal_gauge_value_8.png",
+      "key": "memory_appeal_gauge_value_8.png@307,475,27x30",
+      "path": "(render-hook root)/0/0/8/5/2/5/0/1",
+      "center": {
+        "x": 1059,
+        "y": 592.2
+      },
+      "bounds": {
+        "x": 1045,
+        "y": 576.19,
+        "width": 28,
+        "height": 32
+      }
+    },
+    {
+      "file": "memory_appeal_gauge_value_percent.png",
+      "key": "memory_appeal_gauge_value_percent.png@434,441,27x27",
+      "path": "(render-hook root)/0/0/8/5/2/5/1",
+      "center": {
+        "x": 1099,
+        "y": 594.2
+      },
+      "bounds": {
+        "x": 1085,
+        "y": 580.19,
+        "width": 28,
+        "height": 28
+      }
+    },
+    {
+      "file": "skill_card_base.png",
+      "key": "skill_card_base.png@977,1520,256x116",
+      "path": "(render-hook root)/0/0/8/5/3/0",
+      "center": {
+        "x": 777,
+        "y": 586.2
+      },
+      "bounds": {
+        "x": 676.52,
+        "y": 540.68,
+        "width": 200.96,
+        "height": 91.06
+      }
+    },
+    {
+      "file": "images/content/characters/concert_card/024.png",
+      "key": "images/content/characters/concert_card/024.png@0,0,150x96",
+      "path": "(render-hook root)/0/0/8/5/3/1",
+      "center": {
+        "x": 743.2,
+        "y": 586.2
+      },
+      "bounds": {
+        "x": 684.37,
+        "y": 548.53,
+        "width": 117.75,
+        "height": 75.36
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/0/0/8/5/3/2",
+      "center": {
+        "x": 831.5,
+        "y": 584.9
+      },
+      "bounds": {
+        "x": 795.45,
+        "y": 548.93,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "file": "live_auto_button_off.png",
+      "key": "live_auto_button_off.png@1918,638,64x64",
+      "path": "(render-hook root)/0/0/9/0",
+      "center": {
+        "x": 929,
+        "y": 38
+      },
+      "bounds": {
+        "x": 897,
+        "y": 6,
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "file": "area_lock_small.png",
+      "key": "area_lock_small.png@905,805,33x38",
+      "path": "(render-hook root)/0/0/9/1/0",
+      "center": {
+        "x": 955,
+        "y": 14
+      },
+      "bounds": {
+        "x": 944.28,
+        "y": 1.65,
+        "width": 21.45,
+        "height": 24.7
+      }
+    },
+    {
+      "file": "live_auto_unlock_condition_balloon.png",
+      "key": "live_auto_unlock_condition_balloon.png@1399,1207,311x49",
+      "path": "(render-hook root)/0/0/9/1/1",
+      "center": {
+        "x": 896,
+        "y": 38
+      },
+      "bounds": {
+        "x": 896,
+        "y": 38,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "file": "text_3544",
+      "key": "text_3544@0,0,6x22",
+      "path": "(render-hook root)/0/0/9/1/1/0",
+      "center": {
+        "x": 896,
+        "y": 38
+      },
+      "bounds": {
+        "x": 896,
+        "y": 38,
+        "width": 0,
+        "height": 0
+      }
+    }
+  ],
+  "buttons": [
+    {
+      "name": "pauseButton",
+      "path": "(render-hook root)/0/0/2",
+      "center": {
+        "x": 1098,
+        "y": 38
+      },
+      "bounds": {
+        "x": 1066,
+        "y": 6,
+        "width": 64,
+        "height": 64
+      },
+      "labels": [],
+      "texture": "pause_button.png@1454,1418,64x64",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "pauseButton"
+    },
+    {
+      "name": "speedButton",
+      "path": "(render-hook root)/0/0/3",
+      "center": {
+        "x": 1014,
+        "y": 38
+      },
+      "bounds": {
+        "x": 982,
+        "y": 6,
+        "width": 64,
+        "height": 64
+      },
+      "labels": [],
+      "texture": "speed_button_2.png@1525,298,64x64",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "speedButton"
+    },
+    {
+      "name": "passiveSkillListBase",
+      "path": "(render-hook root)/0/0/8/2",
+      "center": {
+        "x": 132.5,
+        "y": 547.5
+      },
+      "bounds": {
+        "x": 1,
+        "y": 517,
+        "width": 263,
+        "height": 61
+      },
+      "labels": [],
+      "texture": "passive_skill_list_base.png@681,1870,263x61",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "passiveSkillListBase"
+    },
+    {
+      "name": "autoButton",
+      "path": "(render-hook root)/0/0/9/0",
+      "center": {
+        "x": 929,
+        "y": 38
+      },
+      "bounds": {
+        "x": 897,
+        "y": 6,
+        "width": 64,
+        "height": 64
+      },
+      "labels": [],
+      "texture": "live_auto_button_off.png@1918,638,64x64",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "autoButton"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/4/0",
+      "center": {
+        "x": 67,
+        "y": 148
+      },
+      "bounds": {
+        "x": -0.5,
+        "y": 67,
+        "width": 135,
+        "height": 162
+      },
+      "labels": [
+        " "
+      ],
+      "texture": null,
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "path:(render-hook root)/0/0/4/0"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/4/1",
+      "center": {
+        "x": 62.5,
+        "y": 291
+      },
+      "bounds": {
+        "x": 0,
+        "y": 215,
+        "width": 125,
+        "height": 152
+      },
+      "labels": [
+        " ",
+        "★2倍"
+      ],
+      "texture": null,
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "path:(render-hook root)/0/0/4/1"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/4/2",
+      "center": {
+        "x": 62.5,
+        "y": 439
+      },
+      "bounds": {
+        "x": 0,
+        "y": 363,
+        "width": 125,
+        "height": 152
+      },
+      "labels": [
+        " ",
+        "★1.5倍"
+      ],
+      "texture": null,
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "path:(render-hook root)/0/0/4/2"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/8/5/0",
+      "center": {
+        "x": 369,
+        "y": 586.2
+      },
+      "bounds": {
+        "x": 268.52,
+        "y": 540.68,
+        "width": 200.96,
+        "height": 91.06
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "path:(render-hook root)/0/0/8/5/0"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/8/5/1",
+      "center": {
+        "x": 573,
+        "y": 586.2
+      },
+      "bounds": {
+        "x": 472.52,
+        "y": 540.68,
+        "width": 200.96,
+        "height": 91.06
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "path:(render-hook root)/0/0/8/5/1"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/8/5/3",
+      "center": {
+        "x": 777,
+        "y": 586.2
+      },
+      "bounds": {
+        "x": 676.52,
+        "y": 540.68,
+        "width": 200.96,
+        "height": 91.06
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "path:(render-hook root)/0/0/8/5/3"
+    }
+  ],
+  "candidates": [
+    {
+      "name": "judgeList",
+      "path": "(render-hook root)/0/0/4",
+      "center": {
+        "x": 67,
+        "y": 291
+      },
+      "bounds": {
+        "x": -0.5,
+        "y": 67,
+        "width": 135,
+        "height": 448
+      },
+      "labels": [
+        " ",
+        " ",
+        "★2倍",
+        " ",
+        "★1.5倍"
+      ],
+      "texture": null,
+      "tier": "weak",
+      "via": [
+        "select"
+      ],
+      "id": "judgeList"
+    },
+    {
+      "name": "skillCardBase",
+      "path": "(render-hook root)/0/0/8/5/2/0",
+      "center": {
+        "x": 1009,
+        "y": 577.2
+      },
+      "bounds": {
+        "x": 881,
+        "y": 519.19,
+        "width": 256,
+        "height": 116
+      },
+      "labels": [],
+      "texture": "skill_card_base.png@977,1520,256x116",
+      "tier": "weak",
+      "via": [
+        "interactive"
+      ],
+      "id": "skillCardBase"
+    }
+  ],
+  "backgrounds": [
+    {
+      "name": null,
+      "path": "(render-hook root)/0",
+      "bounds": {
+        "x": -383,
+        "y": -140.5,
+        "width": 1811.1,
+        "height": 1066.4
+      },
+      "tier": "strong"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0",
+      "bounds": {
+        "x": -383,
+        "y": -140.5,
+        "width": 1811.1,
+        "height": 1066.4
+      },
+      "tier": "weak"
+    },
+    {
+      "name": "stageLayer",
+      "path": "(render-hook root)/0/0/0",
+      "bounds": {
+        "x": -383,
+        "y": -140.5,
+        "width": 1811.1,
+        "height": 1066.4
+      },
+      "tier": "weak"
+    }
+  ],
+  "dupes": 0,
+  "semanticEvents": [
+    {
+      "path": "(render-hook root)/0/0",
+      "name": null,
+      "events": [
+        "setUpTurn",
+        "startAppealPhase"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/4",
+      "name": "judgeList",
+      "events": [
+        "select"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/0",
+      "name": null,
+      "events": [
+        "enterWarning",
+        "leaveWarning",
+        "playVoice"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/0/0/5",
+      "name": "mentalGroup",
+      "events": [
+        "gaugeEmpty"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/0/0/5/2",
+      "name": "gauge",
+      "events": [
+        "empty"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/0/0/7",
+      "name": null,
+      "events": [
+        "end"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/1/0/5",
+      "name": "mentalGroup",
+      "events": [
+        "gaugeEmpty"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/1/0/5/2",
+      "name": "gauge",
+      "events": [
+        "empty"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/2/0/5",
+      "name": "mentalGroup",
+      "events": [
+        "gaugeEmpty"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/2/0/5/2",
+      "name": "gauge",
+      "events": [
+        "empty"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/3/0/5",
+      "name": "mentalGroup",
+      "events": [
+        "gaugeEmpty"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/3/0/5/2",
+      "name": "gauge",
+      "events": [
+        "empty"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/4/0/5",
+      "name": "mentalGroup",
+      "events": [
+        "gaugeEmpty"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/4/0/5/2",
+      "name": "gauge",
+      "events": [
+        "empty"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/5/0/5",
+      "name": "mentalGroup",
+      "events": [
+        "gaugeEmpty"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/5/0/5/0/5/2",
+      "name": "gauge",
+      "events": [
+        "empty"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/8",
+      "name": "skillSelectLayer",
+      "events": [
+        "showPassiveSkillDetailList"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/8/5/0",
+      "name": null,
+      "events": [
+        "touchcancel",
+        "swipeUp"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/8/5/1",
+      "name": null,
+      "events": [
+        "touchcancel",
+        "swipeUp"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/8/5/2",
+      "name": null,
+      "events": [
+        "gaugeFull",
+        "gaugeNotFull",
+        "chargeGaugeFull",
+        "chargeGaugeNotFull",
+        "consume"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/8/5/2/3",
+      "name": "skillIcon",
+      "events": [
+        "gaugeFull",
+        "gaugeNotFull"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/8/5/3",
+      "name": null,
+      "events": [
+        "touchcancel",
+        "swipeUp"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/10",
+      "name": "timingGaugeGroup",
+      "events": [
+        "showResult"
+      ]
+    }
+  ],
+  "excluded": [],
+  "tappableUnnamed": 2,
+  "counts": {
+    "texts": 26,
+    "images": 140,
+    "buttons": 10,
+    "candidates": 2,
+    "backgrounds": 3,
+    "semanticEventNodes": 23
+  },
+  "diagnostics": {
+    "roots": [
+      {
+        "children": 46,
+        "nodes": 99,
+        "calls": 166,
+        "lastAt": "2026-11-19T19:37:53.758Z",
+        "picked": false
+      },
+      {
+        "children": 43,
+        "nodes": 95,
+        "calls": 166,
+        "lastAt": "2026-11-19T19:37:53.784Z",
+        "picked": false
+      },
+      {
+        "children": 44,
+        "nodes": 95,
+        "calls": 166,
+        "lastAt": "2026-11-19T19:37:53.800Z",
+        "picked": false
+      },
+      {
+        "children": 46,
+        "nodes": 99,
+        "calls": 166,
+        "lastAt": "2026-11-19T19:37:53.818Z",
+        "picked": false
+      },
+      {
+        "children": 1,
+        "nodes": 298,
+        "calls": 4869,
+        "lastAt": "2026-11-19T19:40:36.293Z",
+        "picked": true
+      },
+      {
+        "children": 48,
+        "nodes": 107,
+        "calls": 166,
+        "lastAt": "2026-11-19T19:39:54.781Z",
+        "picked": false
+      },
+      {
+        "children": 46,
+        "nodes": 99,
+        "calls": 166,
+        "lastAt": "2026-11-19T19:39:54.799Z",
+        "picked": false
+      },
+      {
+        "children": 43,
+        "nodes": 95,
+        "calls": 166,
+        "lastAt": "2026-11-19T19:39:54.814Z",
+        "picked": false
+      },
+      {
+        "children": 44,
+        "nodes": 95,
+        "calls": 166,
+        "lastAt": "2026-11-19T19:39:54.833Z",
+        "picked": false
+      },
+      {
+        "children": 46,
+        "nodes": 99,
+        "calls": 166,
+        "lastAt": "2026-11-19T19:39:54.860Z",
+        "picked": false
+      }
+    ],
+    "eventVocab": [
+      {
+        "name": "tap",
+        "count": 11
+      },
+      {
+        "name": "touchstart",
+        "count": 9
+      },
+      {
+        "name": "touchmove",
+        "count": 6
+      },
+      {
+        "name": "touchendoutside",
+        "count": 6
+      },
+      {
+        "name": "touchend",
+        "count": 6
+      },
+      {
+        "name": "gaugeEmpty",
+        "count": 6
+      },
+      {
+        "name": "empty",
+        "count": 6
+      },
+      {
+        "name": "removed",
+        "count": 5
+      },
+      {
+        "name": "touchcancel",
+        "count": 3
+      },
+      {
+        "name": "swipeUp",
+        "count": 3
+      },
+      {
+        "name": "gaugeFull",
+        "count": 2
+      },
+      {
+        "name": "gaugeNotFull",
+        "count": 2
+      },
+      {
+        "name": "enter",
+        "count": 1
+      },
+      {
+        "name": "exit",
+        "count": 1
+      },
+      {
+        "name": "endUpdate",
+        "count": 1
+      },
+      {
+        "name": "setUpTurn",
+        "count": 1
+      },
+      {
+        "name": "startAppealPhase",
+        "count": 1
+      },
+      {
+        "name": "select",
+        "count": 1
+      },
+      {
+        "name": "enterWarning",
+        "count": 1
+      },
+      {
+        "name": "leaveWarning",
+        "count": 1
+      },
+      {
+        "name": "playVoice",
+        "count": 1
+      },
+      {
+        "name": "end",
+        "count": 1
+      },
+      {
+        "name": "showPassiveSkillDetailList",
+        "count": 1
+      },
+      {
+        "name": "chargeGaugeFull",
+        "count": 1
+      },
+      {
+        "name": "chargeGaugeNotFull",
+        "count": 1
+      },
+      {
+        "name": "consume",
+        "count": 1
+      },
+      {
+        "name": "showResult",
+        "count": 1
+      }
+    ],
+    "excluded": []
+  },
+  "scene": {
+    "path": "/produce",
+    "href": "https://shinycolors.enza.fun/produce",
+    "capturedAt": "2026-11-19T19:40:36.327Z",
+    "nodes": 298
+  },
+  "coordinate": {
+    "logical": {
+      "width": 1136,
+      "height": 640
+    },
+    "cssRect": {
+      "x": 0,
+      "y": 126.5,
+      "width": 1568,
+      "height": 882
+    },
+    "scaleX": 1.380281690140845,
+    "scaleY": 1.378125
+  }
+}
