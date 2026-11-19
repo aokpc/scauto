@@ -547,6 +547,7 @@
       this.auditionSwipes = 0;
       this.skillWeekKey = null;   // 振り返り訪問済みの週
       this.auditionSkillWeek = null;   // オデ前の振り返りを実施した週
+      this.skillTree = null;      // スキルボードの依存グラフ (buildSkillTree が保存)
     }
 
     // ---- 状態読み取り (produceState) ----
@@ -880,11 +881,25 @@
                   Math.abs(im.center.x - c.x) < 5 && Math.abs(im.center.y - c.y) < 5;
               });
             }
+            var isGray = nearFile(/^layer_skill_panel_gray\.png$/);
+            var isWhite = nearFile(/^layer_skill_panel_white\.png$/);
+            // パネルの同定: ベース画像のツリー path 末尾2要素が (チェーン番号, 連番)。
+            // 依存グラフ (buildSkillTree) のノード ID に使う。
+            var pm = typeof base.path === 'string' && base.path.match(/\/(\d+)\/(\d+)$/);
+            var group = pm ? parseInt(pm[1], 10) : null;
+            var index = pm ? parseInt(pm[2], 10) : null;
             return {
               type: type, icon: icon ? icon.file : null, iconId: iconId, cost: cost,
               gold: base.file === 'skill_panel_base_gold.png',
               locked: nearFile(/^skill_panel_lock(_gold)?\.png$/),
-              white: nearFile(/^layer_skill_panel_white\.png$/),
+              white: isWhite,
+              gray: isGray,
+              // 状態: white = 前提を満たして開放可能 / gray = 前提未達で開放不可 /
+              // どちらでもない = 取得済み (実スナップで確認したゲーム側の表示規則)
+              state: isGray ? 'blocked' : isWhite ? 'ready' : 'acquired',
+              group: group, index: index,
+              id: pm ? 'g' + group + ':' + index
+                : 'xy:' + Math.round(c.x) + ',' + Math.round(c.y),
               center: c,
               onScreen: c.x >= 0 && c.x <= 1136 && c.y >= 0 && c.y <= 640,
             };
@@ -977,8 +992,12 @@
     }
 
     knownSp(st) {
-      if (st.skillBoard && st.skillBoard.sp != null) return st.skillBoard.sp;
+      // ステータスパネル (毎週スケジュールで更新される) を優先する。
+      // ボードの SP は最後にボードを訪れた時点の値で固定されるため、
+      // そちらを優先すると SP を使い切った週以降 knownSp が閾値を
+      // 超えなくなり、二度と振り返りに行けなくなる。
       if (st.status && st.status.sp != null) return st.status.sp;
+      if (st.skillBoard && st.skillBoard.sp != null) return st.skillBoard.sp;
       return null;
     }
 
@@ -991,6 +1010,8 @@
       if (cur) this.snaps[cur] = snap;
       var st = this.produceState([this.snaps.home, this.snaps.schedule, this.snaps.audition, this.snaps.skillboard].filter(Boolean));
       this.state = st;
+      // スキルボードにいる間に依存グラフを更新する (経路計画用)
+      if (cur === 'skillboard' && st.skillBoard) this.buildSkillTree(st.skillBoard);
       // ガイダンス (マスク付きの推奨表示) が出ていたら、そのボタンに従う。
       // 残り1週でファン数未達の時などに発生し、他はマスクで押せない (回避不可能)。
       var guide = (snap.buttons || []).filter(function (b) {
@@ -1143,6 +1164,43 @@
     // 「忘れるスキルを選択して下さい」ダイアログの行を読む。
     // 各スキル行の右に selectButton が並び、左のテキスト (名前/効果) から属性が分かる。
     // ダイアログが無ければ null、あれば [{center, attr}] (attr: 1 vo / 2 da / 3 vi / 0 属性なし)
+    // ---- スキルツリー (依存グラフ) ----
+    // 経路計画のために、ボードの幾何配置から隣接関係 (依存関係) を復元して
+    // クラスに保存する。パネルは互い違い格子に並んでおり、隣接オフセットは
+    // 実スナップの配置計測から (73,42) 斜め / (0,84) 縦 / (146,0) 横。
+    // 前提を満たしているか自体はゲームが white/gray で示すので、
+    // ノードには state (acquired / ready / blocked) と locked も持たせる。
+    // 戻り値は this.skillTree = { sp, nodes: [...], edges: {id: [id, ...]} }。
+    buildSkillTree(board) {
+      if (!board || !board.panels) return this.skillTree;
+      var nodes = board.panels.map(function (p) {
+        return {
+          id: p.id, group: p.group, index: p.index,
+          type: p.type, iconId: p.iconId, cost: p.cost, gold: p.gold,
+          locked: p.locked, state: p.state, center: p.center,
+        };
+      });
+      function isNeighbor(a, b) {
+        var dx = Math.abs(a.center.x - b.center.x);
+        var dy = Math.abs(a.center.y - b.center.y);
+        return (dx >= 70 && dx <= 76 && dy >= 40 && dy <= 44) || // 斜め
+          (dx <= 4 && dy >= 82 && dy <= 86) || // 縦
+          (dx >= 143 && dx <= 149 && dy <= 4); // 横 (中央の欠け越しを含む)
+      }
+      var edges = {};
+      nodes.forEach(function (n) { edges[n.id] = []; });
+      for (var i = 0; i < nodes.length; i++) {
+        for (var j = i + 1; j < nodes.length; j++) {
+          if (isNeighbor(nodes[i], nodes[j])) {
+            edges[nodes[i].id].push(nodes[j].id);
+            edges[nodes[j].id].push(nodes[i].id);
+          }
+        }
+      }
+      this.skillTree = { sp: board.sp, nodes: nodes, edges: edges };
+      return this.skillTree;
+    }
+
     forgetSkillRows(snap) {
       var has = (snap.texts || []).some(function (t) {
         return typeof t.text === 'string' && t.text.indexOf('忘れるスキルを選択') !== -1;
@@ -1209,8 +1267,11 @@
         if (p.type === 'live') return 2;
         return 3;
       }
+      // 開放できるのは white (前提を満たした) パネルだけ。gray (前提未達) や
+      // 取得済み (オーバーレイなし) を叩いても acquireButton は出ず、
+      // 次 tick でも同じパネルが選ばれて叩き続けることになる。
       var cands = board.panels.filter(function (p) {
-        return !p.locked && p.cost != null && p.cost <= sp && p.onScreen;
+        return p.white && !p.locked && p.cost != null && p.cost <= sp && p.onScreen;
       });
       cands.sort(function (a, b) {
         return (priority(a) - priority(b)) ||
@@ -1275,6 +1336,12 @@
       config: Object.assign({}, config),
       produceSnaps: Object.keys(produce.snaps).filter(function (k) { return !!produce.snaps[k]; }),
       produceState: produce.state,
+      skillTree: produce.skillTree ? {
+        panels: produce.skillTree.nodes.length,
+        edges: Object.keys(produce.skillTree.edges).reduce(function (a, k) {
+          return a + produce.skillTree.edges[k].length;
+        }, 0) / 2,
+      } : null,
       log: S.log.slice(-20),
     };
   }

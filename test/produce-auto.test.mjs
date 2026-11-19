@@ -241,6 +241,15 @@ function makeWorld() {
   snap.images = snap.images.filter((im) =>
     !(im.path.indexOf(panelPrefix + '/') === 0 && /^skill_panel_lock/.test(im.file)));
   const baseImg = snap.images.find((im) => im.path === panelPrefix && /^skill_panel_base/.test(im.file));
+  // 対象パネルを開放可能 (white) にする。gray のままでは前提未達として
+  // 候補から外れる (開放不可パネルを叩き続けるバグの修正で変更)。
+  snap.images = snap.images.filter((im) =>
+    !(im.file === 'layer_skill_panel_gray.png' &&
+      Math.abs(im.center.x - baseImg.center.x) < 5 && Math.abs(im.center.y - baseImg.center.y) < 5));
+  snap.images.push({
+    file: 'layer_skill_panel_white.png', path: panelPrefix + '/98',
+    center: baseImg.center, bounds: baseImg.bounds,
+  });
   w.currentSnap = snap;
   await w.tick(1);
   assert.deepEqual(w.taps, [baseImg.center], 'H: 候補パネルの中心をタップ');
@@ -528,6 +537,47 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   assert.ok(w.taps.length > tapsBefore,
     'V: 再開直後から produce が再び行動する (沈黙しない)');
   console.log('ok V: 再開後に produce が沈黙しない');
+}
+
+// W. 実ボード (skillboard4): 開放可能な white パネルだけを叩き、依存グラフを保存する
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-skillboard4.json'); // 実スナップ (SP 211)
+  await w.tick(1);
+  const board = w.status().produceState.skillBoard;
+  assert.equal(board.panels.length, 60, 'W: パネル 60 枚');
+  const states = { acquired: 0, ready: 0, blocked: 0 };
+  for (const p of board.panels) states[p.state]++;
+  assert.deepEqual(states, { acquired: 1, ready: 7, blocked: 52 },
+    'W: 状態内訳 (取得済み1 / 開放可能7 / 前提未達52)');
+  const root = board.panels.find((p) => p.id === 'g0:0');
+  assert.equal(root.state, 'acquired', 'W: チェーン0の根 (641,194) は取得済み');
+  // 候補は white の limit (g0:1) が最優先。gray や取得済みは叩かない
+  const target = board.panels.find((p) => p.id === 'g0:1');
+  assert.equal(target.state, 'ready', 'W: g0:1 は開放可能');
+  assert.deepEqual(w.taps, [target.center], 'W: 開放可能なパネルの中心をタップ');
+  // 依存グラフがクラスに保存される
+  assert.deepEqual(w.status().skillTree, { panels: 60, edges: 134 },
+    'W: skillTree サマリ (60 ノード / 134 辺)');
+  const tree = w.auto.produce.skillTree;
+  assert.deepEqual([...tree.edges['g0:0']].sort(), ['g0:1', 'g0:4', 'g5:0'],
+    'W: g0:0 の隣接 (縦 g0:1 / 斜め g0:4 / 横 g5:0)');
+  assert.equal(tree.nodes.find((n) => n.id === 'g0:0').state, 'acquired');
+  console.log('ok W: 実ボード (white のみ取得 + 依存グラフ)');
+}
+
+// X. knownSp はステータス側を優先する (ボード SP の固定で振り返りに行けない回帰)
+{
+  const w = makeWorld();
+  const produce = w.auto.produce;
+  assert.equal(produce.knownSp({ status: { sp: 80 }, skillBoard: { sp: 10 } }), 80,
+    'X: ステータス SP が新しい値として優先される');
+  assert.equal(produce.knownSp({ status: null, skillBoard: { sp: 10 } }), 10,
+    'X: ステータスが無ければボード SP にフォールバック');
+  assert.equal(produce.knownSp({ status: null, skillBoard: null }), null,
+    'X: どちらも無ければ null');
+  console.log('ok X: knownSp の優先順位');
 }
 
 console.log('PRODUCE-AUTO TESTS PASSED');

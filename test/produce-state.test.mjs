@@ -181,6 +181,23 @@ test('promise: ホーム/スケジュールのマーカーから履行対象が�
   assert.deepEqual(produceState([lesson, schedP]).promise, { target: 'danceLesson', screen: 'schedule' });
 });
 
+test('skillboard4 (実スナップ): パネルの状態と ID (チェーン番号/連番)', () => {
+  const s = produceState(load('produce-skillboard4.json'));
+  assert.equal(s.skillBoard.sp, 211);
+  assert.equal(s.skillBoard.panels.length, 60);
+  const states = { acquired: 0, ready: 0, blocked: 0 };
+  for (const p of s.skillBoard.panels) states[p.state]++;
+  assert.deepEqual(states, { acquired: 1, ready: 7, blocked: 52 });
+  const root = s.skillBoard.panels.find((p) => p.id === 'g0:0');
+  assert.ok(root, 'g0:0 が存在する');
+  assert.equal(root.group, 0);
+  assert.equal(root.index, 0);
+  assert.equal(root.state, 'acquired'); // オーバーレイなし = 取得済み
+  assert.deepEqual([Math.round(root.center.x), Math.round(root.center.y)], [641, 194]);
+  // 全パネルに一意な ID が付く
+  assert.equal(new Set(s.skillBoard.panels.map((p) => p.id)).size, 60);
+});
+
 test('robustness: 空・null のスナップショットでも例外を投げない', () => {
   assert.doesNotThrow(() => produceState({}));
   assert.doesNotThrow(() => produceState(null));
