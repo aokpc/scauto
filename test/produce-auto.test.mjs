@@ -634,4 +634,71 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok Z2: 約束の優先範囲');
 }
 
+// AA. 約束の提案判断は Produce 側: トラブル率 > 0 で断り、0 / 不明なら受ける
+{
+  const choiceBtn = (text, x) => ({
+    name: null, id: 'path:x', texture: 'images/event/select_frame/frame.png',
+    labels: [text], center: { x, y: 300 }, path: '(render-hook root)/0/0/0/0/6/1/' + x,
+  });
+  const commuSnap = () => ({
+    buttons: [choiceBtn('いいよ', 400), choiceBtn('やめておく', 700)],
+    images: [], texts: [],
+  });
+  // トラブル率 > 0 → 「いいよ」でない方をタップして断る
+  const w1 = makeWorld();
+  w1.auto.produce.state = { troubleRate: 3 };
+  assert.equal(await w1.auto.produce.promiseAction(commuSnap()), true, 'AA1: 断る');
+  assert.deepEqual(w1.taps, [{ x: 700, y: 300 }], 'AA1: 断る選択肢をタップ');
+  assert.deepEqual(w1.runs, [], 'AA1: いいよは押さない');
+  // トラブル率 0 → 受ける
+  const w2 = makeWorld();
+  w2.auto.produce.state = { troubleRate: 0 };
+  assert.equal(await w2.auto.produce.promiseAction(commuSnap()), true, 'AA2: 受ける');
+  assert.deepEqual(w2.runs, [[{ tapText: 'いいよ' }]], 'AA2: いいよをタップ');
+  assert.deepEqual(w2.taps, [], 'AA2: 選択肢は直接押さない');
+  // トラブル率不明 (状態なし) → 従来どおり受ける
+  const w3 = makeWorld();
+  assert.equal(await w3.auto.produce.promiseAction(commuSnap()), true, 'AA3: 不明なら受ける');
+  assert.deepEqual(w3.runs, [[{ tapText: 'いいよ' }]], 'AA3: いいよをタップ');
+  console.log('ok AA: 約束の提案判断 (Produce 側)');
+}
+
+// AB. 約束の履行週はオーディション分岐をしない (約束の施設を履行する)
+{
+  const buildSnap = (withPromise) => {
+    const snap = loadFixture('produce-schedule.json');
+    snap.images.push({
+      file: 'produce_top_trend_da_vo_vi.png',
+      path: '(render-hook root)/0/0/0/0/0/2/4/2',
+      center: { x: 1006, y: 515 }, bounds: { x: 0, y: 0, width: 0, height: 0 },
+    });
+    snap.texts.find((t) => t.text === 'シーズン 1').text = 'シーズン 2';
+    snap.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '300'; // メンタル (条件クリア)
+    snap.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60'; // SP
+    if (withPromise) {
+      snap.images.push({
+        file: 'promise_icon_s.png',
+        path: '(render-hook root)/0/0/0/0/0/2/3/1/0/2',
+        center: { x: 409, y: 413 }, bounds: { x: 390, y: 394, width: 38, height: 38 },
+      });
+    }
+    return snap;
+  };
+  // 対照: 約束が無ければオーディションタブへ行く
+  const w0 = makeWorld();
+  w0.auto.start();
+  w0.currentSnap = buildSnap(false);
+  await w0.tick(1);
+  assert.ok(w0.taps.some((t) => t && t.x === 114 && t.y === 420), 'AB対照: 約束なしならオデタブへ');
+  // 約束あり → オデ分岐せず、約束のダンスレッスンを履行する
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = buildSnap(true);
+  await w.tick(1);
+  assert.ok(!w.taps.some((t) => t && t.x === 114 && t.y === 420), 'AB: 約束時はオデタブへ行かない');
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.deepEqual(w.taps, [dance.center, 'decisionButton'], 'AB: 約束の施設を実行');
+  console.log('ok AB: 約束時はオーディション分岐なし');
+}
+
 console.log('PRODUCE-AUTO TESTS PASSED');
