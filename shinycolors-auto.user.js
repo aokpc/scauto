@@ -219,7 +219,7 @@
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i];
       if (b.texture && b.texture.indexOf('images/event/select_frame/') === 0 &&
-          b.labels && b.labels.length && b.center) {
+        b.labels && b.labels.length && b.center) {
         out.push({ text: b.labels[0], center: b.center });
       }
     }
@@ -266,7 +266,7 @@
     return true;
   }
 
-// プロデュース関連 (produceState / 定数 / 自動化) は Produce クラスに集約した (ファイル後半)。
+  // プロデュース関連 (produceState / 定数 / 自動化) は Produce クラスに集約した (ファイル後半)。
   // __scAuto.produceState は従来どおり公開している。
 
 
@@ -288,7 +288,7 @@
       else if (__scProbe.evalConditions([{ hasContext: "produce-talk-vovida3" }])) await __scProbe.run([{ tapImage: "icon_status_l_dance.png" }]) // TODO:可変
       else if (__scProbe.evalConditions([{ hasContext: "produce-talk-perfect3" }])) await __scProbe.run([{ tapImage: "icon_nav_perfect.png" }])
       else if (__scProbe.evalConditions([{ hasContext: "produce-talk-tension3" }])) await __scProbe.run([{ tapImage: "icon_tension_5.png" }])
-      else if (config.talkDb) await talkDbChoose(snap); // アイコンなし (秘密のメモ帳未使用) は DB 照合
+      else if (__scProbe.evalConditions([{ hasContext: "produce-talk-select3" }]) && config.talkDb) await talkDbChoose(snap); // アイコンなし (秘密のメモ帳未使用) は DB 照合
       await __scProbe.tap({ x: 1, y: 500 });
     }
     if (__scProbe.evalConditions([{ hasContext: "okneed" }, { hasContext: "produce" }], snap)) {
