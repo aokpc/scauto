@@ -10,6 +10,9 @@
 
 (function () {
   'use strict';
+  if (typeof unsafeWindow === "object") {
+    var window = unsafeWindow;
+  }
   __scProbe.contexts = [
     {
       name: "battle",
@@ -1297,7 +1300,8 @@
     produceState: function (snapOrSnaps) { return produce.produceState(snapOrSnaps); },
     produce: produce,
     talkDb: talkDb,
-    claimAll: claimAllTool,
   };
+  window.__scProbe.__scAuto = window.__scAuto;
+
   renderBadge();
 })();

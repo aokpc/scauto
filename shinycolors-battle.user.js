@@ -12,6 +12,10 @@
 (function () {
     'use strict';
 
+    if (typeof unsafeWindow === "object") {
+        var window = unsafeWindow;
+    }
+
     // ------------------------------------------------------ sc-battle 雛形
     // 前提: shinycolors-pixi-probe.user.js (__scProbe) が同じページに
     // 入っていること。画面の取得と操作は __scProbe 経由で行う。
@@ -36,17 +40,17 @@
         // ---- 戦略 (攻略Wikiの定石を反映。詳細は planTarget / shouldMemory)
         plan: 'auto',    // 審査員の狙い方: 'auto' | 'spec' (従来どおり特化) | 'trend1' | 'trend2'
         trend: null,     // 流行順 (1位→3位の属性コード。例 ['da','vo','vi'])。
-                         // プロデュース中は sc-auto が produceState の流行を渡す。
-                         // null の間は特化狙い (従来動作)
+        // プロデュース中は sc-auto が produceState の流行を渡す。
+        // null の間は特化狙い (従来動作)
         stats: null,     // P 本人のステータス {vo, da, vi}。札の予測アピール計算用。
-                         // プロデュース中は sc-auto が produceState の status を渡す。
-                         // null の間は特化札優先 (従来動作)
+        // プロデュース中は sc-auto が produceState の status を渡す。
+        // null の間は特化札優先 (従来動作)
         memory: 'la',    // 思い出アピール: 'la' = 審査員の HP が残りわずかな時に撃つ (LA 用) / 'now' = 溜まったら即撃ち (従来)
         memoryLaThreshold: 5000, // 'la': 仕留め判定の残り体力 (実数)。残り HP がこれ以下に
-                               // なった審査員がいたら、その審査員を LA で仕留める
+        // なった審査員がいたら、その審査員を LA で仕留める
         cardDetail: true,  // 手札を1枚ずつタップし、詳細 (実倍率・基礎能力・バフ%) を
-                           // 読んで予測アピールに使う。アイコンは属性しか表さないため、
-                           // 同倍率仮定 (フォールバック) より正確になる
+        // 読んで予測アピールに使う。アイコンは属性しか表さないため、
+        // 同倍率仮定 (フォールバック) より正確になる
         judgeDetail: true, // 開始時に審査員詳細ダイアログから興味値の実数 (現在/最大) を読む
     };
 
@@ -116,14 +120,14 @@
             // ショットとも構造は一致)
             skillLayer: '/0/0/9',         // 下部スキル UI レイヤー (visible 判定)
             skillBase: '/0/0/9/7',        // 手札スキルの親ノード (札は {1,2,3}、
-                                          // {4} は思い出ゲージ付き札で skillIcon を持たない。
-                                          // アイコンは各札の子 {3})
+            // {4} は思い出ゲージ付き札で skillIcon を持たない。
+            // アイコンは各札の子 {3})
             judge: '/0/0/5/{i}/0',        // 審査員 (タップ対象。judgeList は /0/0/5、
-                                          // {i} の子 {1}/{2} はリアクション/矢印で
-                                          // インデックスがずれるが、本体 {0} は安定)
+            // {i} の子 {1}/{2} はリアクション/矢印で
+            // インデックスがずれるが、本体 {0} は安定)
             judgeGauge: '/0/0/5/{i}/0/3', // 審査員の興味ゲージ (中身は /3/1 の
-                                          // interesting_gauge.png。% テキストは /4/1、
-                                          // trend_order は /9/0)
+            // interesting_gauge.png。% テキストは /4/1、
+            // trend_order は /9/0)
         },
     };
     function currentPaths() {
@@ -468,8 +472,10 @@
                     if (a === null) { allRead = false; break; }
                     const d = await this.readCardDetail(e);
                     if (!d) { allRead = false; break; }
-                    reads.push({ e: e, attr: a, detail: d,
-                        score: d.base * (1 + d.buff / 100) * d.multiplier * (a === target ? 2 : 1) });
+                    reads.push({
+                        e: e, attr: a, detail: d,
+                        score: d.base * (1 + d.buff / 100) * d.multiplier * (a === target ? 2 : 1)
+                    });
                 }
                 if (allRead && reads.length) {
                     reads.sort((x, y) => (y.score - x.score) ||
@@ -576,7 +582,7 @@
         async readCardDetail(iconNode) {
             await __scProbe.tap(bound2center(iconNode.bounds));
             console.log("A");
-            
+
             if (!await this.waitSelected()) return null;
             var snap = snapNow();
             return snap ? this.parseCardDetail(snap) : null;
@@ -1036,6 +1042,7 @@
         status: status,
         battleUtil: battleUtil,
     };
+    window.__scProbe.__scBattle = window.__scBattle;
     renderBadge();
     try {
         console.log('[sc-battle] template loaded v' + VERSION +
