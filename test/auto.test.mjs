@@ -81,16 +81,26 @@ assert.ok(tapCalls.some((p) => p.x === 1 && p.y === 500),
   'コミュ送り: 前進タップが走る');
 console.log('ok: コミュ送り + vovida3');
 
-// 2. battle 遷移ガード
+// 2. battle 遷移ガード (停止は遅延: 文脈外れが battleStopMissTicks 続いたら)
 active.clear();
 active.add('ctx:battle');
 intervalCb(); await flush();
 intervalCb(); await flush();
 assert.equal(battle.starts, 1, 'battle: 滞在中は start 1回だけ');
+// スキル発動アニメ中の一時的な文脈外れでは stop しない (毎ターンの再取得防止)
 active.clear();
+for (let i = 0; i < 5; i++) { intervalCb(); await flush(); }
+assert.equal(battle.stops, 0, 'battle: 一時的な文脈外れでは stop しない');
+active.add('ctx:battle');
 intervalCb(); await flush();
+assert.equal(battle.starts, 1, 'battle: 文脈復帰で start し直さない');
+assert.equal(battle.stops, 0, 'battle: 文脈復帰まで stop していない');
+// 本当に離脱したら (15 tick 連続で文脈なし) stop する
+active.clear();
+for (let i = 0; i < 14; i++) { intervalCb(); await flush(); }
+assert.equal(battle.stops, 0, 'battle: 14 tick 外れではまだ stop しない');
 intervalCb(); await flush();
-assert.equal(battle.stops, 1, 'battle: 離脱時に stop 1回だけ');
+assert.equal(battle.stops, 1, 'battle: 15 tick 連続で外れたら stop 1回だけ');
 console.log('ok: battle 遷移ガード');
 
 // 3. 直列化: run が終わるまで次 tick は入らない

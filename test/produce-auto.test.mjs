@@ -512,4 +512,22 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok U3: サポートなしは必要度順');
 }
 
+// V. start > stop > start で produce が沈黙しない (lastActTick の錨ずれ回帰)
+// start() は S.ticks を 0 に戻す。Produce.lastActTick が前回値のままだと、
+// 再開後に ticks が追いつくまで produce.tick が毎回早期 return してしまう。
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-home.json');
+  await w.tick(20); // 何度か行動して lastActTick を大きな値まで進める
+  const tapsBefore = w.taps.length;
+  assert.ok(tapsBefore >= 3, 'V: 前半で複数回行動している');
+  w.auto.stop();
+  w.auto.start(); // S.ticks = 0 にリセットされる
+  await w.tick(4);
+  assert.ok(w.taps.length > tapsBefore,
+    'V: 再開直後から produce が再び行動する (沈黙しない)');
+  console.log('ok V: 再開後に produce が沈黙しない');
+}
+
 console.log('PRODUCE-AUTO TESTS PASSED');
