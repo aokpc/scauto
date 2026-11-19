@@ -143,6 +143,7 @@
   var config = {
     pollMs: 700,     // snapshot を取る間隔
     maxMinutes: 30,  // ハードリミット (分)。過ぎたら自動停止
+    battleStopMissTicks: 15, // バトル文脈がこの tick 数だけ連続で外れたら終了とみなす (発動アニメ中の一時的な文脈外れで stop しないため)
     // ---- プロデュース自動化 (W.I.N.G. フローチャート実行)
     produce: true,   // 有効 / 無効
     mode: 2,         // 特化型: 1 vocal / 2 dance / 3 visual (ユーザーが指定。sc-battle と合わせる)
@@ -161,6 +162,7 @@
     busy: false,     // tick 処理中 (重なり防止)
     startedAt: 0,
     ticks: 0,
+    battleMiss: 0,   // バトル文脈が連続で外れた tick 数 (終了判定の遅延用)
     log: [],         // {at, msg} 直近100件
     stopReason: null,
   };
@@ -416,6 +418,7 @@
     if (typeof __scBattle !== 'undefined') {
       var battleRunning = __scBattle.status().running;
       if (__scProbe.evalConditions([{ hasContext: "battle" }], snap)) {
+        S.battleMiss = 0;
         if (!battleRunning) {
           // バトル側へ寄せる: 特化 (mode)、フェスなら gamemode=1、
           // プロデュースの流行が分かっていれば trend (審査員プラン用)
@@ -433,8 +436,14 @@
           }
           __scBattle.start()
         }
-      } else {
-        if (battleRunning) {
+      } else if (battleRunning) {
+        // スキル発動アニメ中は skillSelectLayer (/0/0/8) が隠れ、その子の
+        // passiveSkillListBase がボタン一覧から消えて文脈が一時的に外れる。
+        // ここで即 stop すると、復帰時の start でデッキ/審査員詳細の再取得が
+        // 毎ターン走ってしまうため、文脈外れが続いた場合だけ終了とみなす。
+        S.battleMiss++;
+        if (S.battleMiss >= config.battleStopMissTicks) {
+          S.battleMiss = 0;
           __scBattle.stop();
           // battle後の画面スキップ
           setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 3000);
@@ -442,6 +451,8 @@
           setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 4200);
           setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 4800);
         }
+      } else {
+        S.battleMiss = 0;
       }
     }
     // プロデュース自動化 (W.I.N.G. フローチャート)
@@ -1231,6 +1242,10 @@
     S.running = true;
     S.startedAt = now();
     S.ticks = 0;
+    S.battleMiss = 0;
+    // ticks を 0 に戻すので、tick 番号を錨にする Produce 側のクールダウンも
+    // 合わせてリセットする (残すと再開後に ticks が追いつくまで沈黙する)
+    produce.lastActTick = -99;
     S.stopReason = null;
     S.timer = setInterval(loop, config.pollMs);
     blog('開始 (雛形: 戦略は tick() に書いてください)');
