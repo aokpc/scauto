@@ -97,6 +97,7 @@ const choiceTaps = () => tapCalls.filter((p) => !(p.x === 1 && p.y === 500));
 
 sandbox.__scAuto.start();
 active.add('ctx:produce-talk');
+active.add('ctx:produce-talk-select3');
 
 // A. vovida3 (画面順は Vi / Vo / Da、DB の並びと違う)
 tapCalls.length = 0;
