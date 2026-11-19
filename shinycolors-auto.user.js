@@ -190,81 +190,86 @@
   // 正規化: 空白除去 / 全角英数→半角 / －→ー (ゲーム表記と wiki 表記の差を吸収)。
   // 既知の限界: 同じ選択肢テキスト集合で効果だけ違うイベントが 1 組だけあり
   // (恋鐘の vovida3)、そこはテキストだけでは判別できない。
-  var talkDbIndex = null; // 正規化キー -> イベント (初回利用時に構築)
-  function talkDbNorm(s) {
-    return String(s || '')
-      .replace(/\s+/g, '')
-      .replace(/－/g, 'ー')
-      .replace(/[！-～]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
-  }
-  function talkDbKey(texts) {
-    return texts.map(talkDbNorm).sort().join('\n');
-  }
-  function talkDbEvents() {
-    var db = window.__scDB;
-    if (!db || !Array.isArray(db.events)) return null;
-    if (!talkDbIndex) {
-      talkDbIndex = new Map();
-      for (var i = 0; i < db.events.length; i++) {
-        var ev = db.events[i];
-        talkDbIndex.set(talkDbKey(ev.choices.map(function (c) { return c.text; })), ev);
-      }
+  class TalkDb {
+    constructor() {
+      this.index = null; // 正規化キー -> イベント (初回利用時に構築)
     }
-    return talkDbIndex;
-  }
-  // 画面スナップショットから選択肢を取り出す (select_frame のボタン)
-  function talkDbChoices(snap) {
-    var out = [];
-    var btns = (snap && snap.buttons) || [];
-    for (var i = 0; i < btns.length; i++) {
-      var b = btns[i];
-      if (b.texture && b.texture.indexOf('images/event/select_frame/') === 0 &&
-        b.labels && b.labels.length && b.center) {
-        out.push({ text: b.labels[0], center: b.center });
-      }
+    norm(s) {
+      return String(s || '')
+        .replace(/\s+/g, '')
+        .replace(/－/g, 'ー')
+        .replace(/[！-～]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
     }
-    return out;
-  }
-  // イベントと画面の選択肢から、タップすべき選択肢の index を返す (決められなければ -1)
-  //   perfect3: パーフェクト > グッド > ノーマル
-  //   tension3: + > 0 > -
-  //   vovida3: 特化 (config.mode) の伸びを最優先、同点なら 5 項目の合計
-  function talkDbPick(ev, choices) {
-    var scored = choices.map(function (c, i) {
-      var hit = null;
-      for (var j = 0; j < ev.choices.length; j++) {
-        if (talkDbNorm(ev.choices[j].text) === talkDbNorm(c.text)) { hit = ev.choices[j]; break; }
-      }
-      return { i: i, effect: hit ? hit.effect : null };
-    });
-    if (scored.some(function (s) { return !s.effect; })) return -1;
-    var rank = function (s) {
-      if (ev.type === 'perfect3') return { 'パーフェクト': 2, 'グッド': 1, 'ノーマル': 0 }[s.effect] || 0;
-      if (ev.type === 'tension3') return { '+': 2, '0': 1, '-': 0 }[s.effect] || 0;
-      var attr = ['vo', 'da', 'vi'][config.mode - 1] || 'da';
-      var e = s.effect;
-      return e[attr] * 1000 + e.vo + e.da + e.vi + e.mental + e.sp;
-    };
-    scored.sort(function (a, b) { return rank(b) - rank(a) || a.i - b.i; });
-    return scored[0].i;
-  }
-  // DB 照合で選択肢をタップする。タップしたら true
-  async function talkDbChoose(snap) {
-    var index = talkDbEvents();
-    if (!index) return false;
-    var choices = talkDbChoices(snap);
-    if (choices.length !== 3) return false;
-    var ev = index.get(talkDbKey(choices.map(function (c) { return c.text; })));
-    if (!ev) {
-      blog('talkDb: DB未ヒット ' + choices.map(function (c) { return talkDbNorm(c.text); }).join(' / '));
-      return false;
+    key(texts) {
+      return texts.map((t) => this.norm(t)).sort().join('\n');
     }
-    var pick = talkDbPick(ev, choices);
-    if (pick < 0) return false;
-    blog('talkDb: ' + ev.type + ' → 選択肢' + (pick + 1) + '「' + talkDbNorm(choices[pick].text) + '」');
-    await __scProbe.tap(choices[pick].center);
-    return true;
+    events() {
+      var db = window.__scDB;
+      if (!db || !Array.isArray(db.events)) return null;
+      if (!this.index) {
+        this.index = new Map();
+        for (var i = 0; i < db.events.length; i++) {
+          var ev = db.events[i];
+          this.index.set(this.key(ev.choices.map(function (c) { return c.text; })), ev);
+        }
+      }
+      return this.index;
+    }
+    // 画面スナップショットから選択肢を取り出す (select_frame のボタン)
+    choices(snap) {
+      var out = [];
+      var btns = (snap && snap.buttons) || [];
+      for (var i = 0; i < btns.length; i++) {
+        var b = btns[i];
+        if (b.texture && b.texture.indexOf('images/event/select_frame/') === 0 &&
+          b.labels && b.labels.length && b.center) {
+          out.push({ text: b.labels[0], center: b.center });
+        }
+      }
+      return out;
+    }
+    // イベントと画面の選択肢から、タップすべき選択肢の index を返す (決められなければ -1)
+    //   perfect3: パーフェクト > グッド > ノーマル
+    //   tension3: + > 0 > -
+    //   vovida3: 特化 (config.mode) の伸びを最優先、同点なら 5 項目の合計
+    pick(ev, choices) {
+      var scored = choices.map((c, i) => {
+        var hit = null;
+        for (var j = 0; j < ev.choices.length; j++) {
+          if (this.norm(ev.choices[j].text) === this.norm(c.text)) { hit = ev.choices[j]; break; }
+        }
+        return { i: i, effect: hit ? hit.effect : null };
+      });
+      if (scored.some(function (s) { return !s.effect; })) return -1;
+      var rank = function (s) {
+        if (ev.type === 'perfect3') return { 'パーフェクト': 2, 'グッド': 1, 'ノーマル': 0 }[s.effect] || 0;
+        if (ev.type === 'tension3') return { '+': 2, '0': 1, '-': 0 }[s.effect] || 0;
+        var attr = ['vo', 'da', 'vi'][config.mode - 1] || 'da';
+        var e = s.effect;
+        return e[attr] * 1000 + e.vo + e.da + e.vi + e.mental + e.sp;
+      };
+      scored.sort(function (a, b) { return rank(b) - rank(a) || a.i - b.i; });
+      return scored[0].i;
+    }
+    // DB 照合で選択肢をタップする。タップしたら true
+    async choose(snap) {
+      var index = this.events();
+      if (!index) return false;
+      var choices = this.choices(snap);
+      if (choices.length !== 3) return false;
+      var ev = index.get(this.key(choices.map(function (c) { return c.text; })));
+      if (!ev) {
+        blog('talkDb: DB未ヒット ' + choices.map((c) => this.norm(c.text)).join(' / '));
+        return false;
+      }
+      var pick = this.pick(ev, choices);
+      if (pick < 0) return false;
+      blog('talkDb: ' + ev.type + ' → 選択肢' + (pick + 1) + '「' + this.norm(choices[pick].text) + '」');
+      await __scProbe.tap(choices[pick].center);
+      return true;
+    }
   }
+  var talkDb = new TalkDb();
 
   // プロデュース関連 (produceState / 定数 / 自動化) は Produce クラスに集約した (ファイル後半)。
   // __scAuto.produceState は従来どおり公開している。
@@ -288,7 +293,7 @@
       else if (__scProbe.evalConditions([{ hasContext: "produce-talk-vovida3" }])) await __scProbe.run([{ tapImage: "icon_status_l_dance.png" }]) // TODO:可変
       else if (__scProbe.evalConditions([{ hasContext: "produce-talk-perfect3" }])) await __scProbe.run([{ tapImage: "icon_nav_perfect.png" }])
       else if (__scProbe.evalConditions([{ hasContext: "produce-talk-tension3" }])) await __scProbe.run([{ tapImage: "icon_tension_5.png" }])
-      else if (__scProbe.evalConditions([{ hasContext: "produce-talk-select3" }]) && config.talkDb) await talkDbChoose(snap); // アイコンなし (秘密のメモ帳未使用) は DB 照合
+      else if (__scProbe.evalConditions([{ hasContext: "produce-talk-select3" }]) && config.talkDb) await talkDb.choose(snap); // アイコンなし (秘密のメモ帳未使用) は DB 照合
       await __scProbe.tap({ x: 1, y: 500 });
     }
     if (__scProbe.evalConditions([{ hasContext: "okneed" }, { hasContext: "produce" }], snap)) {
@@ -1182,7 +1187,7 @@
     status: status,
     produceState: function (snapOrSnaps) { return produce.produceState(snapOrSnaps); },
     produce: produce,
-    talkDb: { choose: talkDbChoose, pick: talkDbPick, norm: talkDbNorm },
+    talkDb: talkDb,
   };
   renderBadge();
 })();
