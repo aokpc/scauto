@@ -271,6 +271,115 @@
   }
   var talkDb = new TalkDb();
 
+  // ------------------------------------------------------------ claimAll ツール
+  // プレゼント + ミッションの全回収を __scProbe.tools.claimAll として登録する。
+  // flow の条件分岐では仕様を追いきれないため手続きとして実装した。
+  // 使い方: __scProbe.run([{ tool: 'claimAll' }]) / __scAuto.claimAll()
+  // 前提: ホーム画面から開始する。
+  // 仕様メモ (実機確認 2026-11-19):
+  //   プレゼント: btnAllReceive で一括受取 (1 回 100 件まで)。btnReceive 行が
+  //     ある間だけ繰り返す。結果ダイアログは ok_button.png 系で閉じる。
+  //   ミッション: タブは x=90 に daily 110 / weekly 186 / fes 262 / normal 338
+  //     / special 414 / event 490。受取可能な行はボタン id 'tex:receive_button.png'
+  //     で判定する (receive_button.png の画像自体は行の地として常駐するので不可)。
+  //     一括ボタン allReceiveButton が無いタブは行ボタン自体をタップする。
+  //   fes タブは仕様上受け取ることができないので対象外 (タブ自体を開かない)。
+  function claimFindBtn(snap, pred) {
+    var pools = [(snap && snap.buttons) || [], (snap && snap.candidates) || []];
+    for (var p = 0; p < pools.length; p++) {
+      for (var i = 0; i < pools[p].length; i++) {
+        if (pred(pools[p][i])) return pools[p][i];
+      }
+    }
+    return null;
+  }
+  function claimBtnIs(name) {
+    return function (b) { return b.name === name || b.id === name; };
+  }
+  // pred を満たすボタンが出るまで snapshot をポーリングする (約 400ms × n 回)
+  async function claimWaitBtn(pred, tries) {
+    for (var i = 0; i < (tries || 20); i++) {
+      var btn = claimFindBtn(__scProbe.snapshot(), pred);
+      if (btn) return btn;
+      await sleepMs(400);
+    }
+    return null;
+  }
+  // 受取結果ダイアログを閉じる (okButton / btnOk / tex:ok_button.png のいずれか)
+  async function claimCloseDialog() {
+    var btn = await claimWaitBtn(function (b) {
+      return b.name === 'okButton' || b.name === 'btnOk' || b.id === 'tex:ok_button.png';
+    }, 8);
+    if (btn) { await __scProbe.tap(btn.center); return true; }
+    var snap = __scProbe.snapshot();
+    var img = ((snap && snap.images) || []).filter(function (im) { return im.file === 'ok_button.png'; })[0];
+    if (img) { await __scProbe.tap(img.center); return true; }
+    return false;
+  }
+  // present / mission 画面からホームへ戻る (back_button.png の中心をタップ)
+  async function claimBackToHome() {
+    var snap = __scProbe.snapshot();
+    var back = claimFindBtn(snap, function (b) {
+      return b.id === 'tex:back_button.png' ||
+        (b.texture && b.texture.indexOf('back_button.png') === 0);
+    });
+    if (back) await __scProbe.tap(back.center);
+    await claimWaitBtn(function (b) { return b.name === 'presentButton'; }, 15);
+  }
+  async function claimAllTool(ctx) {
+    var log = (ctx && ctx.log) || blog;
+    var result = { presents: 0, missions: {} };
+    // ---- プレゼント
+    var presentBtn = claimFindBtn(__scProbe.snapshot(), claimBtnIs('presentButton'));
+    if (!presentBtn) { log('claimAll: presentButton がない (ホームから開始してください)'); return result; }
+    await __scProbe.tap(presentBtn.center);
+    await claimWaitBtn(claimBtnIs('btnAllReceive'), 20);
+    for (var i = 0; i < 5; i++) {
+      var s = __scProbe.snapshot();
+      if (!claimFindBtn(s, claimBtnIs('btnReceive'))) break;
+      var all = claimFindBtn(s, claimBtnIs('btnAllReceive'));
+      if (!all) break;
+      await __scProbe.tap(all.center);
+      result.presents++;
+      await sleepMs(2500);
+      await claimCloseDialog();
+      await sleepMs(1000);
+    }
+    await claimBackToHome();
+    // ---- ミッション
+    var missionBtn = claimFindBtn(__scProbe.snapshot(), claimBtnIs('missionButton'));
+    if (!missionBtn) { log('claimAll: missionButton がない'); return result; }
+    await __scProbe.tap(missionBtn.center);
+    await sleepMs(1500);
+    // 初回 tips ダイアログ (forwardButton が目印) は閉じる
+    var fwd = claimFindBtn(__scProbe.snapshot(), claimBtnIs('forwardButton'));
+    if (fwd) {
+      var close = claimFindBtn(__scProbe.snapshot(), claimBtnIs('closeButton'));
+      if (close) { await __scProbe.tap(close.center); await sleepMs(800); }
+    }
+    var tabs = [['daily', 110], ['weekly', 186], ['normal', 338], ['special', 414], ['event', 490]]; // fes 262 は対象外
+    for (var t = 0; t < tabs.length; t++) {
+      await __scProbe.tap({ x: 90, y: tabs[t][1] });
+      await sleepMs(1200);
+      result.missions[tabs[t][0]] = 0;
+      for (var k = 0; k < 3; k++) {
+        var ms = __scProbe.snapshot();
+        var row = claimFindBtn(ms, claimBtnIs('tex:receive_button.png'));
+        if (!row) break;
+        var bulk = claimFindBtn(ms, claimBtnIs('allReceiveButton'));
+        await __scProbe.tap(bulk ? bulk.center : row.center);
+        result.missions[tabs[t][0]]++;
+        await sleepMs(2500);
+        await claimCloseDialog();
+        await sleepMs(1000);
+      }
+    }
+    await claimBackToHome();
+    log('claimAll: 完了 ' + JSON.stringify(result));
+    return result;
+  }
+  if (__scProbe.tools) __scProbe.tools.claimAll = claimAllTool;
+
   // プロデュース関連 (produceState / 定数 / 自動化) は Produce クラスに集約した (ファイル後半)。
   // __scAuto.produceState は従来どおり公開している。
 
@@ -1188,6 +1297,7 @@
     produceState: function (snapOrSnaps) { return produce.produceState(snapOrSnaps); },
     produce: produce,
     talkDb: talkDb,
+    claimAll: claimAllTool,
   };
   renderBadge();
 })();
