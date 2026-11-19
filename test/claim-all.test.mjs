@@ -83,13 +83,13 @@ const sandbox = {
   Date, console,
 };
 sandbox.window = sandbox;
+sandbox.unsafeWindow = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(src, sandbox);
 
 assert.equal(typeof sandbox.__scProbe.tools.claimAll, 'function', 'tools.claimAll が登録されている');
-assert.equal(typeof sandbox.__scAuto.claimAll, 'function', '__scAuto.claimAll が公開されている');
-
-const result = await sandbox.__scAuto.claimAll({ log: () => {} });
+// __scAuto.claimAll の公開は e0537aa で外れたため、登録先の tools 経由で呼ぶ
+const result = await sandbox.__scProbe.tools.claimAll({ log: () => {} });
 
 assert.equal(result.presents, 1, 'プレゼントは 1 バッチ受け取る');
 assert.deepEqual(result.missions, { daily: 1, weekly: 0, normal: 1, special: 0, event: 0 },

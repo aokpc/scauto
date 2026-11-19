@@ -539,6 +539,7 @@
 			4: 'radioWork', 5: 'talkWork', 6: 'magazineWork',
 		};
 
+<<<<<<< HEAD
 		constructor() {
 			// 立ち寄った4画面の最新 snap を保持し、produceState にマージして state 更新する
 			this.snaps = { home: null, schedule: null, audition: null, skillboard: null };
@@ -550,6 +551,20 @@
 			this.skillWeekKey = null;   // 振り返り訪問済みの週
 			this.auditionSkillWeek = null;   // オデ前の振り返りを実施した週
 		}
+=======
+    constructor() {
+      // 立ち寄った4画面の最新 snap を保持し、produceState にマージして state 更新する
+      this.snaps = { home: null, schedule: null, audition: null, skillboard: null };
+      this.state = null;          // 直近のマージ済み produceState
+      this.lastActTick = -99;     // 最後にプロデュース操作をした tick (連続タップ防止)
+      this.restPending = false;   // トラブル率 > 8 を見たのでホームで休む
+      this.auditionWeekKey = null; // オーディション実施/見送り済みの週 (season:weeksLeft)
+      this.auditionSwipes = 0;
+      this.skillWeekKey = null;   // 振り返り訪問済みの週
+      this.auditionSkillWeek = null;   // オデ前の振り返りを実施した週
+      this.skillTree = null;      // スキルボードの依存グラフ (buildSkillTree が保存)
+    }
+>>>>>>> 8f3a89c255a4db516d873b5dc97e7e188707c2da
 
 		// ---- 状態読み取り (produceState) ----
 		// W.I.N.G. プロデュース画面の状態読み取り。produceState(snap) または
@@ -840,6 +855,7 @@
 					}
 				}
 
+<<<<<<< HEAD
 				// ---- スキルボード (振り返り) ----
 				var bases = images.filter(function (im) {
 					return im.file === 'skill_panel_base.png' || im.file === 'skill_panel_base_gold.png';
@@ -894,6 +910,76 @@
 					panels.sort(function (a, b) { return a.center.y - b.center.y || a.center.x - b.center.x; });
 					out.skillBoard = { sp: sp, panels: panels };
 				}
+=======
+        // ---- スキルボード (振り返り) ----
+        var bases = images.filter(function (im) {
+          return im.file === 'skill_panel_base.png' || im.file === 'skill_panel_base_gold.png';
+        });
+        if (bases.length) {
+          markScreen('skill');
+          var spIcon = findImage(/^icon_status_sp\.png$/);
+          var sp = null;
+          if (spIcon && spIcon.center) sp = nearestDigitText(spIcon.center.x, spIcon.center.y, 0, 150, 12);
+          var panels = bases.map(function (base) {
+            var c = base.center;
+            var icon = null;
+            images.forEach(function (im) {
+              if (typeof im.file === 'string' && /skills\/icon\//.test(im.file) && im.center &&
+                Math.abs(im.center.x - c.x) < 30 && Math.abs(im.center.y - c.y) < 30) icon = im;
+            });
+            var type = null; var iconId = null;
+            if (icon) {
+              var im2 = icon.file.match(/^(active|passive|limit_break)_skills\/icon\/(\d+)\.png$/);
+              if (im2) {
+                type = im2[1] === 'active' ? 'live' : im2[1] === 'passive' ? 'passive' : 'limit';
+                iconId = parseInt(im2[2], 10);
+              }
+            }
+            var cost = null; var bestCostD = Infinity;
+            texts.forEach(function (t) {
+              if (isDigitText(t) && t.center) {
+                // コストはパネル中心の右下 (+13px, +30px 付近)。最も近いものを1つだけ取る。
+                // 隣の SP 表示 '0' (左側) を拾わないよう dx >= 0 に限定する。
+                var cdx = t.center.x - c.x; var cdy = t.center.y - c.y;
+                if (cdx >= 0 && cdx <= 30 && cdy >= 10 && cdy <= 60) {
+                  var d = cdx + cdy;
+                  if (d < bestCostD) { bestCostD = d; cost = parseDigitText(t.text); }
+                }
+              }
+            });
+            function nearFile(re) {
+              return images.some(function (im) {
+                return typeof im.file === 'string' && re.test(im.file) && im.center &&
+                  Math.abs(im.center.x - c.x) < 5 && Math.abs(im.center.y - c.y) < 5;
+              });
+            }
+            var isGray = nearFile(/^layer_skill_panel_gray\.png$/);
+            var isWhite = nearFile(/^layer_skill_panel_white\.png$/);
+            // パネルの同定: ベース画像のツリー path 末尾2要素が (チェーン番号, 連番)。
+            // 依存グラフ (buildSkillTree) のノード ID に使う。
+            var pm = typeof base.path === 'string' && base.path.match(/\/(\d+)\/(\d+)$/);
+            var group = pm ? parseInt(pm[1], 10) : null;
+            var index = pm ? parseInt(pm[2], 10) : null;
+            return {
+              type: type, icon: icon ? icon.file : null, iconId: iconId, cost: cost,
+              gold: base.file === 'skill_panel_base_gold.png',
+              locked: nearFile(/^skill_panel_lock(_gold)?\.png$/),
+              white: isWhite,
+              gray: isGray,
+              // 状態: white = 前提を満たして開放可能 / gray = 前提未達で開放不可 /
+              // どちらでもない = 取得済み (実スナップで確認したゲーム側の表示規則)
+              state: isGray ? 'blocked' : isWhite ? 'ready' : 'acquired',
+              group: group, index: index,
+              id: pm ? 'g' + group + ':' + index
+                : 'xy:' + Math.round(c.x) + ',' + Math.round(c.y),
+              center: c,
+              onScreen: c.x >= 0 && c.x <= 1136 && c.y >= 0 && c.y <= 640,
+            };
+          });
+          panels.sort(function (a, b) { return a.center.y - b.center.y || a.center.x - b.center.x; });
+          out.skillBoard = { sp: sp, panels: panels };
+        }
+>>>>>>> 8f3a89c255a4db516d873b5dc97e7e188707c2da
 
 				function markScreen(name) {
 					if (out.screens.indexOf(name) === -1) out.screens.push(name);
@@ -978,6 +1064,7 @@
 			return cands[0];
 		}
 
+<<<<<<< HEAD
 		knownSp(st) {
 			if (st.skillBoard && st.skillBoard.sp != null) return st.skillBoard.sp;
 			if (st.status && st.status.sp != null) return st.status.sp;
@@ -1014,6 +1101,50 @@
 			else if (cur === 'skillboard') acted = await this.skillboardAction(st, snap);
 			if (acted) this.lastActTick = S.ticks;
 		}
+=======
+    knownSp(st) {
+      // ステータスパネル (毎週スケジュールで更新される) を優先する。
+      // ボードの SP は最後にボードを訪れた時点の値で固定されるため、
+      // そちらを優先すると SP を使い切った週以降 knownSp が閾値を
+      // 超えなくなり、二度と振り返りに行けなくなる。
+      if (st.status && st.status.sp != null) return st.status.sp;
+      if (st.skillBoard && st.skillBoard.sp != null) return st.skillBoard.sp;
+      return null;
+    }
+
+    async tick(snap) {
+      // コミュ・バトル中はセミオート側に任せる
+      if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) return;
+      if (__scProbe.evalConditions([{ hasContext: 'battle' }], snap)) return;
+      // 立ち寄った画面の snap を保持し、マージして state を更新する
+      var cur = this.classifyScreen(this.produceState(snap));
+      if (cur) this.snaps[cur] = snap;
+      var st = this.produceState([this.snaps.home, this.snaps.schedule, this.snaps.audition, this.snaps.skillboard].filter(Boolean));
+      this.state = st;
+      // スキルボードにいる間に依存グラフを更新する (経路計画用)
+      if (cur === 'skillboard' && st.skillBoard) this.buildSkillTree(st.skillBoard);
+      // ガイダンス (マスク付きの推奨表示) が出ていたら、そのボタンに従う。
+      // 残り1週でファン数未達の時などに発生し、他はマスクで押せない (回避不可能)。
+      var guide = (snap.buttons || []).filter(function (b) {
+        return typeof b.texture === 'string' && /^to_[a-z_]+_button\.png/.test(b.texture);
+      })[0];
+      if (guide) {
+        if (S.ticks - this.lastActTick < 3) return;
+        await __scProbe.tap(guide.center);
+        this.lastActTick = S.ticks;
+        blog('プロデュース: ガイダンスに従う (' + guide.texture.split('@')[0] + ')');
+        return;
+      }
+      if (!cur) return;
+      if (S.ticks - this.lastActTick < 3) return; // 遷移待ち (連続タップ防止)
+      var acted = false;
+      if (cur === 'home') acted = await this.homeAction(st);
+      else if (cur === 'schedule') acted = await this.scheduleAction(st, snap);
+      else if (cur === 'audition') acted = await this.auditionAction(st, snap);
+      else if (cur === 'skillboard') acted = await this.skillboardAction(st, snap);
+      if (acted) this.lastActTick = S.ticks;
+    }
+>>>>>>> 8f3a89c255a4db516d873b5dc97e7e188707c2da
 
 		async homeAction(st) {
 			// 決勝/準決勝期間: 入る前に振り返りでスキル取得する (ユーザーの方針)。
@@ -1142,6 +1273,7 @@
 			return true;
 		}
 
+<<<<<<< HEAD
 		// 「忘れるスキルを選択して下さい」ダイアログの行を読む。
 		// 各スキル行の右に selectButton が並び、左のテキスト (名前/効果) から属性が分かる。
 		// ダイアログが無ければ null、あれば [{center, attr}] (attr: 1 vo / 2 da / 3 vi / 0 属性なし)
@@ -1280,6 +1412,192 @@
 			log: S.log.slice(-20),
 		};
 	}
+=======
+    // 「忘れるスキルを選択して下さい」ダイアログの行を読む。
+    // 各スキル行の右に selectButton が並び、左のテキスト (名前/効果) から属性が分かる。
+    // ダイアログが無ければ null、あれば [{center, attr}] (attr: 1 vo / 2 da / 3 vi / 0 属性なし)
+    // ---- スキルツリー (依存グラフ) ----
+    // 経路計画のために、ボードの幾何配置から隣接関係 (依存関係) を復元して
+    // クラスに保存する。パネルは互い違い格子に並んでおり、隣接オフセットは
+    // 実スナップの配置計測から (73,42) 斜め / (0,84) 縦 / (146,0) 横。
+    // 前提を満たしているか自体はゲームが white/gray で示すので、
+    // ノードには state (acquired / ready / blocked) と locked も持たせる。
+    // 戻り値は this.skillTree = { sp, nodes: [...], edges: {id: [id, ...]} }。
+    buildSkillTree(board) {
+      if (!board || !board.panels) return this.skillTree;
+      var nodes = board.panels.map(function (p) {
+        return {
+          id: p.id, group: p.group, index: p.index,
+          type: p.type, iconId: p.iconId, cost: p.cost, gold: p.gold,
+          locked: p.locked, state: p.state, center: p.center,
+        };
+      });
+      function isNeighbor(a, b) {
+        var dx = Math.abs(a.center.x - b.center.x);
+        var dy = Math.abs(a.center.y - b.center.y);
+        return (dx >= 70 && dx <= 76 && dy >= 40 && dy <= 44) || // 斜め
+          (dx <= 4 && dy >= 82 && dy <= 86) || // 縦
+          (dx >= 143 && dx <= 149 && dy <= 4); // 横 (中央の欠け越しを含む)
+      }
+      var edges = {};
+      nodes.forEach(function (n) { edges[n.id] = []; });
+      for (var i = 0; i < nodes.length; i++) {
+        for (var j = i + 1; j < nodes.length; j++) {
+          if (isNeighbor(nodes[i], nodes[j])) {
+            edges[nodes[i].id].push(nodes[j].id);
+            edges[nodes[j].id].push(nodes[i].id);
+          }
+        }
+      }
+      this.skillTree = { sp: board.sp, nodes: nodes, edges: edges };
+      return this.skillTree;
+    }
+
+    forgetSkillRows(snap) {
+      var has = (snap.texts || []).some(function (t) {
+        return typeof t.text === 'string' && t.text.indexOf('忘れるスキルを選択') !== -1;
+      });
+      if (!has) return null;
+      var rows = (snap.buttons || []).filter(function (b) { return b.name === 'selectButton'; })
+        .map(function (b) {
+          var attr = 0;
+          (snap.texts || []).forEach(function (t) {
+            if (!t.center || Math.abs(t.center.y - b.center.y) > 60 ||
+              t.center.x >= b.center.x) return;
+            var s = t.text || '';
+            if (/Vocal|ボーカル/.test(s)) attr = 1;
+            else if (/Dance|ダンス/.test(s)) attr = 2;
+            else if (/Visual|ビジュアル/.test(s)) attr = 3;
+          });
+          return { center: b.center, attr: attr };
+        });
+      rows.sort(function (a, b) { return a.center.y - b.center.y; });
+      return rows;
+    }
+
+    async skillboardAction(st, snap) {
+      var board = st.skillBoard;
+      if (!board) return false;
+      // 1) 忘れるスキル選択ダイアログが出ていたら、mode 以外のスキルを選ぶ
+      var rows = this.forgetSkillRows(snap);
+      if (rows) {
+        var pick = null;
+        rows.forEach(function (r) { if (!pick && r.attr !== 0 && r.attr !== config.mode) pick = r; });
+        if (!pick) rows.forEach(function (r) { if (!pick && r.attr === 0) pick = r; });
+        if (pick) {
+          await __scProbe.tap(pick.center);
+          blog('プロデュース: 忘れるスキルに ' +
+            ({ 0: '属性なし', 1: 'Vocal', 2: 'Dance', 3: 'Visual' })[pick.attr] +
+            ' を選択 (mode=' + config.mode + ')');
+          return true;
+        }
+        // 全部 mode のスキルしかないなら、取得自体をやめる
+        await __scProbe.tap('cancelButton');
+        blog('プロデュース: 忘れられるスキルが無いので取得をキャンセル');
+        return true;
+      }
+      // 2) パネル選択中 (acquireButton が出ている) なら習得する
+      var hasAcquire = (snap.buttons || []).some(function (b) { return b.name === 'acquireButton'; });
+      if (hasAcquire) {
+        await __scProbe.tap('acquireButton');
+        blog('プロデュース: パネルを習得');
+        return true;
+      }
+      // 3) 候補パネルをタップして選択する (次 tick で acquireButton が出る)
+      var sp = board.sp != null ? board.sp : 0;
+      var specIconId = 10000 + config.mode; // 10001 vo / 10002 da / 10003 vi
+      function priority(p) {
+        var isSpecLive = p.type === 'live' && p.iconId === specIconId;
+        if (st.season != null && st.season >= 3) {
+          if (p.type === 'limit') return 0;
+          if (isSpecLive) return 1;
+          if (p.type === 'live') return 2;
+          return 3;
+        }
+        if (isSpecLive) return 0;
+        if (p.type === 'limit') return 1;
+        if (p.type === 'live') return 2;
+        return 3;
+      }
+      // 開放できるのは white (前提を満たした) パネルだけ。gray (前提未達) や
+      // 取得済み (オーバーレイなし) を叩いても acquireButton は出ず、
+      // 次 tick でも同じパネルが選ばれて叩き続けることになる。
+      var cands = board.panels.filter(function (p) {
+        return p.white && !p.locked && p.cost != null && p.cost <= sp && p.onScreen;
+      });
+      cands.sort(function (a, b) {
+        return (priority(a) - priority(b)) ||
+          ((b.gold ? 1 : 0) - (a.gold ? 1 : 0)) || (a.cost - b.cost);
+      });
+      var target = cands[0];
+      if (!target) {
+        await __scProbe.tap('backButton');
+        blog('プロデュース: 振り返り終了 (取得できるパネルなし)');
+        return true;
+      }
+      await __scProbe.tap(target.center);
+      blog('プロデュース: パネル選択 ' + target.icon + ' (SP ' + target.cost + ')');
+      return true;
+    }
+  }
+  var produce = new Produce();
+
+
+  // ------------------------------------------------------------ 開始 / 停止
+  function start(opts) {
+    if (S.running) { blog('既に実行中です'); return status(); }
+    if (opts) {
+      Object.keys(opts).forEach(function (k) {
+        if (k in config) config[k] = opts[k];
+      });
+    }
+    if (!probe()) {
+      blog('エラー: __scProbe が見つかりません。プローブを先に入れてください');
+      return status();
+    }
+    S.running = true;
+    S.startedAt = now();
+    S.ticks = 0;
+    S.battleMiss = 0;
+    // ticks を 0 に戻すので、tick 番号を錨にする Produce 側のクールダウンも
+    // 合わせてリセットする (残すと再開後に ticks が追いつくまで沈黙する)
+    produce.lastActTick = -99;
+    S.stopReason = null;
+    S.timer = setInterval(loop, config.pollMs);
+    blog('開始 (雛形: 戦略は tick() に書いてください)');
+    renderBadge();
+    return status();
+  }
+  function stop(reason) {
+    if (!S.running) return status();
+    S.running = false;
+    if (S.timer) { clearInterval(S.timer); S.timer = null; }
+    S.stopReason = reason || '手動停止';
+    blog('停止: ' + S.stopReason + ' (ticks ' + S.ticks + ')');
+    renderBadge();
+    return status();
+  }
+  function status() {
+    return {
+      version: VERSION,
+      running: S.running,
+      ticks: S.ticks,
+      elapsedMin: S.startedAt
+        ? Math.round((now() - S.startedAt) / 600) / 100 : 0,
+      stopReason: S.stopReason,
+      config: Object.assign({}, config),
+      produceSnaps: Object.keys(produce.snaps).filter(function (k) { return !!produce.snaps[k]; }),
+      produceState: produce.state,
+      skillTree: produce.skillTree ? {
+        panels: produce.skillTree.nodes.length,
+        edges: Object.keys(produce.skillTree.edges).reduce(function (a, k) {
+          return a + produce.skillTree.edges[k].length;
+        }, 0) / 2,
+      } : null,
+      log: S.log.slice(-20),
+    };
+  }
+>>>>>>> 8f3a89c255a4db516d873b5dc97e7e188707c2da
 
 	// ------------------------------------------------------------ バッジ UI
 	var badge = null;
