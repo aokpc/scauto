@@ -586,7 +586,10 @@
         var buttons = Array.isArray(snap.buttons) ? snap.buttons : [];
 
         // ---- 共通ヘルパー ----
-        function isDigitText(t) { return t && typeof t.text === 'string' && /^\d+$/.test(t.text.trim()); }
+        // ゲームの数値表記は 1,000 以上でカンマ付きになる (例: ファン数 "12,345")。
+        // カンマを許容しないと Fan が読めず status が丸ごと null になる。
+        function isDigitText(t) { return t && typeof t.text === 'string' && /^\d[\d,]*$/.test(t.text.trim()); }
+        function parseDigitText(s) { return parseInt(String(s).trim().replace(/,/g, ''), 10); }
         function findText(re) {
           for (var i = 0; i < texts.length; i++) {
             var m = typeof texts[i].text === 'string' && texts[i].text.match(re);
@@ -609,7 +612,7 @@
             var d = Math.abs(dx) + Math.abs(dy);
             if (d < bestD) { bestD = d; best = t; }
           });
-          return best ? parseInt(best.text.trim(), 10) : null;
+          return best ? parseDigitText(best.text) : null;
         }
 
         // ---- プロデュースホーム ----
@@ -670,7 +673,7 @@
           // 同じ領域に入ることがあるので高さで区別する。
           if (isDigitText(t) && t.center && t.center.y < 70 && t.center.x > 700 && t.center.x < 850 &&
             t.bounds && t.bounds.height >= 30) {
-            headerNum = parseInt(t.text.trim(), 10);
+            headerNum = parseDigitText(t.text);
           }
         });
         if (headerNum !== null) out.headerNumber = headerNum;
@@ -786,7 +789,7 @@
               if (!t.center) return;
               var dx = t.center.x - bx; var dy = t.center.y - by;
               if (isDigitText(t) && dx >= 150 && dx <= 400 && dy >= -30 && dy <= 60) {
-                level = parseInt(t.text.trim(), 10);
+                level = parseDigitText(t.text);
               }
               if (typeof t.text === 'string' && t.text.indexOf('アイドルランク') !== -1 &&
                 dx >= 200 && dx <= 400 && dy >= -60 && dy <= 30) {
@@ -853,7 +856,7 @@
                 var cdx = t.center.x - c.x; var cdy = t.center.y - c.y;
                 if (cdx >= 0 && cdx <= 30 && cdy >= 10 && cdy <= 60) {
                   var d = cdx + cdy;
-                  if (d < bestCostD) { bestCostD = d; cost = parseInt(t.text.trim(), 10); }
+                  if (d < bestCostD) { bestCostD = d; cost = parseDigitText(t.text); }
                 }
               }
             });
