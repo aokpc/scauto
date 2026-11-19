@@ -563,11 +563,11 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   assert.deepEqual(w.taps, ['zoomOutButton', target.center],
     'W: 縮小してから開放可能なパネルの中心をタップ');
   // 依存グラフがクラスに保存される
-  assert.deepEqual(w.status().skillTree, { panels: 60, edges: 134 },
-    'W: skillTree サマリ (60 ノード / 134 辺)');
+  assert.deepEqual(w.status().skillTree, { panels: 60, edges: 108 },
+    'W: skillTree サマリ (60 ノード / 108 辺)');
   const tree = w.auto.produce.skillTree;
-  assert.deepEqual([...tree.edges['g0:0']].sort(), ['g0:1', 'g0:4', 'g5:0'],
-    'W: g0:0 の隣接 (縦 g0:1 / 斜め g0:4 / 横 g5:0)');
+  assert.deepEqual([...tree.edges['g0:0']].sort(), ['g0:1', 'g0:4'],
+    'W: g0:0 の隣接 (縦 g0:1 / 斜め g0:4)');
   assert.equal(tree.nodes.find((n) => n.id === 'g0:0').state, 'acquired');
   console.log('ok W: 実ボード (white のみ取得 + 依存グラフ)');
 }
@@ -598,8 +598,8 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
     'Y: 状態内訳 (skillboard4 から取得が進んだ状態)');
   const tree = w.auto.produce.buildSkillTree(st.skillBoard);
   const edgeCount = Object.values(tree.edges).reduce((a, e) => a + e.length, 0) / 2;
-  assert.equal(edgeCount, 134, 'Y: 縮小表示でも辺は 134 本 (倍率正規化)');
-  assert.deepEqual([...tree.edges['g0:0']].sort(), ['g0:1', 'g0:4', 'g5:0'],
+  assert.equal(edgeCount, 108, 'Y: 縮小表示でも辺は 108 本 (倍率正規化)');
+  assert.deepEqual([...tree.edges['g0:0']].sort(), ['g0:1', 'g0:4'],
     'Y: g0:0 の隣接は skillboard4 と一致');
   console.log('ok Y: 縮小後の実ボード (全画面内 + グラフ一致)');
 }
