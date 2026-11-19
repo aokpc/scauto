@@ -405,7 +405,7 @@
 	async function tick(snap) {
 		if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) {
 			if (__scProbe.evalConditions([{ image: "fast_button_4_off.png" }])) await __scProbe.run([{ tapImage: "fast_button_4_off.png" }])
-			if (__scProbe.evalConditions([{ hasContext: "produce-talk-promise2" }])) await __scProbe.run([{ tapText: "いいよ" }])
+			if (__scProbe.evalConditions([{ hasContext: "produce-talk-promise2" }])) await produce.promiseAction(snap); // 約束の判断は Produce 側 (トラブル率 > 0 で断る)
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-vovida3" }])) await __scProbe.run([{ tapImage: "icon_status_l_dance.png" }]) // TODO:可変
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-perfect3" }])) await __scProbe.run([{ tapImage: "icon_nav_perfect.png" }])
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-tension3" }])) await __scProbe.run([{ tapImage: "icon_tension_5.png" }])
@@ -998,6 +998,34 @@
 			return cands[0];
 		}
 
+		// 約束の提案コミュ (produce-talk-promise2) の判断は Produce 側で行う。
+		// トラブル率 > 0% なら約束を断り、0% (または不明) なら受ける。
+		// 率は Produce の保持状態 (直近に訪れたスケジュール画面) から読む。
+		async promiseAction(snap) {
+			var trouble = this.state && this.state.troubleRate != null ? this.state.troubleRate : null;
+			if (trouble == null) {
+				var st = this.produceState(snap);
+				if (st && st.troubleRate != null) trouble = st.troubleRate;
+			}
+			if (trouble != null && trouble > 0) {
+				// 断る: 「いいよ」を含まない方の選択肢をタップする
+				var choices = talkDb.choices(snap);
+				var no = null;
+				for (var i = 0; i < choices.length; i++) {
+					if (choices[i].text.indexOf('いいよ') === -1) { no = choices[i]; break; }
+				}
+				if (no) {
+					await __scProbe.tap(no.center);
+					blog('プロデュース: 約束を断る (トラブル率 ' + trouble + '%)');
+					return true;
+				}
+				blog('プロデュース: 約束を断りたいが選択肢が特定できない (トラブル率 ' + trouble + '%)');
+				return false;
+			}
+			await __scProbe.run([{ tapText: 'いいよ' }]);
+			return true;
+		}
+
 		knownSp(st) {
 			// ステータスパネル (毎週スケジュールで更新される) を優先する。
 			// ボードの SP は最後にボードを訪れた時点の値で固定されるため、
@@ -1094,6 +1122,7 @@
 			}
 			// 特化が流行 1 位の週だけオーディションへ (ノルマ未達のときだけ)
 			// ただしメンタルがオーディション条件以下なら行かない。
+			// 約束の履行週はオーディション分岐をしない (約束の施設を履行する)。
 			// シーズン 1 は攻略情報に合わせてオーディションに行かない
 			// (ラジオ / トーク中心に基礎を固める)。
 			var rank = this.trendRankOf(st.trend, config.mode);
@@ -1101,7 +1130,7 @@
 			var mentalOk = !(st.status && st.status.me != null && mentalTarget != null) ||
 				st.status.me > mentalTarget;
 			var quotaUnmet = st.fansToQuota == null || st.fansToQuota > 0;
-			if (config.audition && st.season !== 1 && rank === 1 && mentalOk && quotaUnmet &&
+			if (config.audition && !st.promise && st.season !== 1 && rank === 1 && mentalOk && quotaUnmet &&
 				this.auditionWeekKey !== this.weekKeyOf(st)) {
 				var tab = this.findButtonByTex(snap, 'on_audition.png');
 				if (tab) {
