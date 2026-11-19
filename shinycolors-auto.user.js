@@ -146,7 +146,7 @@
 	var VERSION = '0.1.0';
 
 	var config = {
-		pollMs: 700,     // snapshot を取る間隔
+		pollMs: 1000,     // snapshot を取る間隔
 		maxMinutes: 30,  // ハードリミット (分)。過ぎたら自動停止
 		battleStopMissTicks: 15, // バトル文脈がこの tick 数だけ連続で外れたら終了とみなす (発動アニメ中の一時的な文脈外れで stop しないため)
 		// ---- プロデュース自動化 (W.I.N.G. フローチャート実行)
