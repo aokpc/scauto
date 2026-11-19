@@ -550,6 +550,7 @@
 			this.skillWeekKey = null;   // 振り返り訪問済みの週
 			this.auditionSkillWeek = null;   // オデ前の振り返りを実施した週
 			this.skillTree = null;      // スキルボードの依存グラフ (buildSkillTree が保存)
+			this.boardZoomed = false;   // このボード訪問で縮小ボタンを押したか
 		}
 
 		// ---- 状態読み取り (produceState) ----
@@ -1010,6 +1011,8 @@
 			// 立ち寄った画面の snap を保持し、マージして state を更新する
 			var cur = this.classifyScreen(this.produceState(snap));
 			if (cur) this.snaps[cur] = snap;
+			// ボードを離れたら縮小済みフラグを戻す (縮小状態は画面遷移でリセットされる)
+			if (cur !== 'skillboard') this.boardZoomed = false;
 			var st = this.produceState([this.snaps.home, this.snaps.schedule, this.snaps.audition, this.snaps.skillboard].filter(Boolean));
 			this.state = st;
 			// スキルボードにいる間に依存グラフを更新する (経路計画用)
@@ -1182,9 +1185,26 @@
 					locked: p.locked, state: p.state, center: p.center,
 				};
 			});
+			// ズーム倍率の推定: 最近傍パネルとの距離の中央値 (既定ズームでは
+			// 斜め・縦とも約 84)。オフセット判定をこの倍率で割って正規化する
+			// ことで、縮小表示のスナップからでも同じグラフが得られる。
+			var unit = 1;
+			if (nodes.length >= 2) {
+				var nn = nodes.map(function (n) {
+					var best = Infinity;
+					nodes.forEach(function (m) {
+						if (m === n) return;
+						var d = Math.hypot(m.center.x - n.center.x, m.center.y - n.center.y);
+						if (d < best) best = d;
+					});
+					return best;
+				}).sort(function (a, b) { return a - b; });
+				var med = nn[Math.floor(nn.length / 2)];
+				if (med > 0 && isFinite(med)) unit = med / 84;
+			}
 			function isNeighbor(a, b) {
-				var dx = Math.abs(a.center.x - b.center.x);
-				var dy = Math.abs(a.center.y - b.center.y);
+				var dx = Math.abs(a.center.x - b.center.x) / unit;
+				var dy = Math.abs(a.center.y - b.center.y) / unit;
 				return (dx >= 70 && dx <= 76 && dy >= 40 && dy <= 44) || // 斜め
 					(dx <= 4 && dy >= 82 && dy <= 86) || // 縦
 					(dx >= 143 && dx <= 149 && dy <= 4); // 横 (中央の欠け越しを含む)
@@ -1253,7 +1273,21 @@
 				blog('プロデュース: パネルを習得');
 				return true;
 			}
-			// 3) 候補パネルをタップして選択する (次 tick で acquireButton が出る)
+			// 3) ボードに入ったら最初に1回だけ縮小する。既定ズームではツリーが
+			//    画面からはみ出し (実スナップ: 60枚中8枚が画面外)、画面外パネルの
+			//    タップが操作範囲外になったり別のボタンに当たったりする。
+			//    縮小1回で全パネルが画面に収まる。状態は画面遷移でリセット
+			//    されるため、訪問ごとに押す (boardZoomed はボードを離れると戻る)。
+			if (!this.boardZoomed) {
+				this.boardZoomed = true;
+				var hasZoomOut = (snap.buttons || []).some(function (b) { return b.name === 'zoomOutButton'; });
+				if (hasZoomOut) {
+					await __scProbe.tap('zoomOutButton');
+					blog('プロデュース: スキルボードを縮小');
+					return true;
+				}
+			}
+			// 4) 候補パネルをタップして選択する (次 tick で acquireButton が出る)
 			var sp = board.sp != null ? board.sp : 0;
 			var specIconId = 10000 + config.mode; // 10001 vo / 10002 da / 10003 vi
 			function priority(p) {
@@ -1312,6 +1346,7 @@
 		// ticks を 0 に戻すので、tick 番号を錨にする Produce 側のクールダウンも
 		// 合わせてリセットする (残すと再開後に ticks が追いつくまで沈黙する)
 		produce.lastActTick = -99;
+		produce.boardZoomed = false; // 再開時はボードの縮小状態が不明なため押し直す
 		S.stopReason = null;
 		S.timer = setInterval(loop, config.pollMs);
 		blog('開始 (雛形: 戦略は tick() に書いてください)');

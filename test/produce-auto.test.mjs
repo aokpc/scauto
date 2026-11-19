@@ -216,7 +216,9 @@ function makeWorld() {
   w.auto.start();
   w.currentSnap = loadFixture('produce-skillboard.json');
   await w.tick(1);
-  assert.deepEqual(w.taps, ['backButton'], 'G: 取得できるパネルが無ければ戻る');
+  assert.deepEqual(w.taps, ['zoomOutButton'], 'G: ボードに入ったらまず縮小する');
+  await w.tick(3);
+  assert.deepEqual(w.taps, ['zoomOutButton', 'backButton'], 'G: 取得できるパネルが無ければ戻る');
   console.log('ok G: スキルボード (戻る)');
 }
 
@@ -252,8 +254,8 @@ function makeWorld() {
     center: baseImg.center, bounds: baseImg.bounds,
   });
   w.currentSnap = snap;
-  await w.tick(1);
-  assert.deepEqual(w.taps, [baseImg.center], 'H: 候補パネルの中心をタップ');
+  await w.tick(4); // 1 tick 目は縮小、間隔を空けてパネル選択
+  assert.deepEqual(w.taps, ['zoomOutButton', baseImg.center], 'H: 縮小してから候補パネルの中心をタップ');
   console.log('ok H: スキルボード (取得)');
 }
 
@@ -374,7 +376,8 @@ function makeWorld() {
   await w.tick(3);
   assert.equal(w.taps[1], 'skillBoardControllButton', 'O: オデタブの振り返りボタンでスキル取得');
   w.currentSnap = loadFixture('produce-skillboard.json'); // SP 0 → 取得なしで戻る
-  await w.tick(3);
+  await w.tick(6); // 縮小 → 間隔 → 戻る
+  assert.ok(w.taps.includes('zoomOutButton'), 'O: ボードではまず縮小する');
   assert.ok(w.taps.includes('backButton'), 'O: ボードから戻る');
   w.currentSnap = audSnap();
   await w.tick(3);
@@ -545,7 +548,7 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   const w = makeWorld();
   w.auto.start();
   w.currentSnap = loadFixture('produce-skillboard4.json'); // 実スナップ (SP 211)
-  await w.tick(1);
+  await w.tick(4); // 1 tick 目は縮小、間隔を空けてパネル選択
   const board = w.status().produceState.skillBoard;
   assert.equal(board.panels.length, 60, 'W: パネル 60 枚');
   const states = { acquired: 0, ready: 0, blocked: 0 };
@@ -557,7 +560,8 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   // 候補は white の limit (g0:1) が最優先。gray や取得済みは叩かない
   const target = board.panels.find((p) => p.id === 'g0:1');
   assert.equal(target.state, 'ready', 'W: g0:1 は開放可能');
-  assert.deepEqual(w.taps, [target.center], 'W: 開放可能なパネルの中心をタップ');
+  assert.deepEqual(w.taps, ['zoomOutButton', target.center],
+    'W: 縮小してから開放可能なパネルの中心をタップ');
   // 依存グラフがクラスに保存される
   assert.deepEqual(w.status().skillTree, { panels: 60, edges: 134 },
     'W: skillTree サマリ (60 ノード / 134 辺)');
@@ -579,6 +583,25 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   assert.equal(produce.knownSp({ status: null, skillBoard: null }), null,
     'X: どちらも無ければ null');
   console.log('ok X: knownSp の優先順位');
+}
+
+// Y. 縮小後の実ボード (skillboard5): 全パネルが画面内に収まり、依存グラフも同じになる
+{
+  const w = makeWorld();
+  const st = w.auto.produce.produceState(loadFixture('produce-skillboard5.json'));
+  assert.equal(st.skillBoard.panels.length, 60, 'Y: パネル 60 枚');
+  assert.ok(st.skillBoard.panels.every((p) => p.onScreen),
+    'Y: 縮小後は全パネルが画面内');
+  const states = { acquired: 0, ready: 0, blocked: 0 };
+  for (const p of st.skillBoard.panels) states[p.state]++;
+  assert.deepEqual(states, { acquired: 5, ready: 12, blocked: 43 },
+    'Y: 状態内訳 (skillboard4 から取得が進んだ状態)');
+  const tree = w.auto.produce.buildSkillTree(st.skillBoard);
+  const edgeCount = Object.values(tree.edges).reduce((a, e) => a + e.length, 0) / 2;
+  assert.equal(edgeCount, 134, 'Y: 縮小表示でも辺は 134 本 (倍率正規化)');
+  assert.deepEqual([...tree.edges['g0:0']].sort(), ['g0:1', 'g0:4', 'g5:0'],
+    'Y: g0:0 の隣接は skillboard4 と一致');
+  console.log('ok Y: 縮小後の実ボード (全画面内 + グラフ一致)');
 }
 
 console.log('PRODUCE-AUTO TESTS PASSED');

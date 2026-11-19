@@ -1,0 +1,7982 @@
+{
+  "texts": [
+    {
+      "text": "0",
+      "path": "(render-hook root)/1/0/0/1/1/0/0/1",
+      "center": {
+        "x": 629,
+        "y": 250.9
+      },
+      "bounds": {
+        "x": 625,
+        "y": 243.68,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "0",
+      "path": "(render-hook root)/1/0/0/1/1/0/1/1",
+      "center": {
+        "x": 629,
+        "y": 190.9
+      },
+      "bounds": {
+        "x": 625,
+        "y": 183.68,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/0/2/1",
+      "center": {
+        "x": 629,
+        "y": 130.9
+      },
+      "bounds": {
+        "x": 621,
+        "y": 123.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/0/3/1",
+      "center": {
+        "x": 629,
+        "y": 70.9
+      },
+      "bounds": {
+        "x": 621,
+        "y": 63.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "30",
+      "path": "(render-hook root)/1/0/0/1/1/0/4/1",
+      "center": {
+        "x": 681,
+        "y": 220.9
+      },
+      "bounds": {
+        "x": 672.96,
+        "y": 213.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/0/5/1",
+      "center": {
+        "x": 681,
+        "y": 160.9
+      },
+      "bounds": {
+        "x": 672.96,
+        "y": 153.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/0/6/1",
+      "center": {
+        "x": 681,
+        "y": 100.9
+      },
+      "bounds": {
+        "x": 672.96,
+        "y": 93.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/0/7/1",
+      "center": {
+        "x": 732.9,
+        "y": 190.9
+      },
+      "bounds": {
+        "x": 724.92,
+        "y": 183.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/0/8/1",
+      "center": {
+        "x": 732.9,
+        "y": 130.9
+      },
+      "bounds": {
+        "x": 724.92,
+        "y": 123.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/0/9/1",
+      "center": {
+        "x": 784.9,
+        "y": 160.9
+      },
+      "bounds": {
+        "x": 776.88,
+        "y": 153.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "20",
+      "path": "(render-hook root)/1/0/0/1/1/1/0/1",
+      "center": {
+        "x": 681,
+        "y": 341
+      },
+      "bounds": {
+        "x": 673,
+        "y": 334,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "0",
+      "path": "(render-hook root)/1/0/0/1/1/1/1/1",
+      "center": {
+        "x": 733,
+        "y": 311
+      },
+      "bounds": {
+        "x": 728.96,
+        "y": 304,
+        "width": 8,
+        "height": 14
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/1/2/1",
+      "center": {
+        "x": 784.9,
+        "y": 281
+      },
+      "bounds": {
+        "x": 776.92,
+        "y": 274,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/1/3/1",
+      "center": {
+        "x": 836.9,
+        "y": 251
+      },
+      "bounds": {
+        "x": 828.88,
+        "y": 244,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "30",
+      "path": "(render-hook root)/1/0/0/1/1/1/4/1",
+      "center": {
+        "x": 733,
+        "y": 371
+      },
+      "bounds": {
+        "x": 724.96,
+        "y": 364,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/1/5/1",
+      "center": {
+        "x": 784.9,
+        "y": 341
+      },
+      "bounds": {
+        "x": 776.92,
+        "y": 334,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/1/6/1",
+      "center": {
+        "x": 836.9,
+        "y": 311
+      },
+      "bounds": {
+        "x": 828.88,
+        "y": 304,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/1/7/1",
+      "center": {
+        "x": 784.9,
+        "y": 401
+      },
+      "bounds": {
+        "x": 776.92,
+        "y": 394,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/1/8/1",
+      "center": {
+        "x": 836.9,
+        "y": 371
+      },
+      "bounds": {
+        "x": 828.88,
+        "y": 364,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/1/9/1",
+      "center": {
+        "x": 836.9,
+        "y": 431
+      },
+      "bounds": {
+        "x": 828.88,
+        "y": 424,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "20",
+      "path": "(render-hook root)/1/0/0/1/1/2/0/1",
+      "center": {
+        "x": 629,
+        "y": 431.1
+      },
+      "bounds": {
+        "x": 621,
+        "y": 423.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "0",
+      "path": "(render-hook root)/1/0/0/1/1/2/1/1",
+      "center": {
+        "x": 681,
+        "y": 461.1
+      },
+      "bounds": {
+        "x": 676.96,
+        "y": 453.82,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/2/2/1",
+      "center": {
+        "x": 732.9,
+        "y": 491.1
+      },
+      "bounds": {
+        "x": 724.92,
+        "y": 483.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/2/3/1",
+      "center": {
+        "x": 784.9,
+        "y": 521.1
+      },
+      "bounds": {
+        "x": 776.88,
+        "y": 513.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "30",
+      "path": "(render-hook root)/1/0/0/1/1/2/4/1",
+      "center": {
+        "x": 629,
+        "y": 491.1
+      },
+      "bounds": {
+        "x": 621,
+        "y": 483.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/2/5/1",
+      "center": {
+        "x": 681,
+        "y": 521.1
+      },
+      "bounds": {
+        "x": 672.96,
+        "y": 513.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/2/6/1",
+      "center": {
+        "x": 732.9,
+        "y": 551.1
+      },
+      "bounds": {
+        "x": 724.92,
+        "y": 543.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/2/7/1",
+      "center": {
+        "x": 629,
+        "y": 551.1
+      },
+      "bounds": {
+        "x": 621,
+        "y": 543.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/2/8/1",
+      "center": {
+        "x": 681,
+        "y": 581.1
+      },
+      "bounds": {
+        "x": 672.96,
+        "y": 573.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/2/9/1",
+      "center": {
+        "x": 629,
+        "y": 611.1
+      },
+      "bounds": {
+        "x": 621,
+        "y": 603.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "20",
+      "path": "(render-hook root)/1/0/0/1/1/3/0/1",
+      "center": {
+        "x": 525,
+        "y": 431.1
+      },
+      "bounds": {
+        "x": 517,
+        "y": 423.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "0",
+      "path": "(render-hook root)/1/0/0/1/1/3/1/1",
+      "center": {
+        "x": 525,
+        "y": 491.1
+      },
+      "bounds": {
+        "x": 521,
+        "y": 483.82,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/3/2/1",
+      "center": {
+        "x": 525,
+        "y": 551.1
+      },
+      "bounds": {
+        "x": 517,
+        "y": 543.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/3/3/1",
+      "center": {
+        "x": 525,
+        "y": 611.1
+      },
+      "bounds": {
+        "x": 517,
+        "y": 603.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "30",
+      "path": "(render-hook root)/1/0/0/1/1/3/4/1",
+      "center": {
+        "x": 473,
+        "y": 461.1
+      },
+      "bounds": {
+        "x": 465.04,
+        "y": 453.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/3/5/1",
+      "center": {
+        "x": 473,
+        "y": 521.1
+      },
+      "bounds": {
+        "x": 465.04,
+        "y": 513.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/3/6/1",
+      "center": {
+        "x": 473,
+        "y": 581.1
+      },
+      "bounds": {
+        "x": 465.04,
+        "y": 573.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/3/7/1",
+      "center": {
+        "x": 421.1,
+        "y": 491.1
+      },
+      "bounds": {
+        "x": 413.08,
+        "y": 483.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/3/8/1",
+      "center": {
+        "x": 421.1,
+        "y": 551.1
+      },
+      "bounds": {
+        "x": 413.08,
+        "y": 543.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/3/9/1",
+      "center": {
+        "x": 369.1,
+        "y": 521.1
+      },
+      "bounds": {
+        "x": 361.12,
+        "y": 513.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "20",
+      "path": "(render-hook root)/1/0/0/1/1/4/0/1",
+      "center": {
+        "x": 473,
+        "y": 341
+      },
+      "bounds": {
+        "x": 465,
+        "y": 334,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "0",
+      "path": "(render-hook root)/1/0/0/1/1/4/1/1",
+      "center": {
+        "x": 421,
+        "y": 371
+      },
+      "bounds": {
+        "x": 417.04,
+        "y": 364,
+        "width": 8,
+        "height": 14
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/4/2/1",
+      "center": {
+        "x": 369.1,
+        "y": 401
+      },
+      "bounds": {
+        "x": 361.08,
+        "y": 394,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/4/3/1",
+      "center": {
+        "x": 317.1,
+        "y": 431
+      },
+      "bounds": {
+        "x": 309.12,
+        "y": 424,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "30",
+      "path": "(render-hook root)/1/0/0/1/1/4/4/1",
+      "center": {
+        "x": 421,
+        "y": 311
+      },
+      "bounds": {
+        "x": 413.04,
+        "y": 304,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/4/5/1",
+      "center": {
+        "x": 369.1,
+        "y": 341
+      },
+      "bounds": {
+        "x": 361.08,
+        "y": 334,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/4/6/1",
+      "center": {
+        "x": 317.1,
+        "y": 371
+      },
+      "bounds": {
+        "x": 309.12,
+        "y": 364,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/4/7/1",
+      "center": {
+        "x": 369.1,
+        "y": 281
+      },
+      "bounds": {
+        "x": 361.08,
+        "y": 274,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/4/8/1",
+      "center": {
+        "x": 317.1,
+        "y": 311
+      },
+      "bounds": {
+        "x": 309.12,
+        "y": 304,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/4/9/1",
+      "center": {
+        "x": 317.1,
+        "y": 251
+      },
+      "bounds": {
+        "x": 309.12,
+        "y": 244,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "text": "0",
+      "path": "(render-hook root)/1/0/0/1/1/5/0/1",
+      "center": {
+        "x": 525,
+        "y": 250.9
+      },
+      "bounds": {
+        "x": 521,
+        "y": 243.68,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "0",
+      "path": "(render-hook root)/1/0/0/1/1/5/1/1",
+      "center": {
+        "x": 473,
+        "y": 220.9
+      },
+      "bounds": {
+        "x": 469.04,
+        "y": 213.68,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/5/2/1",
+      "center": {
+        "x": 421.1,
+        "y": 190.9
+      },
+      "bounds": {
+        "x": 413.08,
+        "y": 183.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/5/3/1",
+      "center": {
+        "x": 369.1,
+        "y": 160.9
+      },
+      "bounds": {
+        "x": 361.12,
+        "y": 153.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "30",
+      "path": "(render-hook root)/1/0/0/1/1/5/4/1",
+      "center": {
+        "x": 525,
+        "y": 190.9
+      },
+      "bounds": {
+        "x": 517,
+        "y": 183.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "0",
+      "path": "(render-hook root)/1/0/0/1/1/5/5/1",
+      "center": {
+        "x": 473,
+        "y": 160.9
+      },
+      "bounds": {
+        "x": 469.04,
+        "y": 153.68,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/5/6/1",
+      "center": {
+        "x": 421.1,
+        "y": 130.9
+      },
+      "bounds": {
+        "x": 413.08,
+        "y": 123.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "40",
+      "path": "(render-hook root)/1/0/0/1/1/5/7/1",
+      "center": {
+        "x": 525,
+        "y": 130.9
+      },
+      "bounds": {
+        "x": 517,
+        "y": 123.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/5/8/1",
+      "center": {
+        "x": 473,
+        "y": 100.9
+      },
+      "bounds": {
+        "x": 465.04,
+        "y": 93.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "50",
+      "path": "(render-hook root)/1/0/0/1/1/5/9/1",
+      "center": {
+        "x": 525,
+        "y": 70.9
+      },
+      "bounds": {
+        "x": 517,
+        "y": 63.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "text": "96",
+      "path": "(render-hook root)/1/0/1/3",
+      "center": {
+        "x": 250.5,
+        "y": 115.5
+      },
+      "bounds": {
+        "x": 235,
+        "y": 100,
+        "width": 31,
+        "height": 31
+      }
+    },
+    {
+      "text": "振り返り",
+      "path": "(render-hook root)/1/0/5/0/0",
+      "center": {
+        "x": 90,
+        "y": 35.5
+      },
+      "bounds": {
+        "x": 46,
+        "y": 21,
+        "width": 88,
+        "height": 29
+      }
+    }
+  ],
+  "images": [
+    {
+      "file": "images/ui/skill_board/bg.jpg",
+      "key": "images/ui/skill_board/bg.jpg@0,0,1501x1000",
+      "path": "(render-hook root)/1/0/0/1/0",
+      "center": {
+        "x": 568,
+        "y": 320
+      },
+      "bounds": {
+        "x": -182.5,
+        "y": -180,
+        "width": 1501,
+        "height": 1000
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/0",
+      "center": {
+        "x": 620,
+        "y": 229.9
+      },
+      "bounds": {
+        "x": 585,
+        "y": 199.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/1/0/0/1/1/0/0/0",
+      "center": {
+        "x": 620,
+        "y": 224.9
+      },
+      "bounds": {
+        "x": 602,
+        "y": 206.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_503",
+      "key": "text_503@0,0,16x29",
+      "path": "(render-hook root)/1/0/0/1/1/0/0/1",
+      "center": {
+        "x": 629,
+        "y": 250.9
+      },
+      "bounds": {
+        "x": 625,
+        "y": 243.68,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/1",
+      "center": {
+        "x": 620,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 585,
+        "y": 139.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/0/1/0",
+      "center": {
+        "x": 620,
+        "y": 164.9
+      },
+      "bounds": {
+        "x": 602,
+        "y": 146.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_505",
+      "key": "text_505@0,0,16x29",
+      "path": "(render-hook root)/1/0/0/1/1/0/1/1",
+      "center": {
+        "x": 629,
+        "y": 190.9
+      },
+      "bounds": {
+        "x": 625,
+        "y": 183.68,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/2",
+      "center": {
+        "x": 620,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 585,
+        "y": 79.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/0/2/0",
+      "center": {
+        "x": 620,
+        "y": 104.9
+      },
+      "bounds": {
+        "x": 602,
+        "y": 86.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_507",
+      "key": "text_507@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/0/2/1",
+      "center": {
+        "x": 629,
+        "y": 130.9
+      },
+      "bounds": {
+        "x": 621,
+        "y": 123.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_white.png",
+      "key": "layer_skill_panel_white.png@499,543,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/2/2",
+      "center": {
+        "x": 620,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 585,
+        "y": 79.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/0/2/3",
+      "center": {
+        "x": 620,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 594.75,
+        "y": 81.93,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/3",
+      "center": {
+        "x": 620,
+        "y": 49.9
+      },
+      "bounds": {
+        "x": 585,
+        "y": 19.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20016.png",
+      "key": "passive_skills/icon/20016.png@1,521,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/0/3/0",
+      "center": {
+        "x": 620,
+        "y": 44.9
+      },
+      "bounds": {
+        "x": 602,
+        "y": 26.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_509",
+      "key": "text_509@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/0/3/1",
+      "center": {
+        "x": 629,
+        "y": 70.9
+      },
+      "bounds": {
+        "x": 621,
+        "y": 63.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/3/2",
+      "center": {
+        "x": 620,
+        "y": 49.9
+      },
+      "bounds": {
+        "x": 585,
+        "y": 19.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/0/3/3",
+      "center": {
+        "x": 620,
+        "y": 49.9
+      },
+      "bounds": {
+        "x": 594.75,
+        "y": 21.93,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/4",
+      "center": {
+        "x": 672,
+        "y": 199.9
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 169.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20016.png",
+      "key": "passive_skills/icon/20016.png@1,521,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/0/4/0",
+      "center": {
+        "x": 672,
+        "y": 194.9
+      },
+      "bounds": {
+        "x": 653.96,
+        "y": 176.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_511",
+      "key": "text_511@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/0/4/1",
+      "center": {
+        "x": 681,
+        "y": 220.9
+      },
+      "bounds": {
+        "x": 672.96,
+        "y": 213.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_white.png",
+      "key": "layer_skill_panel_white.png@499,543,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/4/2",
+      "center": {
+        "x": 672,
+        "y": 199.9
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 169.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/0/4/3",
+      "center": {
+        "x": 672,
+        "y": 199.9
+      },
+      "bounds": {
+        "x": 646.71,
+        "y": 171.93,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/5",
+      "center": {
+        "x": 672,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 109.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90006.png",
+      "key": "limit_break_skills/icon/90006.png@147,77,68x71",
+      "path": "(render-hook root)/1/0/0/1/1/0/5/0",
+      "center": {
+        "x": 672,
+        "y": 134.9
+      },
+      "bounds": {
+        "x": 653.96,
+        "y": 116.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_513",
+      "key": "text_513@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/0/5/1",
+      "center": {
+        "x": 681,
+        "y": 160.9
+      },
+      "bounds": {
+        "x": 672.96,
+        "y": 153.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_white.png",
+      "key": "layer_skill_panel_white.png@499,543,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/5/2",
+      "center": {
+        "x": 672,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 109.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/0/5/3",
+      "center": {
+        "x": 672,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 646.71,
+        "y": 111.93,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/6",
+      "center": {
+        "x": 672,
+        "y": 79.9
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 49.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90003.png",
+      "key": "limit_break_skills/icon/90003.png@73,227,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/0/6/0",
+      "center": {
+        "x": 672,
+        "y": 74.9
+      },
+      "bounds": {
+        "x": 653.96,
+        "y": 56.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_515",
+      "key": "text_515@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/0/6/1",
+      "center": {
+        "x": 681,
+        "y": 100.9
+      },
+      "bounds": {
+        "x": 672.96,
+        "y": 93.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/6/2",
+      "center": {
+        "x": 672,
+        "y": 79.9
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 49.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/0/6/3",
+      "center": {
+        "x": 672,
+        "y": 79.9
+      },
+      "bounds": {
+        "x": 646.71,
+        "y": 51.93,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base_gold.png",
+      "key": "skill_panel_base_gold.png@499,791,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/7",
+      "center": {
+        "x": 723.9,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 688.92,
+        "y": 139.68,
+        "width": 70,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "passive_skills/icon/20016.png",
+      "key": "passive_skills/icon/20016.png@1,521,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/0/7/0",
+      "center": {
+        "x": 723.9,
+        "y": 164.9
+      },
+      "bounds": {
+        "x": 705.92,
+        "y": 146.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_517",
+      "key": "text_517@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/0/7/1",
+      "center": {
+        "x": 732.9,
+        "y": 190.9
+      },
+      "bounds": {
+        "x": 724.92,
+        "y": 183.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/7/2",
+      "center": {
+        "x": 723.9,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 688.92,
+        "y": 139.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock_gold.png",
+      "key": "skill_panel_lock_gold.png@681,384,107x121",
+      "path": "(render-hook root)/1/0/0/1/1/0/7/3",
+      "center": {
+        "x": 723.9,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 697.17,
+        "y": 139.68,
+        "width": 53.5,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/8",
+      "center": {
+        "x": 723.9,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 688.92,
+        "y": 79.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/0/8/0",
+      "center": {
+        "x": 723.9,
+        "y": 104.9
+      },
+      "bounds": {
+        "x": 705.92,
+        "y": 86.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_519",
+      "key": "text_519@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/0/8/1",
+      "center": {
+        "x": 732.9,
+        "y": 130.9
+      },
+      "bounds": {
+        "x": 724.92,
+        "y": 123.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/8/2",
+      "center": {
+        "x": 723.9,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 688.92,
+        "y": 79.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/0/8/3",
+      "center": {
+        "x": 723.9,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 698.67,
+        "y": 81.93,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base_gold.png",
+      "key": "skill_panel_base_gold.png@499,791,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/9",
+      "center": {
+        "x": 775.9,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 740.88,
+        "y": 109.68,
+        "width": 70,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "active_skills/icon/10003.png",
+      "key": "active_skills/icon/10003.png@1,153,72x72",
+      "path": "(render-hook root)/1/0/0/1/1/0/9/0",
+      "center": {
+        "x": 775.9,
+        "y": 134.9
+      },
+      "bounds": {
+        "x": 757.88,
+        "y": 116.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_521",
+      "key": "text_521@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/0/9/1",
+      "center": {
+        "x": 784.9,
+        "y": 160.9
+      },
+      "bounds": {
+        "x": 776.88,
+        "y": 153.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/0/9/2",
+      "center": {
+        "x": 775.9,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 740.88,
+        "y": 109.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock_gold.png",
+      "key": "skill_panel_lock_gold.png@681,384,107x121",
+      "path": "(render-hook root)/1/0/0/1/1/0/9/3",
+      "center": {
+        "x": 775.9,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 749.13,
+        "y": 109.68,
+        "width": 53.5,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/0",
+      "center": {
+        "x": 672,
+        "y": 320
+      },
+      "bounds": {
+        "x": 637,
+        "y": 290,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/1/0/0",
+      "center": {
+        "x": 672,
+        "y": 315
+      },
+      "bounds": {
+        "x": 654,
+        "y": 297,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_523",
+      "key": "text_523@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/1/0/1",
+      "center": {
+        "x": 681,
+        "y": 341
+      },
+      "bounds": {
+        "x": 673,
+        "y": 334,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_white.png",
+      "key": "layer_skill_panel_white.png@499,543,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/0/2",
+      "center": {
+        "x": 672,
+        "y": 320
+      },
+      "bounds": {
+        "x": 637,
+        "y": 290,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/1",
+      "center": {
+        "x": 724,
+        "y": 290
+      },
+      "bounds": {
+        "x": 688.96,
+        "y": 260,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/1/0/0/1/1/1/1/0",
+      "center": {
+        "x": 724,
+        "y": 285
+      },
+      "bounds": {
+        "x": 705.96,
+        "y": 267,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_525",
+      "key": "text_525@0,0,16x29",
+      "path": "(render-hook root)/1/0/0/1/1/1/1/1",
+      "center": {
+        "x": 733,
+        "y": 311
+      },
+      "bounds": {
+        "x": 728.96,
+        "y": 304,
+        "width": 8,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/1/2",
+      "center": {
+        "x": 724,
+        "y": 290
+      },
+      "bounds": {
+        "x": 688.96,
+        "y": 260,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/2",
+      "center": {
+        "x": 775.9,
+        "y": 260
+      },
+      "bounds": {
+        "x": 740.92,
+        "y": 230,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/1/2/0",
+      "center": {
+        "x": 775.9,
+        "y": 255
+      },
+      "bounds": {
+        "x": 757.92,
+        "y": 237,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_527",
+      "key": "text_527@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/1/2/1",
+      "center": {
+        "x": 784.9,
+        "y": 281
+      },
+      "bounds": {
+        "x": 776.92,
+        "y": 274,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/2/2",
+      "center": {
+        "x": 775.9,
+        "y": 260
+      },
+      "bounds": {
+        "x": 740.92,
+        "y": 230,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/1/2/3",
+      "center": {
+        "x": 775.9,
+        "y": 260
+      },
+      "bounds": {
+        "x": 750.67,
+        "y": 232,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/3",
+      "center": {
+        "x": 827.9,
+        "y": 230
+      },
+      "bounds": {
+        "x": 792.88,
+        "y": 200,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/1/3/0",
+      "center": {
+        "x": 827.9,
+        "y": 225
+      },
+      "bounds": {
+        "x": 809.88,
+        "y": 207,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_529",
+      "key": "text_529@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/1/3/1",
+      "center": {
+        "x": 836.9,
+        "y": 251
+      },
+      "bounds": {
+        "x": 828.88,
+        "y": 244,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/3/2",
+      "center": {
+        "x": 827.9,
+        "y": 230
+      },
+      "bounds": {
+        "x": 792.88,
+        "y": 200,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/1/3/3",
+      "center": {
+        "x": 827.9,
+        "y": 230
+      },
+      "bounds": {
+        "x": 802.63,
+        "y": 202,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/4",
+      "center": {
+        "x": 724,
+        "y": 350
+      },
+      "bounds": {
+        "x": 688.96,
+        "y": 320,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/1/4/0",
+      "center": {
+        "x": 724,
+        "y": 345
+      },
+      "bounds": {
+        "x": 705.96,
+        "y": 327,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_531",
+      "key": "text_531@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/1/4/1",
+      "center": {
+        "x": 733,
+        "y": 371
+      },
+      "bounds": {
+        "x": 724.96,
+        "y": 364,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/4/2",
+      "center": {
+        "x": 724,
+        "y": 350
+      },
+      "bounds": {
+        "x": 688.96,
+        "y": 320,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/5",
+      "center": {
+        "x": 775.9,
+        "y": 320
+      },
+      "bounds": {
+        "x": 740.92,
+        "y": 290,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90004.png",
+      "key": "limit_break_skills/icon/90004.png@145,227,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/1/5/0",
+      "center": {
+        "x": 775.9,
+        "y": 315
+      },
+      "bounds": {
+        "x": 757.92,
+        "y": 297,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_533",
+      "key": "text_533@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/1/5/1",
+      "center": {
+        "x": 784.9,
+        "y": 341
+      },
+      "bounds": {
+        "x": 776.92,
+        "y": 334,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/5/2",
+      "center": {
+        "x": 775.9,
+        "y": 320
+      },
+      "bounds": {
+        "x": 740.92,
+        "y": 290,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/6",
+      "center": {
+        "x": 827.9,
+        "y": 290
+      },
+      "bounds": {
+        "x": 792.88,
+        "y": 260,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/1/6/0",
+      "center": {
+        "x": 827.9,
+        "y": 285
+      },
+      "bounds": {
+        "x": 809.88,
+        "y": 267,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_535",
+      "key": "text_535@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/1/6/1",
+      "center": {
+        "x": 836.9,
+        "y": 311
+      },
+      "bounds": {
+        "x": 828.88,
+        "y": 304,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/6/2",
+      "center": {
+        "x": 827.9,
+        "y": 290
+      },
+      "bounds": {
+        "x": 792.88,
+        "y": 260,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base_gold.png",
+      "key": "skill_panel_base_gold.png@499,791,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/7",
+      "center": {
+        "x": 775.9,
+        "y": 380
+      },
+      "bounds": {
+        "x": 740.92,
+        "y": 349.75,
+        "width": 70,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/1/7/0",
+      "center": {
+        "x": 775.9,
+        "y": 375
+      },
+      "bounds": {
+        "x": 757.92,
+        "y": 357,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_537",
+      "key": "text_537@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/1/7/1",
+      "center": {
+        "x": 784.9,
+        "y": 401
+      },
+      "bounds": {
+        "x": 776.92,
+        "y": 394,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/7/2",
+      "center": {
+        "x": 775.9,
+        "y": 380
+      },
+      "bounds": {
+        "x": 740.92,
+        "y": 350,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock_gold.png",
+      "key": "skill_panel_lock_gold.png@681,384,107x121",
+      "path": "(render-hook root)/1/0/0/1/1/1/7/3",
+      "center": {
+        "x": 775.9,
+        "y": 380
+      },
+      "bounds": {
+        "x": 749.17,
+        "y": 349.75,
+        "width": 53.5,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/8",
+      "center": {
+        "x": 827.9,
+        "y": 350
+      },
+      "bounds": {
+        "x": 792.88,
+        "y": 320,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/1/8/0",
+      "center": {
+        "x": 827.9,
+        "y": 345
+      },
+      "bounds": {
+        "x": 809.88,
+        "y": 327,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_539",
+      "key": "text_539@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/1/8/1",
+      "center": {
+        "x": 836.9,
+        "y": 371
+      },
+      "bounds": {
+        "x": 828.88,
+        "y": 364,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/8/2",
+      "center": {
+        "x": 827.9,
+        "y": 350
+      },
+      "bounds": {
+        "x": 792.88,
+        "y": 320,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base_gold.png",
+      "key": "skill_panel_base_gold.png@499,791,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/9",
+      "center": {
+        "x": 827.9,
+        "y": 410
+      },
+      "bounds": {
+        "x": 792.88,
+        "y": 379.75,
+        "width": 70,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/1/0/0/1/1/1/9/0",
+      "center": {
+        "x": 827.9,
+        "y": 405
+      },
+      "bounds": {
+        "x": 809.88,
+        "y": 387,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_541",
+      "key": "text_541@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/1/9/1",
+      "center": {
+        "x": 836.9,
+        "y": 431
+      },
+      "bounds": {
+        "x": 828.88,
+        "y": 424,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/1/9/2",
+      "center": {
+        "x": 827.9,
+        "y": 410
+      },
+      "bounds": {
+        "x": 792.88,
+        "y": 380,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock_gold.png",
+      "key": "skill_panel_lock_gold.png@681,384,107x121",
+      "path": "(render-hook root)/1/0/0/1/1/1/9/3",
+      "center": {
+        "x": 827.9,
+        "y": 410
+      },
+      "bounds": {
+        "x": 801.13,
+        "y": 379.75,
+        "width": 53.5,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/0",
+      "center": {
+        "x": 620,
+        "y": 410.1
+      },
+      "bounds": {
+        "x": 585,
+        "y": 380.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/2/0/0",
+      "center": {
+        "x": 620,
+        "y": 405.1
+      },
+      "bounds": {
+        "x": 602,
+        "y": 387.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_543",
+      "key": "text_543@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/2/0/1",
+      "center": {
+        "x": 629,
+        "y": 431.1
+      },
+      "bounds": {
+        "x": 621,
+        "y": 423.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_white.png",
+      "key": "layer_skill_panel_white.png@499,543,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/0/2",
+      "center": {
+        "x": 620,
+        "y": 410.1
+      },
+      "bounds": {
+        "x": 585,
+        "y": 380.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/1",
+      "center": {
+        "x": 672,
+        "y": 440.1
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 410.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/1/0/0/1/1/2/1/0",
+      "center": {
+        "x": 672,
+        "y": 435.1
+      },
+      "bounds": {
+        "x": 653.96,
+        "y": 417.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_545",
+      "key": "text_545@0,0,16x29",
+      "path": "(render-hook root)/1/0/0/1/1/2/1/1",
+      "center": {
+        "x": 681,
+        "y": 461.1
+      },
+      "bounds": {
+        "x": 676.96,
+        "y": 453.82,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/1/2",
+      "center": {
+        "x": 672,
+        "y": 440.1
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 410.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/2",
+      "center": {
+        "x": 723.9,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 688.92,
+        "y": 440.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/2/2/0",
+      "center": {
+        "x": 723.9,
+        "y": 465.1
+      },
+      "bounds": {
+        "x": 705.92,
+        "y": 447.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_547",
+      "key": "text_547@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/2/2/1",
+      "center": {
+        "x": 732.9,
+        "y": 491.1
+      },
+      "bounds": {
+        "x": 724.92,
+        "y": 483.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/2/2",
+      "center": {
+        "x": 723.9,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 688.92,
+        "y": 440.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/2/2/3",
+      "center": {
+        "x": 723.9,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 698.67,
+        "y": 442.07,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/3",
+      "center": {
+        "x": 775.9,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 740.88,
+        "y": 470.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/2/3/0",
+      "center": {
+        "x": 775.9,
+        "y": 495.1
+      },
+      "bounds": {
+        "x": 757.88,
+        "y": 477.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_549",
+      "key": "text_549@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/2/3/1",
+      "center": {
+        "x": 784.9,
+        "y": 521.1
+      },
+      "bounds": {
+        "x": 776.88,
+        "y": 513.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/3/2",
+      "center": {
+        "x": 775.9,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 740.88,
+        "y": 470.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/2/3/3",
+      "center": {
+        "x": 775.9,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 750.63,
+        "y": 472.07,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/4",
+      "center": {
+        "x": 620,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 585,
+        "y": 440.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/2/4/0",
+      "center": {
+        "x": 620,
+        "y": 465.1
+      },
+      "bounds": {
+        "x": 602,
+        "y": 447.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_551",
+      "key": "text_551@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/2/4/1",
+      "center": {
+        "x": 629,
+        "y": 491.1
+      },
+      "bounds": {
+        "x": 621,
+        "y": 483.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/4/2",
+      "center": {
+        "x": 620,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 585,
+        "y": 440.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/5",
+      "center": {
+        "x": 672,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 470.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90004.png",
+      "key": "limit_break_skills/icon/90004.png@145,227,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/2/5/0",
+      "center": {
+        "x": 672,
+        "y": 495.1
+      },
+      "bounds": {
+        "x": 653.96,
+        "y": 477.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_553",
+      "key": "text_553@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/2/5/1",
+      "center": {
+        "x": 681,
+        "y": 521.1
+      },
+      "bounds": {
+        "x": 672.96,
+        "y": 513.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/5/2",
+      "center": {
+        "x": 672,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 470.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/6",
+      "center": {
+        "x": 723.9,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 688.92,
+        "y": 500.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/2/6/0",
+      "center": {
+        "x": 723.9,
+        "y": 525.1
+      },
+      "bounds": {
+        "x": 705.92,
+        "y": 507.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_555",
+      "key": "text_555@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/2/6/1",
+      "center": {
+        "x": 732.9,
+        "y": 551.1
+      },
+      "bounds": {
+        "x": 724.92,
+        "y": 543.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/6/2",
+      "center": {
+        "x": 723.9,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 688.92,
+        "y": 500.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base_gold.png",
+      "key": "skill_panel_base_gold.png@499,791,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/7",
+      "center": {
+        "x": 620,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 585,
+        "y": 499.82,
+        "width": 70,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/2/7/0",
+      "center": {
+        "x": 620,
+        "y": 525.1
+      },
+      "bounds": {
+        "x": 602,
+        "y": 507.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_557",
+      "key": "text_557@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/2/7/1",
+      "center": {
+        "x": 629,
+        "y": 551.1
+      },
+      "bounds": {
+        "x": 621,
+        "y": 543.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/7/2",
+      "center": {
+        "x": 620,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 585,
+        "y": 500.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock_gold.png",
+      "key": "skill_panel_lock_gold.png@681,384,107x121",
+      "path": "(render-hook root)/1/0/0/1/1/2/7/3",
+      "center": {
+        "x": 620,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 593.25,
+        "y": 499.82,
+        "width": 53.5,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/8",
+      "center": {
+        "x": 672,
+        "y": 560.1
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 530.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/2/8/0",
+      "center": {
+        "x": 672,
+        "y": 555.1
+      },
+      "bounds": {
+        "x": 653.96,
+        "y": 537.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_559",
+      "key": "text_559@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/2/8/1",
+      "center": {
+        "x": 681,
+        "y": 581.1
+      },
+      "bounds": {
+        "x": 672.96,
+        "y": 573.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/8/2",
+      "center": {
+        "x": 672,
+        "y": 560.1
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 530.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base_gold.png",
+      "key": "skill_panel_base_gold.png@499,791,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/9",
+      "center": {
+        "x": 620,
+        "y": 590.1
+      },
+      "bounds": {
+        "x": 585,
+        "y": 559.82,
+        "width": 70,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/1/0/0/1/1/2/9/0",
+      "center": {
+        "x": 620,
+        "y": 585.1
+      },
+      "bounds": {
+        "x": 602,
+        "y": 567.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_561",
+      "key": "text_561@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/2/9/1",
+      "center": {
+        "x": 629,
+        "y": 611.1
+      },
+      "bounds": {
+        "x": 621,
+        "y": 603.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/2/9/2",
+      "center": {
+        "x": 620,
+        "y": 590.1
+      },
+      "bounds": {
+        "x": 585,
+        "y": 560.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock_gold.png",
+      "key": "skill_panel_lock_gold.png@681,384,107x121",
+      "path": "(render-hook root)/1/0/0/1/1/2/9/3",
+      "center": {
+        "x": 620,
+        "y": 590.1
+      },
+      "bounds": {
+        "x": 593.25,
+        "y": 559.82,
+        "width": 53.5,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/0",
+      "center": {
+        "x": 516,
+        "y": 410.1
+      },
+      "bounds": {
+        "x": 481,
+        "y": 380.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/3/0/0",
+      "center": {
+        "x": 516,
+        "y": 405.1
+      },
+      "bounds": {
+        "x": 498,
+        "y": 387.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_563",
+      "key": "text_563@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/3/0/1",
+      "center": {
+        "x": 525,
+        "y": 431.1
+      },
+      "bounds": {
+        "x": 517,
+        "y": 423.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_white.png",
+      "key": "layer_skill_panel_white.png@499,543,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/0/2",
+      "center": {
+        "x": 516,
+        "y": 410.1
+      },
+      "bounds": {
+        "x": 481,
+        "y": 380.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/1",
+      "center": {
+        "x": 516,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 481,
+        "y": 440.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/1/0/0/1/1/3/1/0",
+      "center": {
+        "x": 516,
+        "y": 465.1
+      },
+      "bounds": {
+        "x": 498,
+        "y": 447.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_565",
+      "key": "text_565@0,0,16x29",
+      "path": "(render-hook root)/1/0/0/1/1/3/1/1",
+      "center": {
+        "x": 525,
+        "y": 491.1
+      },
+      "bounds": {
+        "x": 521,
+        "y": 483.82,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/1/2",
+      "center": {
+        "x": 516,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 481,
+        "y": 440.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/2",
+      "center": {
+        "x": 516,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 481,
+        "y": 500.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/3/2/0",
+      "center": {
+        "x": 516,
+        "y": 525.1
+      },
+      "bounds": {
+        "x": 498,
+        "y": 507.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_567",
+      "key": "text_567@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/3/2/1",
+      "center": {
+        "x": 525,
+        "y": 551.1
+      },
+      "bounds": {
+        "x": 517,
+        "y": 543.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/2/2",
+      "center": {
+        "x": 516,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 481,
+        "y": 500.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/3/2/3",
+      "center": {
+        "x": 516,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 490.75,
+        "y": 502.07,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/3",
+      "center": {
+        "x": 516,
+        "y": 590.1
+      },
+      "bounds": {
+        "x": 481,
+        "y": 560.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/3/3/0",
+      "center": {
+        "x": 516,
+        "y": 585.1
+      },
+      "bounds": {
+        "x": 498,
+        "y": 567.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_569",
+      "key": "text_569@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/3/3/1",
+      "center": {
+        "x": 525,
+        "y": 611.1
+      },
+      "bounds": {
+        "x": 517,
+        "y": 603.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/3/2",
+      "center": {
+        "x": 516,
+        "y": 590.1
+      },
+      "bounds": {
+        "x": 481,
+        "y": 560.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/3/3/3",
+      "center": {
+        "x": 516,
+        "y": 590.1
+      },
+      "bounds": {
+        "x": 490.75,
+        "y": 562.07,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/4",
+      "center": {
+        "x": 464,
+        "y": 440.1
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 410.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/3/4/0",
+      "center": {
+        "x": 464,
+        "y": 435.1
+      },
+      "bounds": {
+        "x": 446.04,
+        "y": 417.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_571",
+      "key": "text_571@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/3/4/1",
+      "center": {
+        "x": 473,
+        "y": 461.1
+      },
+      "bounds": {
+        "x": 465.04,
+        "y": 453.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/4/2",
+      "center": {
+        "x": 464,
+        "y": 440.1
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 410.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/5",
+      "center": {
+        "x": 464,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 470.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90004.png",
+      "key": "limit_break_skills/icon/90004.png@145,227,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/3/5/0",
+      "center": {
+        "x": 464,
+        "y": 495.1
+      },
+      "bounds": {
+        "x": 446.04,
+        "y": 477.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_573",
+      "key": "text_573@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/3/5/1",
+      "center": {
+        "x": 473,
+        "y": 521.1
+      },
+      "bounds": {
+        "x": 465.04,
+        "y": 513.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/5/2",
+      "center": {
+        "x": 464,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 470.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/6",
+      "center": {
+        "x": 464,
+        "y": 560.1
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 530.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/3/6/0",
+      "center": {
+        "x": 464,
+        "y": 555.1
+      },
+      "bounds": {
+        "x": 446.04,
+        "y": 537.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_575",
+      "key": "text_575@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/3/6/1",
+      "center": {
+        "x": 473,
+        "y": 581.1
+      },
+      "bounds": {
+        "x": 465.04,
+        "y": 573.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/6/2",
+      "center": {
+        "x": 464,
+        "y": 560.1
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 530.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base_gold.png",
+      "key": "skill_panel_base_gold.png@499,791,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/7",
+      "center": {
+        "x": 412.1,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 377.08,
+        "y": 439.82,
+        "width": 70,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/3/7/0",
+      "center": {
+        "x": 412.1,
+        "y": 465.1
+      },
+      "bounds": {
+        "x": 394.08,
+        "y": 447.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_577",
+      "key": "text_577@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/3/7/1",
+      "center": {
+        "x": 421.1,
+        "y": 491.1
+      },
+      "bounds": {
+        "x": 413.08,
+        "y": 483.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/7/2",
+      "center": {
+        "x": 412.1,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 377.08,
+        "y": 440.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock_gold.png",
+      "key": "skill_panel_lock_gold.png@681,384,107x121",
+      "path": "(render-hook root)/1/0/0/1/1/3/7/3",
+      "center": {
+        "x": 412.1,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 385.33,
+        "y": 439.82,
+        "width": 53.5,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/8",
+      "center": {
+        "x": 412.1,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 377.08,
+        "y": 500.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/3/8/0",
+      "center": {
+        "x": 412.1,
+        "y": 525.1
+      },
+      "bounds": {
+        "x": 394.08,
+        "y": 507.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_579",
+      "key": "text_579@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/3/8/1",
+      "center": {
+        "x": 421.1,
+        "y": 551.1
+      },
+      "bounds": {
+        "x": 413.08,
+        "y": 543.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/8/2",
+      "center": {
+        "x": 412.1,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 377.08,
+        "y": 500.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base_gold.png",
+      "key": "skill_panel_base_gold.png@499,791,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/9",
+      "center": {
+        "x": 360.1,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 325.12,
+        "y": 469.82,
+        "width": 70,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/1/0/0/1/1/3/9/0",
+      "center": {
+        "x": 360.1,
+        "y": 495.1
+      },
+      "bounds": {
+        "x": 342.12,
+        "y": 477.07,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_581",
+      "key": "text_581@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/3/9/1",
+      "center": {
+        "x": 369.1,
+        "y": 521.1
+      },
+      "bounds": {
+        "x": 361.12,
+        "y": 513.82,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/3/9/2",
+      "center": {
+        "x": 360.1,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 325.12,
+        "y": 470.07,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock_gold.png",
+      "key": "skill_panel_lock_gold.png@681,384,107x121",
+      "path": "(render-hook root)/1/0/0/1/1/3/9/3",
+      "center": {
+        "x": 360.1,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 333.37,
+        "y": 469.82,
+        "width": 53.5,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/0",
+      "center": {
+        "x": 464,
+        "y": 320
+      },
+      "bounds": {
+        "x": 429,
+        "y": 290,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/4/0/0",
+      "center": {
+        "x": 464,
+        "y": 315
+      },
+      "bounds": {
+        "x": 446,
+        "y": 297,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_583",
+      "key": "text_583@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/4/0/1",
+      "center": {
+        "x": 473,
+        "y": 341
+      },
+      "bounds": {
+        "x": 465,
+        "y": 334,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_white.png",
+      "key": "layer_skill_panel_white.png@499,543,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/0/2",
+      "center": {
+        "x": 464,
+        "y": 320
+      },
+      "bounds": {
+        "x": 429,
+        "y": 290,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/1",
+      "center": {
+        "x": 412,
+        "y": 350
+      },
+      "bounds": {
+        "x": 377.04,
+        "y": 320,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/1/0/0/1/1/4/1/0",
+      "center": {
+        "x": 412,
+        "y": 345
+      },
+      "bounds": {
+        "x": 394.04,
+        "y": 327,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_585",
+      "key": "text_585@0,0,16x29",
+      "path": "(render-hook root)/1/0/0/1/1/4/1/1",
+      "center": {
+        "x": 421,
+        "y": 371
+      },
+      "bounds": {
+        "x": 417.04,
+        "y": 364,
+        "width": 8,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/1/2",
+      "center": {
+        "x": 412,
+        "y": 350
+      },
+      "bounds": {
+        "x": 377.04,
+        "y": 320,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/2",
+      "center": {
+        "x": 360.1,
+        "y": 380
+      },
+      "bounds": {
+        "x": 325.08,
+        "y": 350,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/4/2/0",
+      "center": {
+        "x": 360.1,
+        "y": 375
+      },
+      "bounds": {
+        "x": 342.08,
+        "y": 357,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_587",
+      "key": "text_587@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/4/2/1",
+      "center": {
+        "x": 369.1,
+        "y": 401
+      },
+      "bounds": {
+        "x": 361.08,
+        "y": 394,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/2/2",
+      "center": {
+        "x": 360.1,
+        "y": 380
+      },
+      "bounds": {
+        "x": 325.08,
+        "y": 350,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/4/2/3",
+      "center": {
+        "x": 360.1,
+        "y": 380
+      },
+      "bounds": {
+        "x": 334.83,
+        "y": 352,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/3",
+      "center": {
+        "x": 308.1,
+        "y": 410
+      },
+      "bounds": {
+        "x": 273.12,
+        "y": 380,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/4/3/0",
+      "center": {
+        "x": 308.1,
+        "y": 405
+      },
+      "bounds": {
+        "x": 290.12,
+        "y": 387,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_589",
+      "key": "text_589@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/4/3/1",
+      "center": {
+        "x": 317.1,
+        "y": 431
+      },
+      "bounds": {
+        "x": 309.12,
+        "y": 424,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/3/2",
+      "center": {
+        "x": 308.1,
+        "y": 410
+      },
+      "bounds": {
+        "x": 273.12,
+        "y": 380,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/4/3/3",
+      "center": {
+        "x": 308.1,
+        "y": 410
+      },
+      "bounds": {
+        "x": 282.87,
+        "y": 382,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/4",
+      "center": {
+        "x": 412,
+        "y": 290
+      },
+      "bounds": {
+        "x": 377.04,
+        "y": 260,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/4/4/0",
+      "center": {
+        "x": 412,
+        "y": 285
+      },
+      "bounds": {
+        "x": 394.04,
+        "y": 267,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_591",
+      "key": "text_591@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/4/4/1",
+      "center": {
+        "x": 421,
+        "y": 311
+      },
+      "bounds": {
+        "x": 413.04,
+        "y": 304,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/4/2",
+      "center": {
+        "x": 412,
+        "y": 290
+      },
+      "bounds": {
+        "x": 377.04,
+        "y": 260,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/5",
+      "center": {
+        "x": 360.1,
+        "y": 320
+      },
+      "bounds": {
+        "x": 325.08,
+        "y": 290,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90004.png",
+      "key": "limit_break_skills/icon/90004.png@145,227,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/4/5/0",
+      "center": {
+        "x": 360.1,
+        "y": 315
+      },
+      "bounds": {
+        "x": 342.08,
+        "y": 297,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_593",
+      "key": "text_593@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/4/5/1",
+      "center": {
+        "x": 369.1,
+        "y": 341
+      },
+      "bounds": {
+        "x": 361.08,
+        "y": 334,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/5/2",
+      "center": {
+        "x": 360.1,
+        "y": 320
+      },
+      "bounds": {
+        "x": 325.08,
+        "y": 290,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/6",
+      "center": {
+        "x": 308.1,
+        "y": 350
+      },
+      "bounds": {
+        "x": 273.12,
+        "y": 320,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/4/6/0",
+      "center": {
+        "x": 308.1,
+        "y": 345
+      },
+      "bounds": {
+        "x": 290.12,
+        "y": 327,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_595",
+      "key": "text_595@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/4/6/1",
+      "center": {
+        "x": 317.1,
+        "y": 371
+      },
+      "bounds": {
+        "x": 309.12,
+        "y": 364,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/6/2",
+      "center": {
+        "x": 308.1,
+        "y": 350
+      },
+      "bounds": {
+        "x": 273.12,
+        "y": 320,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base_gold.png",
+      "key": "skill_panel_base_gold.png@499,791,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/7",
+      "center": {
+        "x": 360.1,
+        "y": 260
+      },
+      "bounds": {
+        "x": 325.08,
+        "y": 229.75,
+        "width": 70,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/4/7/0",
+      "center": {
+        "x": 360.1,
+        "y": 255
+      },
+      "bounds": {
+        "x": 342.08,
+        "y": 237,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_597",
+      "key": "text_597@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/4/7/1",
+      "center": {
+        "x": 369.1,
+        "y": 281
+      },
+      "bounds": {
+        "x": 361.08,
+        "y": 274,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/7/2",
+      "center": {
+        "x": 360.1,
+        "y": 260
+      },
+      "bounds": {
+        "x": 325.08,
+        "y": 230,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock_gold.png",
+      "key": "skill_panel_lock_gold.png@681,384,107x121",
+      "path": "(render-hook root)/1/0/0/1/1/4/7/3",
+      "center": {
+        "x": 360.1,
+        "y": 260
+      },
+      "bounds": {
+        "x": 333.33,
+        "y": 229.75,
+        "width": 53.5,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/8",
+      "center": {
+        "x": 308.1,
+        "y": 290
+      },
+      "bounds": {
+        "x": 273.12,
+        "y": 260,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/4/8/0",
+      "center": {
+        "x": 308.1,
+        "y": 285
+      },
+      "bounds": {
+        "x": 290.12,
+        "y": 267,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_599",
+      "key": "text_599@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/4/8/1",
+      "center": {
+        "x": 317.1,
+        "y": 311
+      },
+      "bounds": {
+        "x": 309.12,
+        "y": 304,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/8/2",
+      "center": {
+        "x": 308.1,
+        "y": 290
+      },
+      "bounds": {
+        "x": 273.12,
+        "y": 260,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base_gold.png",
+      "key": "skill_panel_base_gold.png@499,791,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/9",
+      "center": {
+        "x": 308.1,
+        "y": 230
+      },
+      "bounds": {
+        "x": 273.12,
+        "y": 199.75,
+        "width": 70,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/1/0/0/1/1/4/9/0",
+      "center": {
+        "x": 308.1,
+        "y": 225
+      },
+      "bounds": {
+        "x": 290.12,
+        "y": 207,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_601",
+      "key": "text_601@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/4/9/1",
+      "center": {
+        "x": 317.1,
+        "y": 251
+      },
+      "bounds": {
+        "x": 309.12,
+        "y": 244,
+        "width": 16,
+        "height": 14
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/4/9/2",
+      "center": {
+        "x": 308.1,
+        "y": 230
+      },
+      "bounds": {
+        "x": 273.12,
+        "y": 200,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock_gold.png",
+      "key": "skill_panel_lock_gold.png@681,384,107x121",
+      "path": "(render-hook root)/1/0/0/1/1/4/9/3",
+      "center": {
+        "x": 308.1,
+        "y": 230
+      },
+      "bounds": {
+        "x": 281.37,
+        "y": 199.75,
+        "width": 53.5,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/0",
+      "center": {
+        "x": 516,
+        "y": 229.9
+      },
+      "bounds": {
+        "x": 481,
+        "y": 199.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/5/0/0",
+      "center": {
+        "x": 516,
+        "y": 224.9
+      },
+      "bounds": {
+        "x": 498,
+        "y": 206.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_603",
+      "key": "text_603@0,0,16x29",
+      "path": "(render-hook root)/1/0/0/1/1/5/0/1",
+      "center": {
+        "x": 525,
+        "y": 250.9
+      },
+      "bounds": {
+        "x": 521,
+        "y": 243.68,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/1",
+      "center": {
+        "x": 464,
+        "y": 199.9
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 169.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/1/0/0/1/1/5/1/0",
+      "center": {
+        "x": 464,
+        "y": 194.9
+      },
+      "bounds": {
+        "x": 446.04,
+        "y": 176.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_605",
+      "key": "text_605@0,0,16x29",
+      "path": "(render-hook root)/1/0/0/1/1/5/1/1",
+      "center": {
+        "x": 473,
+        "y": 220.9
+      },
+      "bounds": {
+        "x": 469.04,
+        "y": 213.68,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/2",
+      "center": {
+        "x": 412.1,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 377.08,
+        "y": 139.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/5/2/0",
+      "center": {
+        "x": 412.1,
+        "y": 164.9
+      },
+      "bounds": {
+        "x": 394.08,
+        "y": 146.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_607",
+      "key": "text_607@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/5/2/1",
+      "center": {
+        "x": 421.1,
+        "y": 190.9
+      },
+      "bounds": {
+        "x": 413.08,
+        "y": 183.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_white.png",
+      "key": "layer_skill_panel_white.png@499,543,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/2/2",
+      "center": {
+        "x": 412.1,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 377.08,
+        "y": 139.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/5/2/3",
+      "center": {
+        "x": 412.1,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 386.83,
+        "y": 141.93,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/3",
+      "center": {
+        "x": 360.1,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 325.12,
+        "y": 109.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/5/3/0",
+      "center": {
+        "x": 360.1,
+        "y": 134.9
+      },
+      "bounds": {
+        "x": 342.12,
+        "y": 116.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_609",
+      "key": "text_609@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/5/3/1",
+      "center": {
+        "x": 369.1,
+        "y": 160.9
+      },
+      "bounds": {
+        "x": 361.12,
+        "y": 153.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/3/2",
+      "center": {
+        "x": 360.1,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 325.12,
+        "y": 109.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock.png",
+      "key": "skill_panel_lock.png@750,735,101x112",
+      "path": "(render-hook root)/1/0/0/1/1/5/3/3",
+      "center": {
+        "x": 360.1,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 334.87,
+        "y": 111.93,
+        "width": 50.5,
+        "height": 56
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/4",
+      "center": {
+        "x": 516,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 481,
+        "y": 139.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/5/4/0",
+      "center": {
+        "x": 516,
+        "y": 164.9
+      },
+      "bounds": {
+        "x": 498,
+        "y": 146.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_611",
+      "key": "text_611@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/5/4/1",
+      "center": {
+        "x": 525,
+        "y": 190.9
+      },
+      "bounds": {
+        "x": 517,
+        "y": 183.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_white.png",
+      "key": "layer_skill_panel_white.png@499,543,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/4/2",
+      "center": {
+        "x": 516,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 481,
+        "y": 139.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/5",
+      "center": {
+        "x": 464,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 109.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90004.png",
+      "key": "limit_break_skills/icon/90004.png@145,227,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/5/5/0",
+      "center": {
+        "x": 464,
+        "y": 134.9
+      },
+      "bounds": {
+        "x": 446.04,
+        "y": 116.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_613",
+      "key": "text_613@0,0,16x29",
+      "path": "(render-hook root)/1/0/0/1/1/5/5/1",
+      "center": {
+        "x": 473,
+        "y": 160.9
+      },
+      "bounds": {
+        "x": 469.04,
+        "y": 153.68,
+        "width": 8,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/6",
+      "center": {
+        "x": 412.1,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 377.08,
+        "y": 79.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "limit_break_skills/icon/90002.png",
+      "key": "limit_break_skills/icon/90002.png@219,225,68x69",
+      "path": "(render-hook root)/1/0/0/1/1/5/6/0",
+      "center": {
+        "x": 412.1,
+        "y": 104.9
+      },
+      "bounds": {
+        "x": 394.08,
+        "y": 86.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_615",
+      "key": "text_615@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/5/6/1",
+      "center": {
+        "x": 421.1,
+        "y": 130.9
+      },
+      "bounds": {
+        "x": 413.08,
+        "y": 123.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_white.png",
+      "key": "layer_skill_panel_white.png@499,543,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/6/2",
+      "center": {
+        "x": 412.1,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 377.08,
+        "y": 79.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base_gold.png",
+      "key": "skill_panel_base_gold.png@499,791,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/7",
+      "center": {
+        "x": 516,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 481,
+        "y": 79.68,
+        "width": 70,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/5/7/0",
+      "center": {
+        "x": 516,
+        "y": 104.9
+      },
+      "bounds": {
+        "x": 498,
+        "y": 86.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_617",
+      "key": "text_617@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/5/7/1",
+      "center": {
+        "x": 525,
+        "y": 130.9
+      },
+      "bounds": {
+        "x": 517,
+        "y": 123.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_white.png",
+      "key": "layer_skill_panel_white.png@499,543,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/7/2",
+      "center": {
+        "x": 516,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 481,
+        "y": 79.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock_gold.png",
+      "key": "skill_panel_lock_gold.png@681,384,107x121",
+      "path": "(render-hook root)/1/0/0/1/1/5/7/3",
+      "center": {
+        "x": 516,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 489.25,
+        "y": 79.68,
+        "width": 53.5,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "skill_panel_base.png",
+      "key": "skill_panel_base.png@499,667,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/8",
+      "center": {
+        "x": 464,
+        "y": 79.9
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 49.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "passive_skills/icon/20002.png",
+      "key": "passive_skills/icon/20002.png@77,1,72x61",
+      "path": "(render-hook root)/1/0/0/1/1/5/8/0",
+      "center": {
+        "x": 464,
+        "y": 74.9
+      },
+      "bounds": {
+        "x": 446.04,
+        "y": 56.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_619",
+      "key": "text_619@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/5/8/1",
+      "center": {
+        "x": 473,
+        "y": 100.9
+      },
+      "bounds": {
+        "x": 465.04,
+        "y": 93.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_white.png",
+      "key": "layer_skill_panel_white.png@499,543,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/8/2",
+      "center": {
+        "x": 464,
+        "y": 79.9
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 49.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_base_gold.png",
+      "key": "skill_panel_base_gold.png@499,791,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/9",
+      "center": {
+        "x": 516,
+        "y": 49.9
+      },
+      "bounds": {
+        "x": 481,
+        "y": 19.68,
+        "width": 70,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "active_skills/icon/10002.png",
+      "key": "active_skills/icon/10002.png@1,77,72x72",
+      "path": "(render-hook root)/1/0/0/1/1/5/9/0",
+      "center": {
+        "x": 516,
+        "y": 44.9
+      },
+      "bounds": {
+        "x": 498,
+        "y": 26.93,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "text_621",
+      "key": "text_621@0,0,32x29",
+      "path": "(render-hook root)/1/0/0/1/1/5/9/1",
+      "center": {
+        "x": 525,
+        "y": 70.9
+      },
+      "bounds": {
+        "x": 517,
+        "y": 63.68,
+        "width": 16,
+        "height": 14.5
+      }
+    },
+    {
+      "file": "layer_skill_panel_gray.png",
+      "key": "layer_skill_panel_gray.png@797,185,140x120",
+      "path": "(render-hook root)/1/0/0/1/1/5/9/2",
+      "center": {
+        "x": 516,
+        "y": 49.9
+      },
+      "bounds": {
+        "x": 481,
+        "y": 19.93,
+        "width": 70,
+        "height": 60
+      }
+    },
+    {
+      "file": "skill_panel_lock_gold.png",
+      "key": "skill_panel_lock_gold.png@681,384,107x121",
+      "path": "(render-hook root)/1/0/0/1/1/5/9/3",
+      "center": {
+        "x": 516,
+        "y": 49.9
+      },
+      "bounds": {
+        "x": 489.25,
+        "y": 19.68,
+        "width": 53.5,
+        "height": 60.5
+      }
+    },
+    {
+      "file": "images/content/idols/skill_panel/ba97d7c2b392de885ad3867914662e90_1040110060.png",
+      "key": "images/content/idols/skill_panel/ba97d7c2b392de885ad3867914662e90_1040110060.png@0,0,68x68",
+      "path": "(render-hook root)/1/0/0/1/3",
+      "center": {
+        "x": 591,
+        "y": 280.2
+      },
+      "bounds": {
+        "x": 574,
+        "y": 263.16,
+        "width": 34,
+        "height": 34
+      }
+    },
+    {
+      "file": "images/content/support_idols/skill_panel/b5898d6b7f82f4e3b3cb14db145135b5_2040030230.png",
+      "key": "images/content/support_idols/skill_panel/b5898d6b7f82f4e3b3cb14db145135b5_2040030230.png@0,0,68x68",
+      "path": "(render-hook root)/1/0/0/1/4",
+      "center": {
+        "x": 614,
+        "y": 320
+      },
+      "bounds": {
+        "x": 597,
+        "y": 303,
+        "width": 34,
+        "height": 34
+      }
+    },
+    {
+      "file": "images/content/support_idols/skill_panel/6e3a7bd2115bddc8ae59ef51f7a3cc3b_2040240200.png",
+      "key": "images/content/support_idols/skill_panel/6e3a7bd2115bddc8ae59ef51f7a3cc3b_2040240200.png@0,0,68x68",
+      "path": "(render-hook root)/1/0/0/1/5",
+      "center": {
+        "x": 591,
+        "y": 359.8
+      },
+      "bounds": {
+        "x": 574,
+        "y": 342.84,
+        "width": 34,
+        "height": 34
+      }
+    },
+    {
+      "file": "images/content/support_idols/skill_panel/16afbebcd6486e08edbb8a404615adb6_2040090220.png",
+      "key": "images/content/support_idols/skill_panel/16afbebcd6486e08edbb8a404615adb6_2040090220.png@0,0,68x68",
+      "path": "(render-hook root)/1/0/0/1/6",
+      "center": {
+        "x": 545,
+        "y": 359.8
+      },
+      "bounds": {
+        "x": 528,
+        "y": 342.84,
+        "width": 34,
+        "height": 34
+      }
+    },
+    {
+      "file": "images/content/support_idols/skill_panel/75ceb43abade400df400cee620f6f513_2040060220.png",
+      "key": "images/content/support_idols/skill_panel/75ceb43abade400df400cee620f6f513_2040060220.png@0,0,68x68",
+      "path": "(render-hook root)/1/0/0/1/7",
+      "center": {
+        "x": 522,
+        "y": 320
+      },
+      "bounds": {
+        "x": 505,
+        "y": 303,
+        "width": 34,
+        "height": 34
+      }
+    },
+    {
+      "file": "images/content/support_idols/skill_panel/3b1cd4541516d53ff94df3cc15a27fc7_2040270110.png",
+      "key": "images/content/support_idols/skill_panel/3b1cd4541516d53ff94df3cc15a27fc7_2040270110.png@0,0,68x68",
+      "path": "(render-hook root)/1/0/0/1/8",
+      "center": {
+        "x": 545,
+        "y": 280.2
+      },
+      "bounds": {
+        "x": 528,
+        "y": 263.16,
+        "width": 34,
+        "height": 34
+      }
+    },
+    {
+      "file": "images/content/idols/fes_skill_panel/ba97d7c2b392de885ad3867914662e90_1040110060.png",
+      "key": "images/content/idols/fes_skill_panel/ba97d7c2b392de885ad3867914662e90_1040110060.png@0,0,90x90",
+      "path": "(render-hook root)/1/0/0/1/9",
+      "center": {
+        "x": 568,
+        "y": 320
+      },
+      "bounds": {
+        "x": 545.5,
+        "y": 297.5,
+        "width": 45,
+        "height": 45
+      }
+    },
+    {
+      "file": "produce_idol_overview_base.png",
+      "key": "produce_idol_overview_base.png@625,1,287x124",
+      "path": "(render-hook root)/1/0/1/0",
+      "center": {
+        "x": 143.5,
+        "y": 140
+      },
+      "bounds": {
+        "x": 0,
+        "y": 78,
+        "width": 287,
+        "height": 124
+      }
+    },
+    {
+      "file": "images/content/idols/icon/ba97d7c2b392de885ad3867914662e90_1040110060.png",
+      "key": "images/content/idols/icon/ba97d7c2b392de885ad3867914662e90_1040110060.png@0,0,96x96",
+      "path": "(render-hook root)/1/0/1/1",
+      "center": {
+        "x": 64,
+        "y": 137
+      },
+      "bounds": {
+        "x": 16,
+        "y": 89,
+        "width": 96,
+        "height": 96
+      }
+    },
+    {
+      "file": "icon_status_sp.png",
+      "key": "icon_status_sp.png@804,1047,28x28",
+      "path": "(render-hook root)/1/0/1/2",
+      "center": {
+        "x": 134,
+        "y": 115
+      },
+      "bounds": {
+        "x": 120,
+        "y": 101,
+        "width": 28,
+        "height": 28
+      }
+    },
+    {
+      "file": "text_501",
+      "key": "text_501@0,0,31x31",
+      "path": "(render-hook root)/1/0/1/3",
+      "center": {
+        "x": 250.5,
+        "y": 115.5
+      },
+      "bounds": {
+        "x": 235,
+        "y": 100,
+        "width": 31,
+        "height": 31
+      }
+    },
+    {
+      "file": "produce_idol_detail_button.png",
+      "key": "produce_idol_detail_button.png@787,735,148x38",
+      "path": "(render-hook root)/1/0/1/4",
+      "center": {
+        "x": 194,
+        "y": 161
+      },
+      "bounds": {
+        "x": 120,
+        "y": 142,
+        "width": 148,
+        "height": 38
+      }
+    },
+    {
+      "file": "delete_passive_skill_check_box_base.png",
+      "key": "delete_passive_skill_check_box_base.png@625,129,286x52",
+      "path": "(render-hook root)/1/0/2/0/0",
+      "center": {
+        "x": 143,
+        "y": 230
+      },
+      "bounds": {
+        "x": 0,
+        "y": 204,
+        "width": 286,
+        "height": 52
+      }
+    },
+    {
+      "file": "select_check_box_off.png",
+      "key": "select_check_box_off.png@859,911,48x48",
+      "path": "(render-hook root)/1/0/2/0/1",
+      "center": {
+        "x": 31,
+        "y": 228
+      },
+      "bounds": {
+        "x": 11,
+        "y": 208,
+        "width": 40,
+        "height": 40
+      }
+    },
+    {
+      "file": "zoom_in_button.png",
+      "key": "zoom_in_button.png@862,777,60x60",
+      "path": "(render-hook root)/1/0/3/2",
+      "center": {
+        "x": 1090,
+        "y": 231
+      },
+      "bounds": {
+        "x": 1060,
+        "y": 201,
+        "width": 60,
+        "height": 60
+      }
+    },
+    {
+      "file": "zoom_out_button.png",
+      "key": "zoom_out_button.png@863,433,60x60",
+      "path": "(render-hook root)/1/0/3/3",
+      "center": {
+        "x": 1090,
+        "y": 409
+      },
+      "bounds": {
+        "x": 1060,
+        "y": 379,
+        "width": 60,
+        "height": 60
+      }
+    },
+    {
+      "file": "common_header_base_l.png",
+      "key": "common_header_base_l.png@1,735,371x56",
+      "path": "(render-hook root)/1/0/5/0",
+      "center": {
+        "x": 185.5,
+        "y": 35
+      },
+      "bounds": {
+        "x": 0,
+        "y": 7,
+        "width": 371,
+        "height": 56
+      }
+    },
+    {
+      "file": "text_623",
+      "key": "text_623@0,0,88x29",
+      "path": "(render-hook root)/1/0/5/0/0",
+      "center": {
+        "x": 90,
+        "y": 35.5
+      },
+      "bounds": {
+        "x": 46,
+        "y": 21,
+        "width": 88,
+        "height": 29
+      }
+    },
+    {
+      "file": "question_circle_button.png",
+      "key": "question_circle_button.png@1,1570,36x36",
+      "path": "(render-hook root)/1/0/5/1",
+      "center": {
+        "x": 342,
+        "y": 34
+      },
+      "bounds": {
+        "x": 324,
+        "y": 16,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "back_button.png",
+      "key": "back_button.png@531,597,70x70",
+      "path": "(render-hook root)/1/0/5/2",
+      "center": {
+        "x": 51,
+        "y": 589
+      },
+      "bounds": {
+        "x": 16,
+        "y": 554,
+        "width": 70,
+        "height": 70
+      }
+    }
+  ],
+  "buttons": [
+    {
+      "name": "produceIdolDetailButton",
+      "path": "(render-hook root)/1/0/1/4",
+      "center": {
+        "x": 194,
+        "y": 161
+      },
+      "bounds": {
+        "x": 120,
+        "y": 142,
+        "width": 148,
+        "height": 38
+      },
+      "labels": [],
+      "texture": "produce_idol_detail_button.png@787,735,148x38",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "produceIdolDetailButton"
+    },
+    {
+      "name": "zoomInButton",
+      "path": "(render-hook root)/1/0/3/2",
+      "center": {
+        "x": 1090,
+        "y": 231
+      },
+      "bounds": {
+        "x": 1060,
+        "y": 201,
+        "width": 60,
+        "height": 60
+      },
+      "labels": [],
+      "texture": "zoom_in_button.png@862,777,60x60",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "zoomInButton"
+    },
+    {
+      "name": "zoomOutButton",
+      "path": "(render-hook root)/1/0/3/3",
+      "center": {
+        "x": 1090,
+        "y": 409
+      },
+      "bounds": {
+        "x": 1060,
+        "y": 379,
+        "width": 60,
+        "height": 60
+      },
+      "labels": [],
+      "texture": "zoom_out_button.png@863,433,60x60",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "zoomOutButton"
+    },
+    {
+      "name": "backButton",
+      "path": "(render-hook root)/1/0/5/2",
+      "center": {
+        "x": 51,
+        "y": 589
+      },
+      "bounds": {
+        "x": 16,
+        "y": 554,
+        "width": 70,
+        "height": 70
+      },
+      "labels": [],
+      "texture": "back_button.png@531,597,70x70",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "backButton"
+    },
+    {
+      "name": "checkBox",
+      "path": "(render-hook root)/1/0/2/0/1",
+      "center": {
+        "x": 31,
+        "y": 228
+      },
+      "bounds": {
+        "x": 11,
+        "y": 208,
+        "width": 40,
+        "height": 40
+      },
+      "labels": [],
+      "texture": "select_check_box_off.png@859,911,48x48",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "checkBox"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/5/1",
+      "center": {
+        "x": 342,
+        "y": 34
+      },
+      "bounds": {
+        "x": 324,
+        "y": 16,
+        "width": 36,
+        "height": 36
+      },
+      "labels": [],
+      "texture": "question_circle_button.png@1,1570,36x36",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:question_circle_button.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/0/0",
+      "center": {
+        "x": 620,
+        "y": 229.9
+      },
+      "bounds": {
+        "x": 585,
+        "y": 199.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "0"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/0/1",
+      "center": {
+        "x": 620,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 585,
+        "y": 139.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "0"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/0/2",
+      "center": {
+        "x": 620,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 585,
+        "y": 79.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/0/3",
+      "center": {
+        "x": 620,
+        "y": 49.9
+      },
+      "bounds": {
+        "x": 585,
+        "y": 19.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/0/4",
+      "center": {
+        "x": 672,
+        "y": 199.9
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 169.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "30"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/0/5",
+      "center": {
+        "x": 672,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 109.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/0/6",
+      "center": {
+        "x": 672,
+        "y": 79.9
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 49.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/0/7",
+      "center": {
+        "x": 723.9,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 688.92,
+        "y": 139.68,
+        "width": 70,
+        "height": 60.5
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base_gold.png@499,791,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base_gold.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/0/8",
+      "center": {
+        "x": 723.9,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 688.92,
+        "y": 79.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/0/9",
+      "center": {
+        "x": 775.9,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 740.88,
+        "y": 109.68,
+        "width": 70,
+        "height": 60.5
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base_gold.png@499,791,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base_gold.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/1/0",
+      "center": {
+        "x": 672,
+        "y": 320
+      },
+      "bounds": {
+        "x": 637,
+        "y": 290,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "20"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/1/1",
+      "center": {
+        "x": 724,
+        "y": 290
+      },
+      "bounds": {
+        "x": 688.96,
+        "y": 260,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "0"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/1/2",
+      "center": {
+        "x": 775.9,
+        "y": 260
+      },
+      "bounds": {
+        "x": 740.92,
+        "y": 230,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/1/3",
+      "center": {
+        "x": 827.9,
+        "y": 230
+      },
+      "bounds": {
+        "x": 792.88,
+        "y": 200,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/1/4",
+      "center": {
+        "x": 724,
+        "y": 350
+      },
+      "bounds": {
+        "x": 688.96,
+        "y": 320,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "30"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/1/5",
+      "center": {
+        "x": 775.9,
+        "y": 320
+      },
+      "bounds": {
+        "x": 740.92,
+        "y": 290,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/1/6",
+      "center": {
+        "x": 827.9,
+        "y": 290
+      },
+      "bounds": {
+        "x": 792.88,
+        "y": 260,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/1/7",
+      "center": {
+        "x": 775.9,
+        "y": 380
+      },
+      "bounds": {
+        "x": 740.92,
+        "y": 349.75,
+        "width": 70,
+        "height": 60.5
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base_gold.png@499,791,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base_gold.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/1/8",
+      "center": {
+        "x": 827.9,
+        "y": 350
+      },
+      "bounds": {
+        "x": 792.88,
+        "y": 320,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/1/9",
+      "center": {
+        "x": 827.9,
+        "y": 410
+      },
+      "bounds": {
+        "x": 792.88,
+        "y": 379.75,
+        "width": 70,
+        "height": 60.5
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base_gold.png@499,791,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base_gold.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/2/0",
+      "center": {
+        "x": 620,
+        "y": 410.1
+      },
+      "bounds": {
+        "x": 585,
+        "y": 380.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "20"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/2/1",
+      "center": {
+        "x": 672,
+        "y": 440.1
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 410.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "0"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/2/2",
+      "center": {
+        "x": 723.9,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 688.92,
+        "y": 440.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/2/3",
+      "center": {
+        "x": 775.9,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 740.88,
+        "y": 470.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/2/4",
+      "center": {
+        "x": 620,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 585,
+        "y": 440.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "30"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/2/5",
+      "center": {
+        "x": 672,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 470.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/2/6",
+      "center": {
+        "x": 723.9,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 688.92,
+        "y": 500.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/2/7",
+      "center": {
+        "x": 620,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 585,
+        "y": 499.82,
+        "width": 70,
+        "height": 60.5
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base_gold.png@499,791,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base_gold.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/2/8",
+      "center": {
+        "x": 672,
+        "y": 560.1
+      },
+      "bounds": {
+        "x": 636.96,
+        "y": 530.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/2/9",
+      "center": {
+        "x": 620,
+        "y": 590.1
+      },
+      "bounds": {
+        "x": 585,
+        "y": 559.82,
+        "width": 70,
+        "height": 60.5
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base_gold.png@499,791,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base_gold.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/3/0",
+      "center": {
+        "x": 516,
+        "y": 410.1
+      },
+      "bounds": {
+        "x": 481,
+        "y": 380.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "20"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/3/1",
+      "center": {
+        "x": 516,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 481,
+        "y": 440.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "0"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/3/2",
+      "center": {
+        "x": 516,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 481,
+        "y": 500.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/3/3",
+      "center": {
+        "x": 516,
+        "y": 590.1
+      },
+      "bounds": {
+        "x": 481,
+        "y": 560.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/3/4",
+      "center": {
+        "x": 464,
+        "y": 440.1
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 410.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "30"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/3/5",
+      "center": {
+        "x": 464,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 470.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/3/6",
+      "center": {
+        "x": 464,
+        "y": 560.1
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 530.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/3/7",
+      "center": {
+        "x": 412.1,
+        "y": 470.1
+      },
+      "bounds": {
+        "x": 377.08,
+        "y": 439.82,
+        "width": 70,
+        "height": 60.5
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base_gold.png@499,791,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base_gold.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/3/8",
+      "center": {
+        "x": 412.1,
+        "y": 530.1
+      },
+      "bounds": {
+        "x": 377.08,
+        "y": 500.07,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/3/9",
+      "center": {
+        "x": 360.1,
+        "y": 500.1
+      },
+      "bounds": {
+        "x": 325.12,
+        "y": 469.82,
+        "width": 70,
+        "height": 60.5
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base_gold.png@499,791,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base_gold.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/4/0",
+      "center": {
+        "x": 464,
+        "y": 320
+      },
+      "bounds": {
+        "x": 429,
+        "y": 290,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "20"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/4/1",
+      "center": {
+        "x": 412,
+        "y": 350
+      },
+      "bounds": {
+        "x": 377.04,
+        "y": 320,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "0"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/4/2",
+      "center": {
+        "x": 360.1,
+        "y": 380
+      },
+      "bounds": {
+        "x": 325.08,
+        "y": 350,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/4/3",
+      "center": {
+        "x": 308.1,
+        "y": 410
+      },
+      "bounds": {
+        "x": 273.12,
+        "y": 380,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/4/4",
+      "center": {
+        "x": 412,
+        "y": 290
+      },
+      "bounds": {
+        "x": 377.04,
+        "y": 260,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "30"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/4/5",
+      "center": {
+        "x": 360.1,
+        "y": 320
+      },
+      "bounds": {
+        "x": 325.08,
+        "y": 290,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/4/6",
+      "center": {
+        "x": 308.1,
+        "y": 350
+      },
+      "bounds": {
+        "x": 273.12,
+        "y": 320,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/4/7",
+      "center": {
+        "x": 360.1,
+        "y": 260
+      },
+      "bounds": {
+        "x": 325.08,
+        "y": 229.75,
+        "width": 70,
+        "height": 60.5
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base_gold.png@499,791,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base_gold.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/4/8",
+      "center": {
+        "x": 308.1,
+        "y": 290
+      },
+      "bounds": {
+        "x": 273.12,
+        "y": 260,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/4/9",
+      "center": {
+        "x": 308.1,
+        "y": 230
+      },
+      "bounds": {
+        "x": 273.12,
+        "y": 199.75,
+        "width": 70,
+        "height": 60.5
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base_gold.png@499,791,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base_gold.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/5/0",
+      "center": {
+        "x": 516,
+        "y": 229.9
+      },
+      "bounds": {
+        "x": 481,
+        "y": 199.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "0"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/5/1",
+      "center": {
+        "x": 464,
+        "y": 199.9
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 169.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "0"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/5/2",
+      "center": {
+        "x": 412.1,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 377.08,
+        "y": 139.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/5/3",
+      "center": {
+        "x": 360.1,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 325.12,
+        "y": 109.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/5/4",
+      "center": {
+        "x": 516,
+        "y": 169.9
+      },
+      "bounds": {
+        "x": 481,
+        "y": 139.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "30"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/5/5",
+      "center": {
+        "x": 464,
+        "y": 139.9
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 109.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "0"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/5/6",
+      "center": {
+        "x": 412.1,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 377.08,
+        "y": 79.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/5/7",
+      "center": {
+        "x": 516,
+        "y": 109.9
+      },
+      "bounds": {
+        "x": 481,
+        "y": 79.68,
+        "width": 70,
+        "height": 60.5
+      },
+      "labels": [
+        "40"
+      ],
+      "texture": "skill_panel_base_gold.png@499,791,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base_gold.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/5/8",
+      "center": {
+        "x": 464,
+        "y": 79.9
+      },
+      "bounds": {
+        "x": 429.04,
+        "y": 49.93,
+        "width": 70,
+        "height": 60
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base.png@499,667,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base.png"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/1/5/9",
+      "center": {
+        "x": 516,
+        "y": 49.9
+      },
+      "bounds": {
+        "x": 481,
+        "y": 19.68,
+        "width": 70,
+        "height": 60.5
+      },
+      "labels": [
+        "50"
+      ],
+      "texture": "skill_panel_base_gold.png@499,791,140x120",
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:skill_panel_base_gold.png"
+    }
+  ],
+  "candidates": [
+    {
+      "name": "idolIcon",
+      "path": "(render-hook root)/1/0/1/1",
+      "center": {
+        "x": 64,
+        "y": 137
+      },
+      "bounds": {
+        "x": 16,
+        "y": 89,
+        "width": 96,
+        "height": 96
+      },
+      "labels": [
+        " "
+      ],
+      "texture": "images/content/idols/icon/ba97d7c2b392de885ad3867914662e90_1040110060.png@0,0,96x96",
+      "tier": "weak",
+      "via": [
+        "interactive"
+      ],
+      "id": "idolIcon"
+    }
+  ],
+  "backgrounds": [
+    {
+      "name": null,
+      "path": "(render-hook root)/1",
+      "bounds": {
+        "x": -182.5,
+        "y": -180,
+        "width": 1501,
+        "height": 1000
+      },
+      "tier": "strong"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0",
+      "bounds": {
+        "x": -182.5,
+        "y": -180,
+        "width": 1501,
+        "height": 1000
+      },
+      "tier": "weak"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/1/0/0/1/0",
+      "bounds": {
+        "x": -182.5,
+        "y": -180,
+        "width": 1501,
+        "height": 1000
+      },
+      "tier": "strong"
+    }
+  ],
+  "dupes": 1,
+  "semanticEvents": [
+    {
+      "path": "(render-hook root)/0/0/0",
+      "name": null,
+      "events": [
+        "reload",
+        "closeReleasedCommentsPop",
+        "closeReleasedMypageCommunicationPop",
+        "giveUp",
+        "showLoading",
+        "hideLoading"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0",
+      "name": null,
+      "events": [
+        "goToAction",
+        "goToConcert",
+        "goToReflection",
+        "showReflectLockedDialog",
+        "goToTrend",
+        "goToCostumeChange",
+        "startCommu",
+        "tapHomeAndGiveUpButton",
+        "onToRest",
+        "goToUnit",
+        "goToAbility",
+        "goToMusicInfo",
+        "goToEvents",
+        "goToGrowth",
+        "showGrowthLockedDialog",
+        "showFormationLockedDialog",
+        "goToFormationInfo",
+        "goToBeginnerMission",
+        "end"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/1",
+      "name": null,
+      "events": [
+        "goToIdeaNote"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/1/6/4",
+      "name": "staminaGauge",
+      "events": [
+        "complete"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1",
+      "name": null,
+      "events": [
+        "touchout"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0",
+      "name": null,
+      "events": [
+        "tapSkillComment",
+        "acquireSkillPanel",
+        "deletePassiveSkill",
+        "back"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1",
+      "name": null,
+      "events": [
+        "selectPanel"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/0/0",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/0/1",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/0/2",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/0/3",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/0/4",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/0/5",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/0/6",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/0/7",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/0/8",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/0/9",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/1/0",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/1/1",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/1/2",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/1/3",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/1/4",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/1/5",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/1/6",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/1/7",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/1/8",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/1/9",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/2/0",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/2/1",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/2/2",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/2/3",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/2/4",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/2/5",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/2/6",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/2/7",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/2/8",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/2/9",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/3/0",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/3/1",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/3/2",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/3/3",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/3/4",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/3/5",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/3/6",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/3/7",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/3/8",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/3/9",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/4/0",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/4/1",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/4/2",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/4/3",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/4/4",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/4/5",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/4/6",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/4/7",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/4/8",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/4/9",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/5/0",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/5/1",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/5/2",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/5/3",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/5/4",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/5/5",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/5/6",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/5/7",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/5/8",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/0/1/1/5/9",
+      "name": null,
+      "events": [
+        "flash",
+        "unlock"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/2/0",
+      "name": null,
+      "events": [
+        "changed"
+      ]
+    },
+    {
+      "path": "(render-hook root)/1/0/2/0/1",
+      "name": "checkBox",
+      "events": [
+        "changed"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "path": "(render-hook root)/0",
+      "name": null,
+      "events": [
+        "enter",
+        "exit",
+        "tap",
+        "touchstart",
+        "removed",
+        "added"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/1",
+      "name": "idol",
+      "events": [
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/0",
+      "name": "produceTopDesk",
+      "events": [],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/1",
+      "name": "produceButton",
+      "events": [
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/1/0",
+      "name": "btn",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/2",
+      "name": "btnRest",
+      "events": [
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/2/0",
+      "name": "btn",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/3",
+      "name": "reflectionButton",
+      "events": [
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/3/0",
+      "name": "btn",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/4",
+      "name": "btnTrend",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/5",
+      "name": "btnIdeaNote",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/6",
+      "name": "btnAbility",
+      "events": [
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/6/0",
+      "name": "btn",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/13",
+      "name": "btnHome",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/14",
+      "name": "btnOption",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/15",
+      "name": "btnBeginnerMission",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/16",
+      "name": "btnUnit",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/17",
+      "name": "btnCloth",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/18",
+      "name": "btnItem",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/2/0",
+      "name": null,
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    }
+  ],
+  "tappableUnnamed": 1,
+  "counts": {
+    "texts": 62,
+    "images": 284,
+    "buttons": 66,
+    "candidates": 1,
+    "backgrounds": 3,
+    "semanticEventNodes": 69
+  },
+  "diagnostics": {
+    "roots": [
+      {
+        "children": 2,
+        "nodes": 660,
+        "calls": 4733,
+        "lastAt": "2026-11-19T17:04:41.127Z",
+        "picked": true
+      }
+    ],
+    "eventVocab": [
+      {
+        "name": "tap",
+        "count": 87
+      },
+      {
+        "name": "flash",
+        "count": 60
+      },
+      {
+        "name": "unlock",
+        "count": 60
+      },
+      {
+        "name": "touchstart",
+        "count": 23
+      },
+      {
+        "name": "touchmove",
+        "count": 21
+      },
+      {
+        "name": "touchendoutside",
+        "count": 21
+      },
+      {
+        "name": "touchend",
+        "count": 21
+      },
+      {
+        "name": "removed",
+        "count": 4
+      },
+      {
+        "name": "enter",
+        "count": 2
+      },
+      {
+        "name": "exit",
+        "count": 2
+      },
+      {
+        "name": "added",
+        "count": 2
+      },
+      {
+        "name": "goToIdeaNote",
+        "count": 2
+      },
+      {
+        "name": "changed",
+        "count": 2
+      },
+      {
+        "name": "reload",
+        "count": 1
+      },
+      {
+        "name": "closeReleasedCommentsPop",
+        "count": 1
+      },
+      {
+        "name": "closeReleasedMypageCommunicationPop",
+        "count": 1
+      },
+      {
+        "name": "giveUp",
+        "count": 1
+      },
+      {
+        "name": "showLoading",
+        "count": 1
+      },
+      {
+        "name": "hideLoading",
+        "count": 1
+      },
+      {
+        "name": "goToAction",
+        "count": 1
+      },
+      {
+        "name": "goToConcert",
+        "count": 1
+      },
+      {
+        "name": "goToReflection",
+        "count": 1
+      },
+      {
+        "name": "showReflectLockedDialog",
+        "count": 1
+      },
+      {
+        "name": "goToTrend",
+        "count": 1
+      },
+      {
+        "name": "goToCostumeChange",
+        "count": 1
+      },
+      {
+        "name": "startCommu",
+        "count": 1
+      },
+      {
+        "name": "tapHomeAndGiveUpButton",
+        "count": 1
+      },
+      {
+        "name": "onToRest",
+        "count": 1
+      },
+      {
+        "name": "goToUnit",
+        "count": 1
+      },
+      {
+        "name": "goToAbility",
+        "count": 1
+      },
+      {
+        "name": "goToMusicInfo",
+        "count": 1
+      },
+      {
+        "name": "goToEvents",
+        "count": 1
+      },
+      {
+        "name": "goToGrowth",
+        "count": 1
+      },
+      {
+        "name": "showGrowthLockedDialog",
+        "count": 1
+      },
+      {
+        "name": "showFormationLockedDialog",
+        "count": 1
+      },
+      {
+        "name": "goToFormationInfo",
+        "count": 1
+      },
+      {
+        "name": "goToBeginnerMission",
+        "count": 1
+      },
+      {
+        "name": "end",
+        "count": 1
+      },
+      {
+        "name": "tapShowProduceItemDetail",
+        "count": 1
+      },
+      {
+        "name": "tapProduceGoalBalloon",
+        "count": 1
+      }
+    ],
+    "excluded": [
+      {
+        "path": "(render-hook root)/0",
+        "name": null,
+        "events": [
+          "enter",
+          "exit",
+          "tap",
+          "touchstart",
+          "removed",
+          "added"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/1",
+        "name": "idol",
+        "events": [
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/0",
+        "name": "produceTopDesk",
+        "events": [],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/1",
+        "name": "produceButton",
+        "events": [
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/1/0",
+        "name": "btn",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/2",
+        "name": "btnRest",
+        "events": [
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/2/0",
+        "name": "btn",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/3",
+        "name": "reflectionButton",
+        "events": [
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/3/0",
+        "name": "btn",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/4",
+        "name": "btnTrend",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/5",
+        "name": "btnIdeaNote",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/6",
+        "name": "btnAbility",
+        "events": [
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/6/0",
+        "name": "btn",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/13",
+        "name": "btnHome",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/14",
+        "name": "btnOption",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/15",
+        "name": "btnBeginnerMission",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/16",
+        "name": "btnUnit",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/17",
+        "name": "btnCloth",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/18",
+        "name": "btnItem",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/2/0",
+        "name": null,
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      }
+    ]
+  },
+  "scene": {
+    "path": "/produce",
+    "href": "https://shinycolors.enza.fun/produce",
+    "capturedAt": "2026-11-19T17:04:41.170Z",
+    "nodes": 660
+  },
+  "coordinate": {
+    "logical": {
+      "width": 1136,
+      "height": 640
+    },
+    "cssRect": {
+      "x": 0,
+      "y": 126.5,
+      "width": 1568,
+      "height": 882
+    },
+    "scaleX": 1.380281690140845,
+    "scaleY": 1.378125
+  }
+}
