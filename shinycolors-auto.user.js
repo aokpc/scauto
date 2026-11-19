@@ -978,6 +978,12 @@
 		// サポートがどこにもいなければ必要度が最優先の候補を選ぶ。
 		// 雑誌には行かない (ファンはオーディションで稼ぐ方針)
 		decideFacilityName(st) {
+			var byName = {};
+			(st.facilities || []).forEach(function (f) { byName[f.name] = f; });
+			// 約束の履行週は対象施設を最優先する。検出だけして選考に使わないと、
+			// メンタル不足で radioWork が勝って約束が破れてしまう (実 fixture で再現)。
+			// ホーム側の target (produceButton / btnRest) は施設名でないため対象外。
+			if (st.promise && byName[st.promise.target]) return st.promise.target;
 			var cands = [];
 			if (st.status) {
 				var mt = config.mentalTarget[st.season];
@@ -985,8 +991,6 @@
 				if (st.status.sp != null && st.status.sp < config.spTarget) cands.push('talkWork');
 			}
 			cands.push({ 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode]);
-			var byName = {};
-			(st.facilities || []).forEach(function (f) { byName[f.name] = f; });
 			for (var i = 0; i < cands.length; i++) {
 				var f = byName[cands[i]];
 				if (f && f.supports && f.supports.length) return cands[i];

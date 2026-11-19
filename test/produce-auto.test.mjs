@@ -604,4 +604,34 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok Y: 縮小後の実ボード (全画面内 + グラフ一致)');
 }
 
+// Z. 約束の履行週は対象施設が最優先 (メンタル不足のラジオに負けない)
+{
+  const w = makeWorld();
+  w.auto.start();
+  // 実 fixture: 約束はダンスレッスン、メンタル 81 < 目標 150 (従来は radioWork が選ばれた)
+  w.currentSnap = loadFixture('produce-schedule-promise.json');
+  await w.tick(1);
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.deepEqual(w.taps, [dance.center, 'decisionButton'],
+    'Z: 約束のダンスレッスンを実行する (ラジオに行かない)');
+  console.log('ok Z: 約束がラジオに優先');
+}
+
+// Z2. 約束が雑誌でも履行する / 約束が無ければ従来どおりラジオ
+{
+  const w = makeWorld();
+  const facs = ['vocalLesson', 'danceLesson', 'visualLesson', 'radioWork', 'talkWork', 'magazineWork']
+    .map((name) => ({ name, supports: [] }));
+  const st = { season: 2, status: { me: 10, sp: 10 }, facilities: facs, promise: null };
+  assert.equal(w.auto.produce.decideFacilityName(st), 'radioWork',
+    'Z2: 約束なし + メンタル不足 → ラジオ');
+  st.promise = { target: 'magazineWork', screen: 'schedule' };
+  assert.equal(w.auto.produce.decideFacilityName(st), 'magazineWork',
+    'Z2: 約束が雑誌なら「雑誌に行かない」ルールより履行が優先');
+  st.promise = { target: 'produceButton', screen: 'home' };
+  assert.equal(w.auto.produce.decideFacilityName(st), 'radioWork',
+    'Z2: ホーム側の約束 target (ボタン名) は施設選考に使わない');
+  console.log('ok Z2: 約束の優先範囲');
+}
+
 console.log('PRODUCE-AUTO TESTS PASSED');
