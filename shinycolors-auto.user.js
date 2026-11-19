@@ -412,10 +412,10 @@
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-select3" }]) && config.talkDb) await talkDb.choose(snap); // アイコンなし (秘密のメモ帳未使用) は DB 照合
 			await __scProbe.tap({ x: 1, y: 500 });
 		}
-		if (__scProbe.evalConditions([{ hasContext: "okneed" }, { hasContext: "produce" }], snap)) {
+		if (__scProbe.evalConditions([{ hasContext: "okneed" }], snap) && !__scProbe.evalConditions([{ hasContext: "produceReady" }], snap)) {
 			await __scProbe.run([{ tapImage: "ok_button.png" }])
 		}
-		if (__scProbe.evalConditions([{ hasContext: "nextneed" }, { hasContext: "produce" }], snap)) {
+		if (__scProbe.evalConditions([{ hasContext: "nextneed" }], snap) && !__scProbe.evalConditions([{ hasContext: "produceReady" }], snap)) {
 			await __scProbe.run([{ tapImage: "next_button.png" }])
 		}
 		// battle の開始/停止は遷移時だけ (毎 tick 呼ぶと start 側の
