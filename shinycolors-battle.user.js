@@ -514,6 +514,9 @@
 			// 予測 = 基礎能力 × (1 + バフ) × 倍率 × Excellent (一致で 2) で選ぶ。
 			// 全札読めた場合のみこの経路を使い、読めなければ下の同倍率仮定
 			// (フォールバック) に落とす。
+			// 併せて、選択中の画面から審査員ゲージの増加幅 (プレビュー) も
+			// 読む。全札で対象審査員の増加幅が読めた場合は、計算式ではなく
+			// ゲーム表示そのもの (実増加幅) で選ぶ。
 			if (config.cardDetail && target !== null && skills.length) {
 				const reads = [];
 				let allRead = true;
@@ -522,22 +525,41 @@
 					if (a === null) { allRead = false; break; }
 					const d = await this.readCardDetail(e);
 					if (!d) { allRead = false; break; }
+					const pv = this.gaugePreviews(snapNow());
 					reads.push({
-						e: e, attr: a, detail: d,
+						e: e, attr: a, detail: d, previews: pv,
 						score: d.base * (1 + d.buff / 100) * d.multiplier * (a === target ? 2 : 1)
 					});
 				}
 				if (allRead && reads.length) {
+					const byPreview = reads.every(function (r) {
+						return r.previews && r.previews[target - 1];
+					});
+					if (byPreview) {
+						reads.forEach(function (r) {
+							r.score = r.previews[target - 1].increase;
+						});
+					}
 					reads.sort((x, y) => (y.score - x.score) ||
 						((y.attr === this.mode ? 1 : 0) - (x.attr === this.mode ? 1 : 0)) ||
 						(x.attr - y.attr));
 					skill = reads[0].e;
 					this.cardReads = reads;
-					blog('札詳細: ' + reads.map(function (r) {
-						return (r.detail.name || '?') + ' ' + r.detail.multiplier + '倍/' +
-							r.detail.base + (r.detail.buff ? '+' + r.detail.buff + '%' : '') +
-							'=' + Math.round(r.score);
-					}).join(' | '));
+					if (byPreview) {
+						const inc = function (r, j) {
+							return r.previews && r.previews[j] ? r.previews[j].increase : '-';
+						};
+						blog('札詳細(増加幅): ' + reads.map(function (r) {
+							return (r.detail.name || '?') + ' Vo' + inc(r, 0) +
+								'/Da' + inc(r, 1) + '/Vi' + inc(r, 2);
+						}).join(' | '));
+					} else {
+						blog('札詳細: ' + reads.map(function (r) {
+							return (r.detail.name || '?') + ' ' + r.detail.multiplier + '倍/' +
+								r.detail.base + (r.detail.buff ? '+' + r.detail.buff + '%' : '') +
+								'=' + Math.round(r.score);
+						}).join(' | '));
+					}
 					// 読み終わった時点で最後の札が選択中。勝ち札が別なら打ち直す
 					if (skill !== skills[skills.length - 1]) {
 						await __scProbe.tap(bound2center(skill.bounds));
@@ -636,6 +658,43 @@
 			if (!await this.waitSelected()) return null;
 			var snap = snapNow();
 			return snap ? this.parseCardDetail(snap) : null;
+		}
+		/**
+		 * 審査員ゲージの現在幅とプレビュー幅を読む。ゲージ (interestingGauge)
+		 * の子は interesting_gauge.png のレイヤーで、各レイヤーは子にマスクを
+		 * 持ち、マスクの bounds.width が実際の充填幅 (ゲージ全幅 100 に対する
+		 * px = 興味値の最大値に対する %) になる。現在レイヤーは alpha 1、
+		 * スキル選択中だけ出るプレビューレイヤーは alpha 0.49 で、その幅は
+		 * 「このスキルでアピールした後の合計幅」を表す。
+		 * @param {ScSnapshotWithTree} snap
+		 * @returns {({cur: number, preview: number, increase: number}|null)[]|null}
+		 *   審査員順の配列 (increase = preview - cur)。プレビューが出ている
+		 *   審査員が1人もいなければ null
+		 */
+		gaugePreviews(snap) {
+			if (!snap || !snap.tree) return null;
+			var out = [];
+			var found = false;
+			for (var ji = 0; ji < 3; ji++) {
+				var g = treePath(snap.tree, pathOf(currentPaths().judgeGauge, ji));
+				var entry = null;
+				if (g && g.children) {
+					var cur = null, pre = null;
+					g.children.forEach(function (layer) {
+						if (!layer || !layer.texture || !layer.children || !layer.children[0]) return;
+						if ((layer.texture.textureCacheIds || [])[0] !== 'interesting_gauge.png') return;
+						var w = layer.children[0].bounds && layer.children[0].bounds.width;
+						if (typeof w !== 'number') return;
+						if (layer.alpha != null && layer.alpha < 1) pre = w; else cur = w;
+					});
+					if (cur !== null && pre !== null) {
+						entry = { cur: cur, preview: pre, increase: Math.round((pre - cur) * 100) / 100 };
+						found = true;
+					}
+				}
+				out.push(entry);
+			}
+			return found ? out : null;
 		}
 		/**
 		 * 審査員詳細ダイアログ (/0/0/11/1) から、タイトル (「Dance審査員」)

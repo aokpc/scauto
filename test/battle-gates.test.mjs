@@ -660,4 +660,85 @@ console.log('ok X: LA 判定は残り HP の実数ベース');
   console.log('ok Y: 流行順を snap から取得');
 }
 
+// Z. ゲージ増加幅: gaugePreviews がマスク幅から現在/プレビュー/増加幅を読み、
+//    skill() は計算式ではなく対象審査員の増加幅で札を選ぶ
+{
+  const loadFixture = (name) =>
+    JSON.parse(fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8'));
+  // 実機 fixture (スキル選択中): Vo 43.21→52.25 / Da 9.53→17.09 / Vi 32.11→39.29
+  assert.deepEqual(util.gaugePreviews(loadFixture('produce-battle-selection.json')), [
+    { cur: 43.21, preview: 52.25, increase: 9.04 },
+    { cur: 9.53, preview: 17.09, increase: 7.56 },
+    { cur: 32.11, preview: 39.29, increase: 7.18 },
+  ], 'Z: 実機 fixture の増加幅');
+  assert.equal(util.gaugePreviews(loadFixture('produce-battle-trend.json')), null,
+    'Z: ツリーの無い snap は null');
+  assert.equal(util.gaugePreviews({ tree: null }), null, 'Z: 空は null');
+  console.log('ok Z1: gaugePreviews (実機 fixture)');
+}
+sandbox.__scBattle.config.cardDetail = true;
+sandbox.__scBattle.config.stats = { vo: 100, da: 100, vi: 100 };
+sandbox.__scBattle.config.trend = null;
+util.mode = 2; // 対象は Da 審査員
+const cardDetailsZ = [
+  { name: 'ボーカルアピール', effect: 'Vocal3倍アピール', status: '100' },
+  { name: 'ダンスアピールI', effect: 'Dance1倍アピール', status: '100' },
+  { name: 'ビジュアルアピール', effect: 'Visual1倍アピール', status: '100' },
+];
+// 増加幅 [Vo審査員, Da審査員, Vi審査員]: 計算式では Vo 札 (100×3=300) が勝つが、
+// 対象 Da への増加幅は Da 札 (12) が最大。Vo 札は Vo 審査員への増加幅が
+// 大きくても対象でなければ選ばれないことも併せて検証する
+const previewIncZ = [
+  { 0: 30, 1: 5, 2: 4 },
+  { 0: 6, 1: 12, 2: 5 },
+  { 0: 4, 1: 3, 2: 9 },
+];
+const gaugeLayerZ = (alpha, w) => ({
+  texture: { textureCacheIds: ['interesting_gauge.png'] },
+  alpha: alpha, children: [{ bounds: { x: 0, y: 0, width: w, height: 16 } }],
+});
+const gaugeTreeZ = (inc) => {
+  const judgeNode = (j) => {
+    const cur = 10;
+    const container = { children: [gaugeLayerZ(0.49, cur + inc[j]), gaugeLayerZ(1, cur)] };
+    return { children: [{ children: [{}, {}, container] }] };
+  };
+  return { children: [{ children: [{ children: [{}, {}, {}, {}, { children: [judgeNode(0), judgeNode(1), judgeNode(2)] }] }] }] };
+};
+const detailSnapZ = () => {
+  const last = taps[taps.length - 1];
+  const idx = Math.round((last.x - 423.45) / 100);
+  const d = cardDetailsZ[idx];
+  return {
+    images: [{ file: 'skill_detail_base.png', path: '(render-hook root)/0/0/6/0/0/0/0', center: { x: 451, y: 210 }, bounds: { x: 305, y: 134, width: 292, height: 152 } }],
+    texts: [
+      { text: d.name, path: '(render-hook root)/0/0/6/0/0/2', center: { x: 381, y: 215 } },
+      { text: d.effect, path: '(render-hook root)/0/0/6/0/0/3', center: { x: 389, y: 238 } },
+      { text: d.status, path: '(render-hook root)/0/0/6/0/0/4/1', center: { x: 469, y: 154 } },
+    ],
+    tree: gaugeTreeZ(previewIncZ[idx]),
+    coordinate: { logical: { width: 1136, height: 640 } },
+  };
+};
+sandbox.__scProbe.snapshotWithTree = detailSnapZ;
+sandbox.__scProbe.snapshot = detailSnapZ;
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn({
+  images: ICONS,
+  tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+}));
+assert.deepEqual(taps, [
+  { x: 423.45, y: 584.93 }, { x: 523.45, y: 584.93 }, { x: 623.45, y: 584.93 },
+  { x: 523.45, y: 584.93 }, // 勝ち札 (Da: 対象への増加幅 12) の打ち直し
+  { x: 140, y: 220 },       // 審査員 (Da)
+], 'Z: 増加幅で Da 札を選び、審査員を叩く');
+assert.equal(util.cardReads[0].attr, 2, 'Z: cardReads 先頭は Da 札');
+assert.equal(util.cardReads[0].score, 12, 'Z: score は対象審査員の増加幅');
+assert.equal(util.cardReads[0].previews[1].increase, 12, 'Z: previews が記録される');
+sandbox.__scBattle.config.cardDetail = false;
+sandbox.__scProbe.snapshot = keepSnap;
+sandbox.__scProbe.snapshotWithTree = keepSnapTree;
+console.log('ok Z2: 増加幅で札を選ぶ');
+
 console.log('BATTLE GATES TESTS PASSED');
