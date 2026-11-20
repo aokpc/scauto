@@ -897,6 +897,37 @@ sandbox.__scProbe.state.ui.highlightImagePath = null;
     'evalConditions: snap 引数でも評価できる');
 }
 
+// ---- v0.14.3: {or: [...]} 条件 ---------------------------------------------
+{
+  const ec = sandbox.__scProbe.evalConditions;
+  assert.equal(ec([{ or: [{ button: 'ghostButton' }, { button: 'okButton' }] }]), true,
+    'or: どれか1つ満たされれば true');
+  assert.equal(ec([{ or: [{ button: 'ghostButton' }, { text: 'zzz' }] }]), false,
+    'or: 全て欠ければ false');
+  assert.equal(ec([{ or: [{ image: 'button_ok.png' }] }, { text: 'プロデュース' }]), true,
+    'or: 通常条件と AND で組み合わせられる');
+  assert.equal(ec([{ or: [] }]), false, 'or: 空グループは false');
+  assert.equal(ec([{ or: [{ or: [{ button: 'okButton' }] }] }]), true,
+    'or: 入れ子も評価できる');
+  // hasContext は or の対象外: グループ内では満たさないものとして読み飛ばす
+  sandbox.__scProbe.setContexts([
+    { name: 'base', conditions: [{ button: 'okButton' }], priority: 0 },
+  ]);
+  assert.equal(ec([{ or: [{ hasContext: 'base' }, { button: 'ghostButton' }] }]), false,
+    'or: hasContext は対象外 (成立していても数えない)');
+  assert.equal(ec([{ or: [{ hasContext: 'base' }, { button: 'okButton' }] }]), true,
+    'or: hasContext 以外の条件で true になる');
+  assert.equal(ec([{ hasContext: 'base' }]), true,
+    'or: トップレベルの hasContext は従来どおり使える');
+  // context 定義の conditions でも or が使える
+  sandbox.__scProbe.setContexts([
+    { name: 'either', conditions: [{ or: [{ image: 'button_ok.png' }, { button: 'ghostButton' }] }], priority: 0 },
+  ]);
+  assert.equal(sandbox.__scProbe.getContext(), 'either',
+    'or: context 定義の conditions でも使える');
+  sandbox.__scProbe.setContexts([]);
+}
+
 // ---- v0.13.9: getConsole (console の取り戻し) ------------------------------
 {
   const gc = sandbox.__scProbe.getConsole;

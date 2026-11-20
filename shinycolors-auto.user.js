@@ -88,7 +88,11 @@
 		},
 		{
 			name: "produce-talk",
+<<<<<<< HEAD
 			conditions: [{ path: "/produce" }, { button: "fast4Button" }],
+=======
+			conditions: [{ path: "/produce" }, { or: [{ image: "images/event/text_frame/00" }, { button: "fast4Button" }, { textUnder: ["(render-hook root)/0/0/0/0/6/1/2"] }] }],
+>>>>>>> 883f192b5922deb0720be6fa00e0531b10b0012a
 			priority: 1
 		},
 		{
