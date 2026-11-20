@@ -473,10 +473,10 @@
 					S.battleMiss = 0;
 					__scBattle.stop();
 					// battle後の画面スキップ
-					setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 3000);
-					setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 3600);
-					setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 4200);
-					setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 4800);
+					setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 600);
+					setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 1200);
+					setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 1800);
+					setTimeout(() => { __scProbe.tap({ x: 1, y: 500 }) }, 2400);
 				}
 			} else {
 				S.battleMiss = 0;
