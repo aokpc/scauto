@@ -515,9 +515,11 @@
 	//                              │            (skillBoardControllButton) でスキル取得
 	//                              │            未開放でなく条件を満たす最高レベルに決定で出場
 	//                              │            (カルーセルは arrowNext で送る)
-	//                              └─ 施設候補 (メンタル < 目標 → ラジオ、
-	//                                   SP < spTarget → トーク、特化レッスン) の中から
-	//                                   サポートが配置されている施設を優先
+	//                              └─ 施設候補 (特化レッスン / ラジオ / トーク) の中から
+	//                                   サポート配置数が最大の施設を優先し、同数なら
+	//                                   必要度順 (特化 < modeTarget → 特化、
+	//                                   メンタル < mentalTarget → ラジオ、
+	//                                   全て満たせばトーク)
 	//                                   ※ 雑誌には行かない (ファンはオーディションで稼ぐ)
 	//                                   └─ 施設タップ → decisionButton で実行
 	//   [スキルボード] 取得可能パネルを優先順でタップして選択 (序盤: 特化ライブ >
@@ -989,18 +991,37 @@
 			// メンタル不足で radioWork が勝って約束が破れてしまう (実 fixture で再現)。
 			// ホーム側の target (produceButton / btnRest) は施設名でないため対象外。
 			if (st.promise && byName[st.promise.target]) return st.promise.target;
-			var cands = [];
-			if (st.status) {
-				var mt = config.mentalTarget[st.season];
-				if (mt != null && st.status.me != null && st.status.me < mt) cands.push('radioWork');
-				if (st.status.sp != null && st.status.sp < config.spTarget) cands.push('talkWork');
+			var spec = { 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode];
+			var names = [spec, 'radioWork', 'talkWork'].filter(function (n) { return byName[n]; });
+			if (!names.length) return spec;
+			// 必要度順 (サポート配置数が同数のときの優先順位):
+			//   特化が modeTarget 未満なら特化、次にメンタルが mentalTarget
+			//   未満ならラジオ、全て満たせば SP (トーク)。
+			//   status が読めないときは特化を先頭にする。
+			var order;
+			if (!st.status) {
+				order = [spec, 'radioWork', 'talkWork'];
+			} else {
+				var modeVal = st.status[{ 1: 'vo', 2: 'da', 3: 'vi' }[config.mode]];
+				var modeT = config.modeTarget[st.season];
+				var mentT = config.mentalTarget[st.season];
+				if (modeVal != null && modeT != null && modeVal < modeT) {
+					order = [spec, 'radioWork', 'talkWork'];
+				} else if (st.status.me != null && mentT != null && st.status.me < mentT) {
+					order = ['radioWork', spec, 'talkWork'];
+				} else {
+					order = ['talkWork', spec, 'radioWork'];
+				}
 			}
-			cands.push({ 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode]);
-			for (var i = 0; i < cands.length; i++) {
-				var f = byName[cands[i]];
-				if (f && f.supports && f.supports.length) return cands[i];
-			}
-			return cands[0];
+			var rank = {};
+			order.forEach(function (n, i) { rank[n] = i; });
+			// サポート配置数が最大の施設を優先し、同数なら必要度順で決める
+			names.sort(function (a, b) {
+				var d = (byName[b].supports || []).length - (byName[a].supports || []).length;
+				if (d !== 0) return d;
+				return rank[a] - rank[b];
+			});
+			return names[0];
 		}
 
 		// 約束の提案コミュ (produce-talk-promise2) の判断は Produce 側で行う。
@@ -1057,7 +1078,11 @@
 			if (cur) this.snaps[cur] = snap;
 			// ボードを離れたら縮小済みフラグを戻す (縮小状態は画面遷移でリセットされる)
 			if (cur !== 'skillboard') this.boardZoomed = false;
-			var st = this.produceState([this.snaps.home, this.snaps.schedule, this.snaps.audition, this.snaps.skillboard].filter(Boolean));
+			// マージ順: status はスケジュール画面のパラメータ欄が正。
+			// オーディション画面にも同じ欄があり、古い audition snap の
+			// status で新しい schedule snap を上書きすると、メンタルが
+			// 目標を超えても古い値でラジオを選び続ける。schedule を後に置く。
+			var st = this.produceState([this.snaps.home, this.snaps.audition, this.snaps.schedule, this.snaps.skillboard].filter(Boolean));
 			this.state = st;
 			// スキルボードにいる間に依存グラフを更新する (経路計画用)
 			if (cur === 'skillboard' && st.skillBoard) this.buildSkillTree(st.skillBoard);

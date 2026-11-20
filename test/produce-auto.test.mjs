@@ -81,18 +81,21 @@ function makeWorld() {
   console.log('ok A: ホーム');
 }
 
-// B. スケジュール: メンタル 50 < 目標 100 → ラジオ → 決定。連続実行はガードされる
+// B. スケジュール: 特化 50 < modeTarget 150 → 特化レッスン → 決定。
+//    サポートは dance 2 / radio 2 の同数なので必要度 (mode 優先) で決まる。
+//    連続実行はガードされる
 {
   const w = makeWorld();
   w.auto.start();
   w.currentSnap = loadFixture('produce-schedule.json');
   await w.tick(1);
   assert.equal(w.taps.length, 2, 'B: 施設タップ + 決定');
-  assert.deepEqual(w.taps[0], { x: 755, y: 475.5 }, 'B: radioWork の中心');
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.deepEqual(w.taps[0], dance.center, 'B: danceLesson の中心');
   assert.equal(w.taps[1], 'decisionButton', 'B: 決定ボタン');
   await w.tick(2);
   assert.equal(w.taps.length, 2, 'B: 遷移待ちガードで連続実行しない');
-  console.log('ok B: スケジュール (ラジオ)');
+  console.log('ok B: スケジュール (特化レッスン)');
 }
 
 // C. スケジュール + 流行 (特化 da が1位) でもメンタル 50 <= 目標 100 → オデに行かずラジオ
@@ -107,7 +110,8 @@ function makeWorld() {
   });
   w.currentSnap = snap;
   await w.tick(1);
-  assert.deepEqual(w.taps, [{ x: 755, y: 475.5 }, 'decisionButton'],
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.deepEqual(w.taps, [dance.center, 'decisionButton'],
     'C: メンタル不足なら流行1位でもオーディションに行かない');
   console.log('ok C: メンタル不足でオデ回避');
 }
@@ -360,7 +364,8 @@ function makeWorld() {
   }
   w.currentSnap = sched;
   await w.tick(3);
-  assert.deepEqual(w.taps[1], { x: 755, y: 475.5 }, 'N: スケジュールでは通常フロー (ラジオ)');
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.deepEqual(w.taps[1], dance.center, 'N: スケジュールでは通常フロー (施設選択)');
   assert.ok(!w.taps.some((t) => t && t.x === 114 && t.y === 420), 'N: オーディションタブへは行かない');
   console.log('ok N: 残り1週でもスケジュールは通常フロー');
 }
@@ -542,12 +547,14 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok U1: サポート優先 (SP候補より)');
 }
 {
-  // U2: ラジオと特化レッスンの両方にサポートがいれば、必要度順 (ラジオ)
+  // U2: 特化が modeTarget 到達済みでメンタル不足なら、サポート同数で
+  //     必要度順 (ラジオ) が勝つ
   const w = makeWorld();
   w.auto.start();
   const sched = loadFixture('produce-schedule.json');
   sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60'; // SP 十分
-  // メンタルは 50 のまま (ラジオ候補が立つ)
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/3/2').text = '150'; // 特化は modeTarget 到達
+  // メンタルは 50 のまま (ラジオが必要度先頭)
   w.currentSnap = sched;
   await w.tick(1);
   const radio = w.status().produceState.facilities.find((f) => f.name === 'radioWork');
@@ -555,7 +562,7 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok U2: サポート同士なら必要度順');
 }
 {
-  // U3: どこにもサポートがいなければ必要度順の先頭 (ラジオ)
+  // U3: どこにもサポートがいなければ必要度順の先頭 (特化: modeTarget 未達)
   const w = makeWorld();
   w.auto.start();
   const sched = loadFixture('produce-schedule.json');
@@ -564,8 +571,8 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   }
   w.currentSnap = sched;
   await w.tick(1);
-  const radio = w.status().produceState.facilities.find((f) => f.name === 'radioWork');
-  assert.deepEqual(w.taps[0], radio.center, 'U3: サポートなしなら必要度順');
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.deepEqual(w.taps[0], dance.center, 'U3: サポートなしなら必要度順');
   console.log('ok U3: サポートなしは必要度順');
 }
 
@@ -794,6 +801,42 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   assert.deepEqual(w.taps, ['produceButton'], 'AE: 休まずプロデュース開始');
   assert.equal(w.auto.produce.restPending, false, 'AE: restPending は落とされる');
   console.log('ok AE: レッスン約束が restPending に優先');
+}
+
+// AF1. status の鮮度: 古い audition snap の status で新しい schedule snap を
+//      上書きしない (メンタルが目標を超えてもラジオを選び続けたバグ)
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.auto.produce.snaps.audition = loadFixture('produce-audition.json'); // status は初期値 (me 50)
+  const sched = loadFixture('produce-schedule.json');
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/3/2').text = '200'; // 特化 200 (modeTarget 到達)
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '200'; // メンタル 200 (mentalTarget 到達)
+  for (const im of sched.images) {
+    if (/icon_circle\/\d+\.png$/.test(im.file || '')) im.center = { x: -5000, y: -5000 }; // サポートなし
+  }
+  w.currentSnap = sched;
+  await w.tick(1);
+  assert.equal(w.status().produceState.status.me, 200, 'AF1: status は schedule の最新値');
+  const talk = w.status().produceState.facilities.find((f) => f.name === 'talkWork');
+  assert.deepEqual(w.taps[0], talk.center, 'AF1: 全目標到達なら SP (トーク)');
+  console.log('ok AF1: status は schedule の最新値を使う');
+}
+
+// AF2. 全目標到達でもサポート配置数が最大の施設が優先される (規則 0)
+{
+  const w = makeWorld();
+  w.auto.start();
+  const sched = loadFixture('produce-schedule.json');
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/3/2').text = '200'; // 特化到達
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '200'; // メンタル到達
+  // 配置は dance 2 / radio 2 / talk 0: サポート最大が SP より優先され、
+  // 同数首位は必要度順 [talk, dance, radio] で dance
+  w.currentSnap = sched;
+  await w.tick(1);
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.deepEqual(w.taps[0], dance.center, 'AF2: サポート最大が SP より優先');
+  console.log('ok AF2: サポート最大が最優先');
 }
 
 console.log('PRODUCE-AUTO TESTS PASSED');
