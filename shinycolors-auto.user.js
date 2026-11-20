@@ -162,6 +162,21 @@
 		auditionMental: { 1: 150, 2: 250, 3: 300, 4: 350 }, // メンタルがこれ以下ならオーディションに行かない
 		spTarget: 30,    // SP がこれ未満ならトーク
 		audition: true,  // 特化が流行 1 位の週はオーディションへ
+		trueEnd: false,  // True End 狙い: auditionPlan の週は条件なしでオーディションへ
+		// 行くべきオデのリスト [{ season, week }] (week はシーズン内の週 1..8)。
+		// 攻略情報 (Wiki TrueEnd攻略 / ぜおん氏チャート) からの既定値:
+		// S2 は +1万を1回、S3 は +4万 (1〜2週) と +5万×2、S4 は +10万×2 と +5万×2。
+		// 週指定がガイドに無いものは間隔を空けて配置した (編集可)。
+		auditionPlan: [
+			{ season: 2, week: 6 }, // +1万「夕方ワイドアイドル一番！」
+			{ season: 3, week: 1 }, // +4万「SPOT LIGHTのせいにして…」
+			{ season: 3, week: 4 }, // +5万「踊っていいとも？増刊号」
+			{ season: 3, week: 7 }, // +5万「踊っていいとも？増刊号」
+			{ season: 4, week: 2 }, // +10万「THE LEGEND」
+			{ season: 4, week: 4 }, // +10万「THE LEGEND」
+			{ season: 4, week: 6 }, // +5万「オールアイドル感謝FESTIVAL」
+			{ season: 4, week: 7 }, // +5万「オールアイドル感謝FESTIVAL」
+		],
 		skill: true,     // SP が貯まったら振り返りでパネル取得
 		skillSp: 50,     // 振り返りに行く SP の目安
 		talkDb: true,    // 秘密のメモ帳なし: __scDB を引いて選択肢を自動選択する
@@ -968,6 +983,26 @@
 				(st.weeksLeft == null ? '?' : st.weeksLeft);
 		}
 
+		// シーズン内の週番号 (1..8)。weeksLeft は残り週数なので 9 - weeksLeft。
+		weekInSeason(st) {
+			if (!st || st.season == null || st.weeksLeft == null) return null;
+			return 9 - st.weeksLeft;
+		}
+
+		// 通算週 (1..32)。不明なら null。
+		absWeek(st) {
+			var w = this.weekInSeason(st);
+			return w == null ? null : (st.season - 1) * 8 + w;
+		}
+
+		// 今週が auditionPlan の週か (trueEnd 有効時のみ)
+		isPlanWeek(st) {
+			if (!config.trueEnd || !Array.isArray(config.auditionPlan)) return false;
+			var w = this.weekInSeason(st || {});
+			if (!st || st.season == null || w == null) return false;
+			return config.auditionPlan.some(function (p) { return p.season === st.season && p.week === w; });
+		}
+
 		findButtonByTex(snap, substr) {
 			var found = null;
 			(snap.buttons || []).forEach(function (b) {
@@ -1033,21 +1068,62 @@
 		// 約束の提案コミュ (produce-talk-promise2) の判断は Produce 側で行う。
 		// トラブル率 > 0% なら約束を断り、0% (または不明) なら受ける。
 		// 率は Produce の保持状態 (直近に訪れたスケジュール画面) から読む。
+		// 約束を断る: 「いいよ」を含まない方の選択肢をタップする。断れたら true。
+		async declinePromise(snap) {
+			var choices = talkDb.choices(snap);
+			var no = null;
+			for (var i = 0; i < choices.length; i++) {
+				if (choices[i].text.indexOf('いいよ') === -1) { no = choices[i]; break; }
+			}
+			if (!no) return false;
+			await __scProbe.tap(no.center);
+			return true;
+		}
+
+		// 提案コミュのテキストから「○週間後」を読む。読めなければ null。
+		// 「来週」は 1 週間後として扱う。
+		promiseWeeksAhead(snap) {
+			var texts = (snap && snap.texts) || [];
+			for (var i = 0; i < texts.length; i++) {
+				var t = String((texts[i] && texts[i].text) || '');
+				var m = t.match(/([0-9０-９]+)\s*週間後/);
+				if (m) {
+					var n = parseInt(m[1].replace(/[０-９]/g, function (c) {
+						return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+					}), 10);
+					if (!isNaN(n)) return n;
+				}
+				if (t.indexOf('来週') !== -1) return 1;
+			}
+			return null;
+		}
+
 		async promiseAction(snap) {
+			// True End 計画: 履行週が auditionPlan の週と被る約束は断る
+			if (config.trueEnd && Array.isArray(config.auditionPlan) && config.auditionPlan.length) {
+				var ahead = this.promiseWeeksAhead(snap);
+				if (ahead != null) {
+					var cur = this.absWeek(this.produceState(snap));
+					if (cur == null) cur = this.absWeek(this.state || {});
+					if (cur != null) {
+						var due = cur + ahead;
+						var hit = config.auditionPlan.some(function (p) {
+							return (p.season - 1) * 8 + p.week === due;
+						});
+						if (hit && await this.declinePromise(snap)) {
+							blog('プロデュース: 約束を断る (履行週がオーディション計画と競合)');
+							return true;
+						}
+					}
+				}
+			}
 			var trouble = this.state && this.state.troubleRate != null ? this.state.troubleRate : null;
 			if (trouble == null) {
 				var st = this.produceState(snap);
 				if (st && st.troubleRate != null) trouble = st.troubleRate;
 			}
 			if (trouble != null && trouble > 0) {
-				// 断る: 「いいよ」を含まない方の選択肢をタップする
-				var choices = talkDb.choices(snap);
-				var no = null;
-				for (var i = 0; i < choices.length; i++) {
-					if (choices[i].text.indexOf('いいよ') === -1) { no = choices[i]; break; }
-				}
-				if (no) {
-					await __scProbe.tap(no.center);
+				if (await this.declinePromise(snap)) {
 					blog('プロデュース: 約束を断る (トラブル率 ' + trouble + '%)');
 					return true;
 				}
@@ -1188,12 +1264,16 @@
 			var mentalOk = !(st.status && st.status.me != null && mentalTarget != null) ||
 				st.status.me > mentalTarget;
 			var quotaUnmet = st.fansToQuota == null || st.fansToQuota > 0;
-			if (config.audition && !st.promise && st.season !== 1 && rank === 1 && mentalOk && quotaUnmet &&
-				this.auditionWeekKey !== this.weekKeyOf(st)) {
+			// True End 計画週は条件なし (シーズン/流行/メンタル/ノルマ不問) で行く。
+			// 約束週に行かないのは従来どおり (競合する約束は提案時点で断る)。
+			var planWeek = this.isPlanWeek(st);
+			if (config.audition && !st.promise && this.auditionWeekKey !== this.weekKeyOf(st) &&
+				(planWeek || (st.season !== 1 && rank === 1 && mentalOk && quotaUnmet))) {
 				var tab = this.findButtonByTex(snap, 'on_audition.png');
 				if (tab) {
 					await __scProbe.tap(tab.center);
-					blog('プロデュース: オーディションへ (特化が流行 ' + rank + ' 位)');
+					blog(planWeek ? 'プロデュース: オーディションへ (True End 計画週)' :
+						'プロデュース: オーディションへ (特化が流行 ' + rank + ' 位)');
 					return true;
 				}
 			}

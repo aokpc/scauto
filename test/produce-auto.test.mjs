@@ -838,4 +838,62 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok AF2: サポート最大が最優先');
 }
 
+// AG. True End 計画週は条件なしでオーディションへ (S1・流行なし・メンタル不足でも)
+{
+  const w = makeWorld();
+  w.auto.config.trueEnd = true;
+  w.auto.config.auditionPlan = [{ season: 1, week: 1 }];
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-schedule.json'); // S1 第1週
+  await w.tick(1);
+  assert.deepEqual(w.taps, [{ x: 114, y: 420 }], 'AG: 計画週はオーディションタブへ');
+  console.log('ok AG: 計画週は無条件でオデへ');
+}
+
+// AG2. 対照: trueEnd でなければ計画は効かない (S1 は従来どおり行かない)
+{
+  const w = makeWorld();
+  w.auto.config.auditionPlan = [{ season: 1, week: 1 }];
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-schedule.json');
+  await w.tick(1);
+  assert.ok(!w.taps.some((t) => t && t.x === 114 && t.y === 420), 'AG2: trueEnd でなければタブへ行かない');
+  console.log('ok AG2: 計画は trueEnd 時のみ有効');
+}
+
+// AH. True End 計画と履行週が被る約束は断る (トラブル率 0 でも)
+{
+  const choiceBtn = (text, x) => ({
+    name: null, id: 'path:x', texture: 'images/event/select_frame/frame.png',
+    labels: [text], center: { x, y: 300 }, path: '(render-hook root)/0/0/0/0/6/1/' + x,
+  });
+  const commuSnap = (texts) => ({
+    buttons: [choiceBtn('いいよ', 400), choiceBtn('やめておく', 700)],
+    images: [], texts,
+  });
+  const dialogue = [{ text: '2週間後にお仕事の約束をしよう' }];
+  // 現在 S1 第1週 + 2週間後 = 第3週が計画週 → 断る
+  const w1 = makeWorld();
+  w1.auto.config.trueEnd = true;
+  w1.auto.config.auditionPlan = [{ season: 1, week: 3 }];
+  w1.auto.produce.state = { season: 1, weeksLeft: 8, troubleRate: 0 };
+  assert.equal(await w1.auto.produce.promiseAction(commuSnap(dialogue)), true, 'AH1: 断る');
+  assert.deepEqual(w1.taps, [{ x: 700, y: 300 }], 'AH1: 断る選択肢をタップ');
+  assert.deepEqual(w1.runs, [], 'AH1: いいよは押さない');
+  // 履行週が計画と被らなければ受ける
+  const w2 = makeWorld();
+  w2.auto.config.trueEnd = true;
+  w2.auto.config.auditionPlan = [{ season: 1, week: 4 }];
+  w2.auto.produce.state = { season: 1, weeksLeft: 8, troubleRate: 0 };
+  assert.equal(await w2.auto.produce.promiseAction(commuSnap(dialogue)), true, 'AH2: 受ける');
+  assert.deepEqual(w2.runs, [[{ tapText: 'いいよ' }]], 'AH2: いいよをタップ');
+  // trueEnd でなければ競合しても従来どおり受ける
+  const w3 = makeWorld();
+  w3.auto.config.auditionPlan = [{ season: 1, week: 3 }];
+  w3.auto.produce.state = { season: 1, weeksLeft: 8, troubleRate: 0 };
+  assert.equal(await w3.auto.produce.promiseAction(commuSnap(dialogue)), true, 'AH3: 受ける');
+  assert.deepEqual(w3.runs, [[{ tapText: 'いいよ' }]], 'AH3: いいよをタップ');
+  console.log('ok AH: 計画と被る約束は断る');
+}
+
 console.log('PRODUCE-AUTO TESTS PASSED');
