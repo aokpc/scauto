@@ -60,6 +60,9 @@ function makeWorld() {
   // シナリオは特化 dance (mode=2) 前提で書かれている。ファイル側の既定値に
   // 依存しないようここで明示する (個別シナリオは start({ mode }) で上書き可)
   sandbox.__scAuto.config.mode = 2;
+  // 閾値テーブルもファイル既定値に依存しないよう明示する (mode と同じ方針)
+  sandbox.__scAuto.config.modeTarget = { 1: 150, 2: 250, 3: 300, 4: 350 };
+  sandbox.__scAuto.config.mentalTarget = { 1: 150, 2: 250, 3: 300, 4: 350 };
   world.auto = sandbox.__scAuto;
   world.status = () => sandbox.__scAuto.status();
   world.tick = async (n = 1) => {
