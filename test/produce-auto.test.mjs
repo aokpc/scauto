@@ -461,11 +461,7 @@ function makeWorld() {
   w.currentSnap = sched;
   await w.tick(1); // SP=60 が state に入る
   w.taps.length = 0;
-  const semi = loadFixture('produce-audition-final.json');
-  semi.images.forEach((im) => {
-    im.file = im.file.replace('tag_final', 'tag_semi_final').replace('text_final', 'text_semi_final');
-  });
-  w.currentSnap = semi;
+  w.currentSnap = loadFixture('produce-home-semifinal.json'); // 実物の準決勝ホーム
   await w.tick(4);
   assert.deepEqual(w.taps, ['reflectionButton'], 'S: 準決勝前に振り返り');
   await w.tick(4);
