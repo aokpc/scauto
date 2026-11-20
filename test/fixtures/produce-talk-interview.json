@@ -1,0 +1,437 @@
+{
+  "texts": [
+    {
+      "text": "密着取材の依頼だ\nどうしようか……",
+      "path": "(render-hook root)/0/0/0/3/1",
+      "center": {
+        "x": 319,
+        "y": 552
+      },
+      "bounds": {
+        "x": 231,
+        "y": 523,
+        "width": 176,
+        "height": 58
+      }
+    },
+    {
+      "text": "プロデューサー",
+      "path": "(render-hook root)/0/0/0/3/2",
+      "center": {
+        "x": 328,
+        "y": 496
+      },
+      "bounds": {
+        "x": 244,
+        "y": 480,
+        "width": 168,
+        "height": 32
+      }
+    },
+    {
+      "text": "取材を受ける",
+      "path": "(render-hook root)/0/0/0/4/0/0/0/1",
+      "center": {
+        "x": 212,
+        "y": 219.4
+      },
+      "bounds": {
+        "x": 128,
+        "y": 200.88,
+        "width": 168,
+        "height": 37
+      }
+    },
+    {
+      "text": "取材を受けない",
+      "path": "(render-hook root)/0/0/0/4/0/0/1/1",
+      "center": {
+        "x": 912,
+        "y": 219.4
+      },
+      "bounds": {
+        "x": 814,
+        "y": 200.88,
+        "width": 196,
+        "height": 37
+      }
+    }
+  ],
+  "images": [
+    {
+      "file": "images/bg/001.jpg",
+      "key": "images/bg/001.jpg@0,0,1136x640",
+      "path": "(render-hook root)/0/0/0/0",
+      "center": {
+        "x": 568,
+        "y": 320
+      },
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1136,
+        "height": 640
+      }
+    },
+    {
+      "file": "images/event/text_frame/002.png",
+      "key": "images/event/text_frame/002.png@0,0,840x162",
+      "path": "(render-hook root)/0/0/0/3/0",
+      "center": {
+        "x": 500,
+        "y": 545
+      },
+      "bounds": {
+        "x": 80,
+        "y": 464,
+        "width": 840,
+        "height": 162
+      }
+    },
+    {
+      "file": "text_3026",
+      "key": "text_3026@0,0,176x58",
+      "path": "(render-hook root)/0/0/0/3/1",
+      "center": {
+        "x": 319,
+        "y": 552
+      },
+      "bounds": {
+        "x": 231,
+        "y": 523,
+        "width": 176,
+        "height": 58
+      }
+    },
+    {
+      "file": "text_3028",
+      "key": "text_3028@0,0,168x32",
+      "path": "(render-hook root)/0/0/0/3/2",
+      "center": {
+        "x": 328,
+        "y": 496
+      },
+      "bounds": {
+        "x": 244,
+        "y": 480,
+        "width": 168,
+        "height": 32
+      }
+    },
+    {
+      "file": "images/event/select_frame/001.png",
+      "key": "images/event/select_frame/001.png@0,0,318x172",
+      "path": "(render-hook root)/0/0/0/4/0/0/0/0",
+      "center": {
+        "x": 212,
+        "y": 219.4
+      },
+      "bounds": {
+        "x": 53,
+        "y": 133.38,
+        "width": 318,
+        "height": 172
+      }
+    },
+    {
+      "file": "text_3030",
+      "key": "text_3030@0,0,168x37",
+      "path": "(render-hook root)/0/0/0/4/0/0/0/1",
+      "center": {
+        "x": 212,
+        "y": 219.4
+      },
+      "bounds": {
+        "x": 128,
+        "y": 200.88,
+        "width": 168,
+        "height": 37
+      }
+    },
+    {
+      "file": "images/event/select_frame/002.png",
+      "key": "images/event/select_frame/002.png@0,0,318x172",
+      "path": "(render-hook root)/0/0/0/4/0/0/1/0",
+      "center": {
+        "x": 912,
+        "y": 219.4
+      },
+      "bounds": {
+        "x": 753,
+        "y": 133.38,
+        "width": 318,
+        "height": 172
+      }
+    },
+    {
+      "file": "text_3032",
+      "key": "text_3032@0,0,196x37",
+      "path": "(render-hook root)/0/0/0/4/0/0/1/1",
+      "center": {
+        "x": 912,
+        "y": 219.4
+      },
+      "bounds": {
+        "x": 814,
+        "y": 200.88,
+        "width": 196,
+        "height": 37
+      }
+    }
+  ],
+  "buttons": [
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/0/4/0/0/0",
+      "center": {
+        "x": 212,
+        "y": 219.4
+      },
+      "bounds": {
+        "x": 53,
+        "y": 133.38,
+        "width": 318,
+        "height": 172
+      },
+      "labels": [
+        "取材を受ける"
+      ],
+      "texture": null,
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "path:(render-hook root)/0/0/0/4/0/0/0"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/0/4/0/0/1",
+      "center": {
+        "x": 912,
+        "y": 219.4
+      },
+      "bounds": {
+        "x": 753,
+        "y": 133.38,
+        "width": 318,
+        "height": 172
+      },
+      "labels": [
+        "取材を受けない"
+      ],
+      "texture": null,
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "path:(render-hook root)/0/0/0/4/0/0/1"
+    }
+  ],
+  "candidates": [],
+  "backgrounds": [
+    {
+      "name": null,
+      "path": "(render-hook root)/0",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1136,
+        "height": 640
+      },
+      "tier": "strong"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/0",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1136,
+        "height": 640
+      },
+      "tier": "weak"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/0/5",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1136,
+        "height": 640
+      },
+      "tier": "strong"
+    }
+  ],
+  "dupes": 0,
+  "semanticEvents": [
+    {
+      "path": "(render-hook root)/0/0/0",
+      "name": null,
+      "events": [
+        "saveEventParams",
+        "end"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/0/4/0/0",
+      "name": null,
+      "events": [
+        "selected"
+      ]
+    }
+  ],
+  "excluded": [],
+  "tappableUnnamed": 0,
+  "counts": {
+    "texts": 4,
+    "images": 8,
+    "buttons": 2,
+    "candidates": 0,
+    "backgrounds": 3,
+    "semanticEventNodes": 2
+  },
+  "diagnostics": {
+    "roots": [
+      {
+        "children": 0,
+        "nodes": 1,
+        "calls": 7,
+        "lastAt": "2026-11-20T05:57:07.744Z",
+        "picked": false
+      },
+      {
+        "children": 0,
+        "nodes": 1,
+        "calls": 1,
+        "lastAt": "2026-11-20T05:57:57.345Z",
+        "picked": false
+      },
+      {
+        "children": 48,
+        "nodes": 107,
+        "calls": 166,
+        "lastAt": "2026-11-20T05:58:01.373Z",
+        "picked": false
+      },
+      {
+        "children": 46,
+        "nodes": 99,
+        "calls": 166,
+        "lastAt": "2026-11-20T05:58:01.397Z",
+        "picked": false
+      },
+      {
+        "children": 43,
+        "nodes": 95,
+        "calls": 166,
+        "lastAt": "2026-11-20T05:58:01.416Z",
+        "picked": false
+      },
+      {
+        "children": 44,
+        "nodes": 95,
+        "calls": 166,
+        "lastAt": "2026-11-20T05:58:01.435Z",
+        "picked": false
+      },
+      {
+        "children": 46,
+        "nodes": 99,
+        "calls": 166,
+        "lastAt": "2026-11-20T05:58:01.460Z",
+        "picked": false
+      },
+      {
+        "children": 1,
+        "nodes": 24,
+        "calls": 4941,
+        "lastAt": "2026-11-20T06:00:46.310Z",
+        "picked": true
+      },
+      {
+        "children": 0,
+        "nodes": 1,
+        "calls": 1,
+        "lastAt": "2026-11-20T06:00:14.664Z",
+        "picked": false
+      },
+      {
+        "children": 0,
+        "nodes": 1,
+        "calls": 7,
+        "lastAt": "2026-11-20T06:00:17.677Z",
+        "picked": false
+      }
+    ],
+    "eventVocab": [
+      {
+        "name": "tap",
+        "count": 4
+      },
+      {
+        "name": "removed",
+        "count": 2
+      },
+      {
+        "name": "enter",
+        "count": 1
+      },
+      {
+        "name": "exit",
+        "count": 1
+      },
+      {
+        "name": "touchstart",
+        "count": 1
+      },
+      {
+        "name": "added",
+        "count": 1
+      },
+      {
+        "name": "endUpdate",
+        "count": 1
+      },
+      {
+        "name": "saveEventParams",
+        "count": 1
+      },
+      {
+        "name": "end",
+        "count": 1
+      },
+      {
+        "name": "endText",
+        "count": 1
+      },
+      {
+        "name": "selected",
+        "count": 1
+      }
+    ],
+    "excluded": []
+  },
+  "scene": {
+    "path": "/produce",
+    "href": "https://shinycolors.enza.fun/produce",
+    "capturedAt": "2026-11-20T06:00:46.323Z",
+    "nodes": 24
+  },
+  "coordinate": {
+    "logical": {
+      "width": 1136,
+      "height": 640
+    },
+    "cssRect": {
+      "x": 0,
+      "y": 126.5,
+      "width": 1568,
+      "height": 882
+    },
+    "scaleX": 1.380281690140845,
+    "scaleY": 1.378125
+  }
+}
