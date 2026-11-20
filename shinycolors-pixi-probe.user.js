@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ShinyColors Pixi Probe (Phase 0, read-only)
 // @namespace    https://shinycolors.enza.fun/probe
-// @version      0.14.2
+// @version      0.14.3
 // @description  シャニマス (enza-game.js / PixiJS) の描画構造を調査・操作するプローブ。Phase 4: rAF ゲートによるフリーズ/フレームステップ/スローモーション＋タイマーゲート。
 // @author       Muse (for Keisuke)
 // @match        https://shinycolors.enza.fun/*
@@ -53,7 +53,7 @@
 	if (typeof window === 'undefined') return;
 	if (window.__scProbe) return; // 二重インストール防止
 
-	var VERSION = '0.14.2';
+	var VERSION = '0.14.3';
 	var NATIVE_DATE = Date; // 包摂前のネイティブ Date (プローブ内部用)
 	var PREFIX = '[sc-probe]';
 
@@ -1791,17 +1791,44 @@
 		return !!(cond && cond.hasContext && !cond.button && !cond.text &&
 			!cond.textUnder && !cond.imageUnder && !cond.image && !cond.context);
 	}
+	// {or: [条件, ...]} グループ: いずれか1つが満たされれば true。
+	// hasContext は or の対象外 (二相評価の参照解決と混ざるため、
+	// グループ内では満たさないものとして読み飛ばす)。入れ子も可。
+	function evalOr(list, snap, evalOne) {
+		if (!Array.isArray(list)) return false;
+		for (var i = 0; i < list.length; i++) {
+			var c = list[i];
+			if (!c || condUsesHasContext(c)) continue;
+			var ok = false;
+			try { ok = evalOne(c, snap); } catch (e) { ok = false; }
+			if (ok) return true;
+		}
+		return false;
+	}
+	// or グループ内も含めて context 参照を使うか (二相評価の振り分け用。
+	// hasContext は or の対象外なので、グループ内では数えない)
+	function condTreeUsesContext(cond) {
+		if (!cond) return false;
+		if (condUsesContext(cond)) return true;
+		if (Array.isArray(cond.or)) {
+			return cond.or.some(function (c) { return condTreeUsesContext(c); });
+		}
+		return false;
+	}
 	// 定義が二相評価の後半 (参照側) で評価されるべきか
 	function defUsesPhase2(def) {
 		return !!(def && Array.isArray(def.conditions) &&
 			def.conditions.some(function (c) {
-				return condUsesContext(c) || condUsesHasContext(c);
+				return condUsesHasContext(c) || condTreeUsesContext(c);
 			}));
 	}
 	// ctxName を「現在の context」として固定して条件を評価する。
 	// context 参照の解決に再帰を使わないための内部版。
 	function evalCondC(cond, snap, ctxName) {
 		if (!cond) return false;
+		if (cond.or) return evalOr(cond.or, snap, function (c, s) {
+			return evalCondC(c, s, ctxName);
+		});
 		if (cond.button) return !!condButton(cond.button)(snap);
 		if (cond.text) return !!condText(cond.text)(snap);
 		if (cond.textUnder) return hasTextUnder(cond.textUnder[0], cond.textUnder[1]);
@@ -1813,6 +1840,9 @@
 		return false;
 	}
 	function evalCond(cond, snap) {
+		if (cond && Array.isArray(cond.or)) {
+			return evalOr(cond.or, snap, function (c, s) { return evalCond(c, s); });
+		}
 		if (condUsesContext(cond)) return currentContext(snap) === cond.context;
 		if (condUsesHasContext(cond)) {
 			return defMatchesByName(cond.hasContext, snap, baseContextName(snap));
@@ -1822,9 +1852,11 @@
 	// 条件配列をまとめて評価する公開 API (__scAuto 等から使う)。
 	// 全ての条件が満たされれば true。空配列は true (context 定義と同じ)。
 	// 意味は if ステップ / context 定義の conditions と完全に同じ
-	// ({context} や {hasContext} も使える)。評価で例外が出た条件は
-	// 未達として扱う。第2引数 snap を渡せばそのスナップショットで評価し、
-	// 省略すればその場で1枚取る。
+	// ({context} や {hasContext} も使える)。{or: [条件, ...]} は
+	// いずれか1つが満たされれば true (hasContext は or の対象外で、
+	// グループ内では満たさないものとして読み飛ばす)。評価で例外が
+	// 出た条件は未達として扱う。第2引数 snap を渡せばそのスナップショットで
+	// 評価し、省略すればその場で1枚取る。
 	function evalConditions(conditions, snap) {
 		if (!Array.isArray(conditions)) return false;
 		var s = snap || null;

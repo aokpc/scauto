@@ -88,7 +88,7 @@
 		},
 		{
 			name: "produce-talk",
-			conditions: [{ path: "/produce" }, { textUnder: ["(render-hook root)/0/0/0/0/6/1/2"] }],
+			conditions: [{ path: "/produce" }, { or: [{ image: "images/event/text_frame/00" }, { button: "fast4Button" }, { textUnder: ["(render-hook root)/0/0/0/0/6/1/2"] }] }],
 			priority: 1
 		},
 		{

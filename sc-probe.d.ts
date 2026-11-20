@@ -218,7 +218,9 @@ type ScCondition =
   | { context: string }
   /** その名前の定義の conditions が全て true のときに true (勝者でなくてもよい) */
   | { hasContext: string }
-  | { path: string };
+  | { path: string }
+  /** いずれか1つが true なら true。hasContext は対象外 (グループ内では満たさないものとして読み飛ばす) */
+  | { or: ScCondition[] };
 
 /** 全ステップ共通: 待機系のタイムアウト ms (既定 10000) */
 interface ScStepBase {
