@@ -60,6 +60,9 @@ function makeWorld() {
   // シナリオは特化 dance (mode=2) 前提で書かれている。ファイル側の既定値に
   // 依存しないようここで明示する (個別シナリオは start({ mode }) で上書き可)
   sandbox.__scAuto.config.mode = 2;
+  // 閾値テーブルもファイル既定値に依存しないよう明示する (mode と同じ方針)
+  sandbox.__scAuto.config.modeTarget = { 1: 150, 2: 250, 3: 300, 4: 350 };
+  sandbox.__scAuto.config.mentalTarget = { 1: 150, 2: 250, 3: 300, 4: 350 };
   world.auto = sandbox.__scAuto;
   world.status = () => sandbox.__scAuto.status();
   world.tick = async (n = 1) => {
@@ -461,11 +464,7 @@ function makeWorld() {
   w.currentSnap = sched;
   await w.tick(1); // SP=60 が state に入る
   w.taps.length = 0;
-  const semi = loadFixture('produce-audition-final.json');
-  semi.images.forEach((im) => {
-    im.file = im.file.replace('tag_final', 'tag_semi_final').replace('text_final', 'text_semi_final');
-  });
-  w.currentSnap = semi;
+  w.currentSnap = loadFixture('produce-home-semifinal.json'); // 実物の準決勝ホーム
   await w.tick(4);
   assert.deepEqual(w.taps, ['reflectionButton'], 'S: 準決勝前に振り返り');
   await w.tick(4);

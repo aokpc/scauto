@@ -164,6 +164,8 @@ test('finals: 決勝タグ付きホームで finals が読める', () => {
     im.file = im.file.replace('tag_final', 'tag_semi_final').replace('text_final', 'text_semi_final');
   });
   assert.equal(produceState(semi).finals, 'semifinal');
+  const realSemi = JSON.parse(readFileSync(new URL('./fixtures/produce-home-semifinal.json', import.meta.url), 'utf8'));
+  assert.equal(produceState(realSemi).finals, 'semifinal', '実物の準決勝ホームでも semifinal');
   const mixed = JSON.parse(JSON.stringify(finalHome));
   mixed.images.forEach((im) => {
     im.file = im.file.replace('text_final', 'text_semi_final'); // タグは final のまま

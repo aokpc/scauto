@@ -1,0 +1,1403 @@
+{
+  "texts": [
+    {
+      "text": "プロデューサーさん\n眉間にしわが寄ってますよ？",
+      "path": "(render-hook root)/0/0/0/0/0/2/19/2",
+      "center": {
+        "x": 717,
+        "y": 279
+      },
+      "bounds": {
+        "x": 717,
+        "y": 279,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "text": "千雪",
+      "path": "(render-hook root)/0/0/0/0/0/2/19/3",
+      "center": {
+        "x": 717,
+        "y": 279
+      },
+      "bounds": {
+        "x": 717,
+        "y": 279,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "text": "プロデュース",
+      "path": "(render-hook root)/0/0/0/0/0/2/22/3",
+      "center": {
+        "x": 112,
+        "y": 35.5
+      },
+      "bounds": {
+        "x": 46,
+        "y": 21,
+        "width": 132,
+        "height": 29
+      }
+    },
+    {
+      "text": "W.I.N.G.",
+      "path": "(render-hook root)/0/0/0/0/1/0/0/1",
+      "center": {
+        "x": 336.5,
+        "y": 24
+      },
+      "bounds": {
+        "x": 301,
+        "y": 13,
+        "width": 71,
+        "height": 22
+      }
+    },
+    {
+      "text": "0",
+      "path": "(render-hook root)/0/0/0/0/1/0/0/4",
+      "center": {
+        "x": 789,
+        "y": 48
+      },
+      "bounds": {
+        "x": 778,
+        "y": 31,
+        "width": 22,
+        "height": 34
+      }
+    },
+    {
+      "text": "あと",
+      "path": "(render-hook root)/0/0/0/0/1/3",
+      "center": {
+        "x": 1082,
+        "y": 53
+      },
+      "bounds": {
+        "x": 1068,
+        "y": 43,
+        "width": 28,
+        "height": 20
+      }
+    },
+    {
+      "text": "2",
+      "path": "(render-hook root)/0/0/0/0/1/4",
+      "center": {
+        "x": 1108,
+        "y": 52
+      },
+      "bounds": {
+        "x": 1100,
+        "y": 39,
+        "width": 16,
+        "height": 26
+      }
+    }
+  ],
+  "images": [
+    {
+      "file": "images/bg/001.jpg",
+      "key": "images/bg/001.jpg@0,0,1136x640",
+      "path": "(render-hook root)/0/0/0/0/0/0",
+      "center": {
+        "x": 568,
+        "y": 320
+      },
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1136,
+        "height": 640
+      }
+    },
+    {
+      "file": "produce_top_desk.png",
+      "key": "produce_top_desk.png@1,1,1136x97",
+      "path": "(render-hook root)/0/0/0/0/0/2/0",
+      "center": {
+        "x": 568,
+        "y": 591.5
+      },
+      "bounds": {
+        "x": 0,
+        "y": 543,
+        "width": 1136,
+        "height": 97
+      }
+    },
+    {
+      "file": "produce_top_btn_produce.png",
+      "key": "produce_top_btn_produce.png@264,558,259x211",
+      "path": "(render-hook root)/0/0/0/0/0/2/1/0",
+      "center": {
+        "x": 146.5,
+        "y": 514
+      },
+      "bounds": {
+        "x": 3.5,
+        "y": 408.5,
+        "width": 286,
+        "height": 211
+      }
+    },
+    {
+      "file": "produce_top_btn_tag.png",
+      "key": "produce_top_btn_tag.png@1264,692,127x134",
+      "path": "(render-hook root)/0/0/0/0/0/2/1/0/2",
+      "center": {
+        "x": 151.5,
+        "y": 502
+      },
+      "bounds": {
+        "x": 88,
+        "y": 435,
+        "width": 127,
+        "height": 134
+      }
+    },
+    {
+      "file": "produce_top_btn_tag_semi_final.png",
+      "key": "produce_top_btn_tag_semi_final.png@1253,1245,95x58",
+      "path": "(render-hook root)/0/0/0/0/0/2/1/0/2/0",
+      "center": {
+        "x": 155.5,
+        "y": 504
+      },
+      "bounds": {
+        "x": 108,
+        "y": 475,
+        "width": 95,
+        "height": 58
+      }
+    },
+    {
+      "file": "produce_top_btn_text_semi_final.png",
+      "key": "produce_top_btn_text_semi_final.png@806,781,280x68",
+      "path": "(render-hook root)/0/0/0/0/0/2/1/0/5",
+      "center": {
+        "x": 149.5,
+        "y": 581.5
+      },
+      "bounds": {
+        "x": 9.5,
+        "y": 547.5,
+        "width": 280,
+        "height": 68
+      }
+    },
+    {
+      "file": "produce_top_btn_rest_disabled.png",
+      "key": "produce_top_btn_rest_disabled.png@1243,290,139x151",
+      "path": "(render-hook root)/0/0/0/0/0/2/2/0",
+      "center": {
+        "x": 365,
+        "y": 554
+      },
+      "bounds": {
+        "x": 295.5,
+        "y": 478.5,
+        "width": 139,
+        "height": 151
+      }
+    },
+    {
+      "file": "produce_top_btn_reflection.png",
+      "key": "produce_top_btn_reflection.png@527,679,297x93",
+      "path": "(render-hook root)/0/0/0/0/0/2/3/0",
+      "center": {
+        "x": 762,
+        "y": 593
+      },
+      "bounds": {
+        "x": 613.5,
+        "y": 546.5,
+        "width": 297,
+        "height": 93
+      }
+    },
+    {
+      "file": "produce_top_btn_trend.png",
+      "key": "produce_top_btn_trend.png@1,558,259x242",
+      "path": "(render-hook root)/0/0/0/0/0/2/4",
+      "center": {
+        "x": 1006,
+        "y": 515
+      },
+      "bounds": {
+        "x": 876.5,
+        "y": 394,
+        "width": 259,
+        "height": 242
+      }
+    },
+    {
+      "file": "produce_top_trend_da_vi_vo.png",
+      "key": "produce_top_trend_da_vi_vo.png@1,1221,191x147",
+      "path": "(render-hook root)/0/0/0/0/0/2/4/2",
+      "center": {
+        "x": 1005.5,
+        "y": 498.5
+      },
+      "bounds": {
+        "x": 910,
+        "y": 425,
+        "width": 191,
+        "height": 147
+      }
+    },
+    {
+      "file": "produce_top_icon_skill_unlock.png",
+      "key": "produce_top_icon_skill_unlock.png@943,1201,55x85",
+      "path": "(render-hook root)/0/0/0/0/0/2/12",
+      "center": {
+        "x": 705,
+        "y": 591
+      },
+      "bounds": {
+        "x": 672.14,
+        "y": 540.22,
+        "width": 65.71,
+        "height": 101.56
+      }
+    },
+    {
+      "file": "produce_top_btn_home.png",
+      "key": "produce_top_btn_home.png@1090,814,107x101",
+      "path": "(render-hook root)/0/0/0/0/0/2/13",
+      "center": {
+        "x": 1073,
+        "y": 123
+      },
+      "bounds": {
+        "x": 1019.5,
+        "y": 72.5,
+        "width": 107,
+        "height": 101
+      }
+    },
+    {
+      "file": "produce_top_btn_option.png",
+      "key": "produce_top_btn_option.png@940,1290,98x93",
+      "path": "(render-hook root)/0/0/0/0/0/2/14",
+      "center": {
+        "x": 1073,
+        "y": 219
+      },
+      "bounds": {
+        "x": 1024,
+        "y": 172.5,
+        "width": 98,
+        "height": 93
+      }
+    },
+    {
+      "file": "produce_top_btn_unit.png",
+      "key": "produce_top_btn_unit.png@1279,595,110x93",
+      "path": "(render-hook root)/0/0/0/0/0/2/16",
+      "center": {
+        "x": 61,
+        "y": 105
+      },
+      "bounds": {
+        "x": 6,
+        "y": 58.5,
+        "width": 110,
+        "height": 93
+      }
+    },
+    {
+      "file": "cloth_button.png",
+      "key": "cloth_button.png@650,149,94x92",
+      "path": "(render-hook root)/0/0/0/0/0/2/17",
+      "center": {
+        "x": 61,
+        "y": 211
+      },
+      "bounds": {
+        "x": 14,
+        "y": 165,
+        "width": 94,
+        "height": 92
+      }
+    },
+    {
+      "file": "produce_top_btn_item.png",
+      "key": "produce_top_btn_item.png@842,1275,94x93",
+      "path": "(render-hook root)/0/0/0/0/0/2/18",
+      "center": {
+        "x": 61,
+        "y": 318
+      },
+      "bounds": {
+        "x": 14,
+        "y": 271.5,
+        "width": 94,
+        "height": 93
+      }
+    },
+    {
+      "file": "produce_top_idol_balloon_base.png",
+      "key": "produce_top_idol_balloon_base.png@765,366,274x129",
+      "path": "(render-hook root)/0/0/0/0/0/2/19/0",
+      "center": {
+        "x": 717,
+        "y": 279
+      },
+      "bounds": {
+        "x": 717,
+        "y": 279,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "file": "speaker.png",
+      "key": "speaker.png@922,639,14x17",
+      "path": "(render-hook root)/0/0/0/0/0/2/19/1/0/0",
+      "center": {
+        "x": 717,
+        "y": 279
+      },
+      "bounds": {
+        "x": 717,
+        "y": 279,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "file": "speaker_volume_1.png",
+      "key": "speaker_volume_1.png@895,320,5x13",
+      "path": "(render-hook root)/0/0/0/0/0/2/19/1/0/1",
+      "center": {
+        "x": 717,
+        "y": 279
+      },
+      "bounds": {
+        "x": 717,
+        "y": 279,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "file": "speaker_volume_2.png",
+      "key": "speaker_volume_2.png@813,38,6x19",
+      "path": "(render-hook root)/0/0/0/0/0/2/19/1/0/2",
+      "center": {
+        "x": 717,
+        "y": 279
+      },
+      "bounds": {
+        "x": 717,
+        "y": 279,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "file": "speaker_volume_3.png",
+      "key": "speaker_volume_3.png@874,394,7x25",
+      "path": "(render-hook root)/0/0/0/0/0/2/19/1/0/3",
+      "center": {
+        "x": 717,
+        "y": 279
+      },
+      "bounds": {
+        "x": 717,
+        "y": 279,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "file": "text_238",
+      "key": "text_238@0,0,208x44",
+      "path": "(render-hook root)/0/0/0/0/0/2/19/2",
+      "center": {
+        "x": 717,
+        "y": 279
+      },
+      "bounds": {
+        "x": 717,
+        "y": 279,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "file": "text_240",
+      "key": "text_240@0,0,32x22",
+      "path": "(render-hook root)/0/0/0/0/0/2/19/3",
+      "center": {
+        "x": 717,
+        "y": 279
+      },
+      "bounds": {
+        "x": 717,
+        "y": 279,
+        "width": 0,
+        "height": 0
+      }
+    },
+    {
+      "file": "text_242",
+      "key": "text_242@0,0,132x29",
+      "path": "(render-hook root)/0/0/0/0/0/2/22/3",
+      "center": {
+        "x": 112,
+        "y": 35.5
+      },
+      "bounds": {
+        "x": 46,
+        "y": 21,
+        "width": 132,
+        "height": 29
+      }
+    },
+    {
+      "file": "produce_top_icon_skill_unlock.png",
+      "key": "produce_top_icon_skill_unlock.png@943,1201,55x85",
+      "path": "(render-hook root)/0/0/0/0/0/2/23",
+      "center": {
+        "x": 705,
+        "y": 591
+      },
+      "bounds": {
+        "x": 669.47,
+        "y": 536.08,
+        "width": 71.07,
+        "height": 109.83
+      }
+    },
+    {
+      "file": "produce_header_wing_base.png",
+      "key": "produce_header_wing_base.png@1,205,849x64",
+      "path": "(render-hook root)/0/0/0/0/1/0/0/0",
+      "center": {
+        "x": 707.5,
+        "y": 41
+      },
+      "bounds": {
+        "x": 283,
+        "y": 9,
+        "width": 849,
+        "height": 64
+      }
+    },
+    {
+      "file": "text_234",
+      "key": "text_234@0,0,71x22",
+      "path": "(render-hook root)/0/0/0/0/1/0/0/1",
+      "center": {
+        "x": 336.5,
+        "y": 24
+      },
+      "bounds": {
+        "x": 301,
+        "y": 13,
+        "width": 71,
+        "height": 22
+      }
+    },
+    {
+      "file": "text_live_next.png",
+      "key": "text_live_next.png@754,321,42x24",
+      "path": "(render-hook root)/0/0/0/0/1/0/0/2/0",
+      "center": {
+        "x": 357,
+        "y": 52
+      },
+      "bounds": {
+        "x": 336,
+        "y": 40,
+        "width": 42,
+        "height": 24
+      }
+    },
+    {
+      "file": "wing_text_live_week_2.png",
+      "key": "wing_text_live_week_2.png@260,767,87x33",
+      "path": "(render-hook root)/0/0/0/0/1/0/0/2/1",
+      "center": {
+        "x": 466,
+        "y": 39
+      },
+      "bounds": {
+        "x": 422.5,
+        "y": 22.5,
+        "width": 87,
+        "height": 33
+      }
+    },
+    {
+      "file": "icon_idol_rank_b.png",
+      "key": "icon_idol_rank_b.png@1068,1,151x134",
+      "path": "(render-hook root)/0/0/0/0/1/0/0/3",
+      "center": {
+        "x": 589.8,
+        "y": 38.5
+      },
+      "bounds": {
+        "x": 563,
+        "y": 15,
+        "width": 53.55,
+        "height": 46.9
+      }
+    },
+    {
+      "file": "text_236",
+      "key": "text_236@0,0,22x34",
+      "path": "(render-hook root)/0/0/0/0/1/0/0/4",
+      "center": {
+        "x": 789,
+        "y": 48
+      },
+      "bounds": {
+        "x": 778,
+        "y": 31,
+        "width": 22,
+        "height": 34
+      }
+    },
+    {
+      "file": "season_goal_achievement_stamp_4.png",
+      "key": "season_goal_achievement_stamp_4.png@91,155,127x57",
+      "path": "(render-hook root)/0/0/0/0/1/0/0/5",
+      "center": {
+        "x": 770,
+        "y": 38
+      },
+      "bounds": {
+        "x": 706.5,
+        "y": 9.5,
+        "width": 127,
+        "height": 57
+      }
+    },
+    {
+      "file": "icon_tension_s_5.png",
+      "key": "icon_tension_s_5.png@1294,978,26x26",
+      "path": "(render-hook root)/0/0/0/0/1/1",
+      "center": {
+        "x": 941,
+        "y": 52
+      },
+      "bounds": {
+        "x": 928,
+        "y": 39,
+        "width": 26,
+        "height": 26
+      }
+    },
+    {
+      "file": "text_memory_appeal_level_2.png",
+      "key": "text_memory_appeal_level_2.png@360,828,36x21",
+      "path": "(render-hook root)/0/0/0/0/1/2",
+      "center": {
+        "x": 1016,
+        "y": 50.5
+      },
+      "bounds": {
+        "x": 998,
+        "y": 40,
+        "width": 36,
+        "height": 21
+      }
+    },
+    {
+      "file": "text_230",
+      "key": "text_230@0,0,28x20",
+      "path": "(render-hook root)/0/0/0/0/1/3",
+      "center": {
+        "x": 1082,
+        "y": 53
+      },
+      "bounds": {
+        "x": 1068,
+        "y": 43,
+        "width": 28,
+        "height": 20
+      }
+    },
+    {
+      "file": "text_232",
+      "key": "text_232@0,0,16x26",
+      "path": "(render-hook root)/0/0/0/0/1/4",
+      "center": {
+        "x": 1108,
+        "y": 52
+      },
+      "bounds": {
+        "x": 1100,
+        "y": 39,
+        "width": 16,
+        "height": 26
+      }
+    },
+    {
+      "file": "next_memory_level_icon.png",
+      "key": "next_memory_level_icon.png@798,373,32x24",
+      "path": "(render-hook root)/0/0/0/0/1/5",
+      "center": {
+        "x": 1051,
+        "y": 53
+      },
+      "bounds": {
+        "x": 1035,
+        "y": 41,
+        "width": 32,
+        "height": 24
+      }
+    },
+    {
+      "file": "produce_stamina_gauge_red.png",
+      "key": "produce_stamina_gauge_red.png@351,767,248x32",
+      "path": "(render-hook root)/0/0/0/0/1/6/0",
+      "center": {
+        "x": 1003,
+        "y": 26
+      },
+      "bounds": {
+        "x": 879,
+        "y": 10,
+        "width": 248,
+        "height": 32
+      }
+    },
+    {
+      "file": "produce_stamina_gauge_red.png",
+      "key": "produce_stamina_gauge_red.png@351,767,248x32",
+      "path": "(render-hook root)/0/0/0/0/1/6/1",
+      "center": {
+        "x": 1003,
+        "y": 26
+      },
+      "bounds": {
+        "x": 879,
+        "y": 10,
+        "width": 248,
+        "height": 32
+      }
+    },
+    {
+      "file": "stamina_gauge_base.png",
+      "key": "stamina_gauge_base.png@260,804,230x20",
+      "path": "(render-hook root)/0/0/0/0/1/6/2",
+      "center": {
+        "x": 1003,
+        "y": 26
+      },
+      "bounds": {
+        "x": 888,
+        "y": 16,
+        "width": 230,
+        "height": 20
+      }
+    },
+    {
+      "file": "stamina_gauge_support.png",
+      "key": "stamina_gauge_support.png@603,273,234x24",
+      "path": "(render-hook root)/0/0/0/0/1/6/3",
+      "center": {
+        "x": 1003,
+        "y": 26
+      },
+      "bounds": {
+        "x": 886,
+        "y": 14,
+        "width": 234,
+        "height": 24
+      }
+    },
+    {
+      "file": "produce_stamina_gauge.png",
+      "key": "produce_stamina_gauge.png@603,301,226x16",
+      "path": "(render-hook root)/0/0/0/0/1/6/4",
+      "center": {
+        "x": 1003,
+        "y": 26
+      },
+      "bounds": {
+        "x": 888,
+        "y": 16,
+        "width": 230,
+        "height": 20
+      }
+    },
+    {
+      "file": "stamina_gauge_overlay.png",
+      "key": "stamina_gauge_overlay.png@520,828,230x20",
+      "path": "(render-hook root)/0/0/0/0/1/6/4/1",
+      "center": {
+        "x": 1003,
+        "y": 26
+      },
+      "bounds": {
+        "x": 888,
+        "y": 16,
+        "width": 230,
+        "height": 20
+      }
+    },
+    {
+      "file": "question_circle_button.png",
+      "key": "question_circle_button.png@1,1570,36x36",
+      "path": "(render-hook root)/0/0/0/0/2/0",
+      "center": {
+        "x": 245,
+        "y": 34
+      },
+      "bounds": {
+        "x": 227,
+        "y": 16,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "file": "header_produce_mode_icon_middle.png",
+      "key": "header_produce_mode_icon_middle.png@915,499,33x32",
+      "path": "(render-hook root)/0/0/0/0/2/1",
+      "center": {
+        "x": 22.5,
+        "y": 31
+      },
+      "bounds": {
+        "x": 6,
+        "y": 15,
+        "width": 33,
+        "height": 32
+      }
+    }
+  ],
+  "buttons": [
+    {
+      "name": "idol",
+      "path": "(render-hook root)/0/0/0/0/0/1",
+      "center": {
+        "x": 558.9,
+        "y": 536.9
+      },
+      "bounds": {
+        "x": 336.42,
+        "y": 53.09,
+        "width": 444.96,
+        "height": 967.65
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "via": [
+        "tap",
+        "interactive"
+      ],
+      "id": "idol"
+    },
+    {
+      "name": "produceButton",
+      "path": "(render-hook root)/0/0/0/0/0/2/1",
+      "center": {
+        "x": 146.5,
+        "y": 514
+      },
+      "bounds": {
+        "x": 3.5,
+        "y": 408.5,
+        "width": 286,
+        "height": 211
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "via": [
+        "tap"
+      ],
+      "id": "produceButton"
+    },
+    {
+      "name": "btnRest",
+      "path": "(render-hook root)/0/0/0/0/0/2/2",
+      "center": {
+        "x": 365,
+        "y": 554
+      },
+      "bounds": {
+        "x": 295.5,
+        "y": 478.5,
+        "width": 139,
+        "height": 151
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "via": [
+        "tap"
+      ],
+      "id": "btnRest"
+    },
+    {
+      "name": "reflectionButton",
+      "path": "(render-hook root)/0/0/0/0/0/2/3",
+      "center": {
+        "x": 762,
+        "y": 593
+      },
+      "bounds": {
+        "x": 613.5,
+        "y": 546.5,
+        "width": 297,
+        "height": 93
+      },
+      "labels": [],
+      "texture": null,
+      "tier": "strong",
+      "via": [
+        "tap"
+      ],
+      "id": "reflectionButton"
+    },
+    {
+      "name": "btnTrend",
+      "path": "(render-hook root)/0/0/0/0/0/2/4",
+      "center": {
+        "x": 1006,
+        "y": 515
+      },
+      "bounds": {
+        "x": 876.5,
+        "y": 394,
+        "width": 259,
+        "height": 242
+      },
+      "labels": [],
+      "texture": "produce_top_btn_trend.png@1,558,259x242",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "btnTrend"
+    },
+    {
+      "name": "btnHome",
+      "path": "(render-hook root)/0/0/0/0/0/2/13",
+      "center": {
+        "x": 1073,
+        "y": 123
+      },
+      "bounds": {
+        "x": 1019.5,
+        "y": 72.5,
+        "width": 107,
+        "height": 101
+      },
+      "labels": [],
+      "texture": "produce_top_btn_home.png@1090,814,107x101",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "btnHome"
+    },
+    {
+      "name": "btnOption",
+      "path": "(render-hook root)/0/0/0/0/0/2/14",
+      "center": {
+        "x": 1073,
+        "y": 219
+      },
+      "bounds": {
+        "x": 1024,
+        "y": 172.5,
+        "width": 98,
+        "height": 93
+      },
+      "labels": [],
+      "texture": "produce_top_btn_option.png@940,1290,98x93",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "btnOption"
+    },
+    {
+      "name": "btnUnit",
+      "path": "(render-hook root)/0/0/0/0/0/2/16",
+      "center": {
+        "x": 61,
+        "y": 105
+      },
+      "bounds": {
+        "x": 6,
+        "y": 58.5,
+        "width": 110,
+        "height": 93
+      },
+      "labels": [],
+      "texture": "produce_top_btn_unit.png@1279,595,110x93",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "btnUnit"
+    },
+    {
+      "name": "btnCloth",
+      "path": "(render-hook root)/0/0/0/0/0/2/17",
+      "center": {
+        "x": 61,
+        "y": 211
+      },
+      "bounds": {
+        "x": 14,
+        "y": 165,
+        "width": 94,
+        "height": 92
+      },
+      "labels": [],
+      "texture": "cloth_button.png@650,149,94x92",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "btnCloth"
+    },
+    {
+      "name": "btnItem",
+      "path": "(render-hook root)/0/0/0/0/0/2/18",
+      "center": {
+        "x": 61,
+        "y": 318
+      },
+      "bounds": {
+        "x": 14,
+        "y": 271.5,
+        "width": 94,
+        "height": 93
+      },
+      "labels": [],
+      "texture": "produce_top_btn_item.png@842,1275,94x93",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap"
+      ],
+      "id": "btnItem"
+    },
+    {
+      "name": null,
+      "path": "(render-hook root)/0/0/0/0/2/0",
+      "center": {
+        "x": 245,
+        "y": 34
+      },
+      "bounds": {
+        "x": 227,
+        "y": 16,
+        "width": 36,
+        "height": 36
+      },
+      "labels": [],
+      "texture": "question_circle_button.png@1,1570,36x36",
+      "tier": "strong",
+      "via": [
+        "touchend",
+        "tap",
+        "interactive"
+      ],
+      "id": "tex:question_circle_button.png"
+    }
+  ],
+  "candidates": [
+    {
+      "name": "produceTopDesk",
+      "path": "(render-hook root)/0/0/0/0/0/2/0",
+      "center": {
+        "x": 568,
+        "y": 591.5
+      },
+      "bounds": {
+        "x": 0,
+        "y": 543,
+        "width": 1136,
+        "height": 97
+      },
+      "labels": [],
+      "texture": "produce_top_desk.png@1,1,1136x97",
+      "tier": "weak",
+      "via": [
+        "interactive"
+      ],
+      "id": "produceTopDesk"
+    }
+  ],
+  "backgrounds": [
+    {
+      "name": null,
+      "path": "(render-hook root)/0",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1136,
+        "height": 1020.74
+      },
+      "tier": "strong"
+    }
+  ],
+  "dupes": 2,
+  "semanticEvents": [
+    {
+      "path": "(render-hook root)/0/0/0",
+      "name": null,
+      "events": [
+        "reload",
+        "closeReleasedCommentsPop",
+        "closeReleasedMypageCommunicationPop",
+        "giveUp",
+        "showLoading",
+        "hideLoading"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0",
+      "name": null,
+      "events": [
+        "goToAction",
+        "goToConcert",
+        "goToReflection",
+        "showReflectLockedDialog",
+        "goToTrend",
+        "goToCostumeChange",
+        "startCommu",
+        "tapHomeAndGiveUpButton",
+        "onToRest",
+        "goToUnit",
+        "goToAbility",
+        "goToMusicInfo",
+        "goToEvents",
+        "goToGrowth",
+        "showGrowthLockedDialog",
+        "showFormationLockedDialog",
+        "goToFormationInfo",
+        "goToBeginnerMission",
+        "end"
+      ]
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/1/6/4",
+      "name": "staminaGauge",
+      "events": [
+        "complete"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/5",
+      "name": "btnIdeaNote",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/6",
+      "name": "btnAbility",
+      "events": [
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/6/0",
+      "name": "btn",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    },
+    {
+      "path": "(render-hook root)/0/0/0/0/0/2/15",
+      "name": "btnBeginnerMission",
+      "events": [
+        "touchstart",
+        "touchmove",
+        "touchendoutside",
+        "touchend",
+        "tap"
+      ],
+      "reason": "invisible-chain"
+    }
+  ],
+  "tappableUnnamed": 1,
+  "counts": {
+    "texts": 7,
+    "images": 45,
+    "buttons": 11,
+    "candidates": 1,
+    "backgrounds": 1,
+    "semanticEventNodes": 3
+  },
+  "diagnostics": {
+    "roots": [
+      {
+        "children": 1,
+        "nodes": 280,
+        "calls": 10134,
+        "lastAt": "2026-11-20T05:46:23.557Z",
+        "picked": true
+      }
+    ],
+    "eventVocab": [
+      {
+        "name": "tap",
+        "count": 18
+      },
+      {
+        "name": "touchstart",
+        "count": 13
+      },
+      {
+        "name": "touchmove",
+        "count": 12
+      },
+      {
+        "name": "touchendoutside",
+        "count": 12
+      },
+      {
+        "name": "touchend",
+        "count": 12
+      },
+      {
+        "name": "removed",
+        "count": 2
+      },
+      {
+        "name": "added",
+        "count": 2
+      },
+      {
+        "name": "enter",
+        "count": 1
+      },
+      {
+        "name": "exit",
+        "count": 1
+      },
+      {
+        "name": "endUpdate",
+        "count": 1
+      },
+      {
+        "name": "reload",
+        "count": 1
+      },
+      {
+        "name": "closeReleasedCommentsPop",
+        "count": 1
+      },
+      {
+        "name": "closeReleasedMypageCommunicationPop",
+        "count": 1
+      },
+      {
+        "name": "giveUp",
+        "count": 1
+      },
+      {
+        "name": "showLoading",
+        "count": 1
+      },
+      {
+        "name": "hideLoading",
+        "count": 1
+      },
+      {
+        "name": "goToAction",
+        "count": 1
+      },
+      {
+        "name": "goToConcert",
+        "count": 1
+      },
+      {
+        "name": "goToReflection",
+        "count": 1
+      },
+      {
+        "name": "showReflectLockedDialog",
+        "count": 1
+      },
+      {
+        "name": "goToTrend",
+        "count": 1
+      },
+      {
+        "name": "goToCostumeChange",
+        "count": 1
+      },
+      {
+        "name": "startCommu",
+        "count": 1
+      },
+      {
+        "name": "tapHomeAndGiveUpButton",
+        "count": 1
+      },
+      {
+        "name": "onToRest",
+        "count": 1
+      },
+      {
+        "name": "goToUnit",
+        "count": 1
+      },
+      {
+        "name": "goToAbility",
+        "count": 1
+      },
+      {
+        "name": "goToMusicInfo",
+        "count": 1
+      },
+      {
+        "name": "goToEvents",
+        "count": 1
+      },
+      {
+        "name": "goToGrowth",
+        "count": 1
+      },
+      {
+        "name": "showGrowthLockedDialog",
+        "count": 1
+      },
+      {
+        "name": "showFormationLockedDialog",
+        "count": 1
+      },
+      {
+        "name": "goToFormationInfo",
+        "count": 1
+      },
+      {
+        "name": "goToBeginnerMission",
+        "count": 1
+      },
+      {
+        "name": "end",
+        "count": 1
+      },
+      {
+        "name": "tapShowProduceItemDetail",
+        "count": 1
+      },
+      {
+        "name": "tapProduceGoalBalloon",
+        "count": 1
+      },
+      {
+        "name": "goToIdeaNote",
+        "count": 1
+      },
+      {
+        "name": "showConcertConfirmDialog",
+        "count": 1
+      },
+      {
+        "name": "showAutoConcertListPop",
+        "count": 1
+      }
+    ],
+    "excluded": [
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/5",
+        "name": "btnIdeaNote",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/6",
+        "name": "btnAbility",
+        "events": [
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/6/0",
+        "name": "btn",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      },
+      {
+        "path": "(render-hook root)/0/0/0/0/0/2/15",
+        "name": "btnBeginnerMission",
+        "events": [
+          "touchstart",
+          "touchmove",
+          "touchendoutside",
+          "touchend",
+          "tap"
+        ],
+        "reason": "invisible-chain"
+      }
+    ]
+  },
+  "scene": {
+    "path": "/produce",
+    "href": "https://shinycolors.enza.fun/produce",
+    "capturedAt": "2026-11-20T05:46:23.578Z",
+    "nodes": 280
+  },
+  "coordinate": {
+    "logical": {
+      "width": 1136,
+      "height": 640
+    },
+    "cssRect": {
+      "x": 0,
+      "y": 126.5,
+      "width": 1568,
+      "height": 882
+    },
+    "scaleX": 1.380281690140845,
+    "scaleY": 1.378125
+  }
+}
