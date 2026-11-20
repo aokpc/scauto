@@ -871,7 +871,13 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
     buttons: [choiceBtn('いいよ', 400), choiceBtn('やめておく', 700)],
     images: [], texts,
   });
-  const dialogue = [{ text: '2週間後にお仕事の約束をしよう' }];
+  const dialogue = [{ text: '二週間後にお仕事の約束をしよう' }]; // ゲーム内は漢数字表記
+  // 漢数字の変換範囲は 1〜5 のみ
+  const probeP = makeWorld().auto.produce;
+  assert.equal(probeP.promiseWeeksAhead({ texts: [{ text: '一週間後' }] }), 1, 'AH: 一週間後 = 1');
+  assert.equal(probeP.promiseWeeksAhead({ texts: [{ text: '五週間後' }] }), 5, 'AH: 五週間後 = 5');
+  assert.equal(probeP.promiseWeeksAhead({ texts: [{ text: '六週間後' }] }), null, 'AH: 六週間後は対象外');
+  assert.equal(probeP.promiseWeeksAhead({ texts: [{ text: '来週' }] }), 1, 'AH: 来週 = 1');
   // 現在 S1 第1週 + 2週間後 = 第3週が計画週 → 断る
   const w1 = makeWorld();
   w1.auto.config.trueEnd = true;

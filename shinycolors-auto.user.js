@@ -1080,19 +1080,16 @@
 			return true;
 		}
 
-		// 提案コミュのテキストから「○週間後」を読む。読めなければ null。
+		// 提案コミュのテキストから「○週間後」を読む。ゲーム内表記は漢数字で、
+		// 変換対象は 1〜5 のみ。読めなければ null。
 		// 「来週」は 1 週間後として扱う。
 		promiseWeeksAhead(snap) {
+			var KANJI = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5 };
 			var texts = (snap && snap.texts) || [];
 			for (var i = 0; i < texts.length; i++) {
 				var t = String((texts[i] && texts[i].text) || '');
-				var m = t.match(/([0-9０-９]+)\s*週間後/);
-				if (m) {
-					var n = parseInt(m[1].replace(/[０-９]/g, function (c) {
-						return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
-					}), 10);
-					if (!isNaN(n)) return n;
-				}
+				var m = t.match(/([一二三四五])\s*週間後/);
+				if (m) return KANJI[m[1]];
 				if (t.indexOf('来週') !== -1) return 1;
 			}
 			return null;
