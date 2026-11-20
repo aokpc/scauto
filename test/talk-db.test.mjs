@@ -97,6 +97,7 @@ function talkSnap(texts) {
 const choiceTaps = () => tapCalls.filter((p) => !(p.x === 1 && p.y === 500));
 
 sandbox.__scAuto.start();
+sandbox.__scAuto.config.mode = 2; // A は mode=2 前提 (ファイル既定に依存しない)
 active.add('ctx:produce-talk');
 active.add('ctx:produce-talk-select3');
 

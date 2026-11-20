@@ -57,6 +57,9 @@ function makeWorld() {
   sandbox.unsafeWindow = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(src, sandbox);
+  // シナリオは特化 dance (mode=2) 前提で書かれている。ファイル側の既定値に
+  // 依存しないようここで明示する (個別シナリオは start({ mode }) で上書き可)
+  sandbox.__scAuto.config.mode = 2;
   world.auto = sandbox.__scAuto;
   world.status = () => sandbox.__scAuto.status();
   world.tick = async (n = 1) => {
