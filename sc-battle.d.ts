@@ -104,9 +104,21 @@ interface ScBattleCardDetail {
 }
 
 /** skill() が手札各札について保持する詳細読みの結果 */
+/** 審査員ゲージの幅 (全幅100に対するpx)。スキル選択中のみ preview が付く */
+interface ScBattleGaugePreview {
+  /** 現在の充填幅 */
+  cur: number;
+  /** 選択中スキルでアピールした後の合計幅 */
+  preview: number;
+  /** 増加幅 (preview - cur) */
+  increase: number;
+}
+
 interface ScBattleCardRead {
   attr: number;
   detail: ScBattleCardDetail;
+  /** 選択中に読んだ審査員ゲージの増加幅 (審査員順)。読めなければ null */
+  previews: (ScBattleGaugePreview | null)[] | null;
   score: number;
 }
 
@@ -143,6 +155,8 @@ declare class BattleUtil {
   tapJudge(snap: ScSnapshotWithTree, force?: number): Promise<void>;
   skill(snap: ScSnapshotWithTree): Promise<void>;
   parseCardDetail(snap: ScSnapshot): ScBattleCardDetail | null;
+  /** 審査員ゲージの現在幅/プレビュー幅を読む。プレビューが無ければ null */
+  gaugePreviews(snap: ScSnapshotWithTree): (ScBattleGaugePreview | null)[] | null;
   readCardDetail(iconNode: ScTreeNode): Promise<ScBattleCardDetail | null>;
   parseJudgeDetail(snap: ScSnapshot): ScBattleJudgeInfo | null;
   readJudgeInterests(): Promise<(ScBattleJudgeInfo | null)[] | null>;
