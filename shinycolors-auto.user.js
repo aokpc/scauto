@@ -151,7 +151,7 @@
 		battleStopMissTicks: 15, // バトル文脈がこの tick 数だけ連続で外れたら終了とみなす (発動アニメ中の一時的な文脈外れで stop しないため)
 		// ---- プロデュース自動化 (W.I.N.G. フローチャート実行)
 		produce: true,   // 有効 / 無効
-		mode: 2,         // 特化型: 1 vocal / 2 dance / 3 visual (ユーザーが指定。sc-battle と合わせる)
+		mode: 1,         // 特化型: 1 vocal / 2 dance / 3 visual (ユーザーが指定。sc-battle と合わせる)
 		mentalTarget: { 1: 150, 2: 250, 3: 350, 4: 450 }, // メンタルがこれ未満ならラジオ
 		auditionMental: { 1: 150, 2: 250, 3: 350, 4: 450 }, // メンタルがこれ以下ならオーディションに行かない
 		spTarget: 50,    // SP がこれ未満ならトーク
