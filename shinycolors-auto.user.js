@@ -88,7 +88,7 @@
 		},
 		{
 			name: "produce-talk",
-			conditions: [{ path: "/produce" }, { image: "images/event/text_frame/00" }],
+			conditions: [{ path: "/produce" }, { textUnder: ["(render-hook root)/0/0/0/0/6/1/2"] }],
 			priority: 1
 		},
 		{
@@ -152,9 +152,10 @@
 		// ---- プロデュース自動化 (W.I.N.G. フローチャート実行)
 		produce: true,   // 有効 / 無効
 		mode: 1,         // 特化型: 1 vocal / 2 dance / 3 visual (ユーザーが指定。sc-battle と合わせる)
-		mentalTarget: { 1: 150, 2: 250, 3: 350, 4: 450 }, // メンタルがこれ未満ならラジオ
-		auditionMental: { 1: 150, 2: 250, 3: 350, 4: 450 }, // メンタルがこれ以下ならオーディションに行かない
-		spTarget: 50,    // SP がこれ未満ならトーク
+		mentalTarget: { 1: 150, 2: 250, 3: 300, 4: 350 }, // メンタルがこれ未満ならラジオ
+		modeTarget: { 1: 150, 2: 250, 3: 300, 4: 350 }, // 特化がこれ未満なら特化
+		auditionMental: { 1: 150, 2: 250, 3: 300, 4: 350 }, // メンタルがこれ以下ならオーディションに行かない
+		spTarget: 30,    // SP がこれ未満ならトーク
 		audition: true,  // 特化が流行 1 位の週はオーディションへ
 		skill: true,     // SP が貯まったら振り返りでパネル取得
 		skillSp: 50,     // 振り返りに行く SP の目安
