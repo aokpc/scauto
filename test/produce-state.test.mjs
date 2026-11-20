@@ -164,6 +164,11 @@ test('finals: 決勝タグ付きホームで finals が読める', () => {
     im.file = im.file.replace('tag_final', 'tag_semi_final').replace('text_final', 'text_semi_final');
   });
   assert.equal(produceState(semi).finals, 'semifinal');
+  const mixed = JSON.parse(JSON.stringify(finalHome));
+  mixed.images.forEach((im) => {
+    im.file = im.file.replace('text_final', 'text_semi_final'); // タグは final のまま
+  });
+  assert.equal(produceState(mixed).finals, 'semifinal', 'ラベル (text) をタグより優先する');
 });
 
 test('promise: ホーム/スケジュールのマーカーから履行対象が読める', () => {

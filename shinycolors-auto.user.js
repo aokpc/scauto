@@ -549,6 +549,7 @@
 			this.auditionWeekKey = null; // オーディション実施/見送り済みの週 (season:weeksLeft)
 			this.auditionSwipes = 0;
 			this.skillWeekKey = null;   // 振り返り訪問済みの週
+			this.finalsReflected = false;   // 決勝期間で振り返り済みか (バトル開始でリセット)
 			this.auditionSkillWeek = null;   // オデ前の振り返りを実施した週
 			this.skillTree = null;      // スキルボードの依存グラフ (buildSkillTree が保存)
 			this.boardZoomed = false;   // このボード訪問で縮小ボタンを押したか
@@ -645,7 +646,10 @@
 				if (season) { out.season = parseInt(season.match[1], 10); }
 				// 決勝期間は produceButton 自体が準決勝/決勝の入口になり、タグ画像が付く
 				// (produce_top_btn_tag_final.png / _text_final.png、準決勝も同じ位置)。
-				var finalsImg = findImage(/^produce_top_btn_(?:tag|text)_(semi_?final|final)\.png$/);
+				// 判定はラベル (text) を優先する: タグは装飾で、準決勝でも final の
+				// 可能性があるため (準決勝の実サンプルは未取得)。
+				var finalsImg = findImage(/^produce_top_btn_text_(semi_?final|final)\.png$/) ||
+					findImage(/^produce_top_btn_tag_(semi_?final|final)\.png$/);
 				if (finalsImg) out.finals = /semi/.test(finalsImg.file) ? 'semifinal' : 'final';
 				// 約束マーカー (ホーム): icon_promise_l.png は履行週にだけ出て、履行対象の
 				// ボタンに重なる (休み→btnRest、レッスン→produceButton)。子インデックスは
@@ -1040,7 +1044,14 @@
 		async tick(snap) {
 			// コミュ・バトル中はセミオート側に任せる
 			if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) return;
-			if (__scProbe.evalConditions([{ hasContext: 'battle' }], snap)) return;
+			if (__scProbe.evalConditions([{ hasContext: 'battle' }], snap)) {
+				// 決勝期間の振り返り済みフラグはバトル開始でリセットする。
+				// 準決勝→決勝は必ずバトルを挟むので、次のステージでも再度
+				// 振り返れる。ステージ名をキーにすると、準決勝のタグ画像が
+				// 決勝と同じ (tag_final) だった場合に決勝分が消費されてしまう。
+				this.finalsReflected = false;
+				return;
+			}
 			// 立ち寄った画面の snap を保持し、マージして state を更新する
 			var cur = this.classifyScreen(this.produceState(snap));
 			if (cur) this.snaps[cur] = snap;
@@ -1074,15 +1085,14 @@
 
 		async homeAction(st) {
 			// 決勝/準決勝期間: 入る前に振り返りでスキル取得する (ユーザーの方針)。
-			// 休みの分岐は使わない。振り返り済みの判定はステージ単位
-			// (準決勝と決勝で別々に1回ずつ。決勝期間は残り週が読めないため週キー不可)。
+			// 休みの分岐は使わない。振り返り済みは finalsReflected で管理し、
+			// バトル開始でリセットする (準決勝と決勝で別々に1回ずつ)。
 			if (st.finals) {
 				var stageName = st.finals === 'final' ? '決勝' : '準決勝';
 				var fsp = this.knownSp(st);
-				var fkey = 'finals:' + st.finals;
 				if (config.skill && fsp != null && fsp >= config.skillSp &&
-					this.skillWeekKey !== fkey) {
-					this.skillWeekKey = fkey;
+					!this.finalsReflected) {
+					this.finalsReflected = true;
 					await __scProbe.tap('reflectionButton');
 					blog('プロデュース: ' + stageName + '前に振り返りへ (SP ' + fsp + ')');
 					return true;
@@ -1267,15 +1277,17 @@
 			var rows = (snap.buttons || []).filter(function (b) { return b.name === 'selectButton'; })
 				.map(function (b) {
 					var attr = 0;
+					var cure = false;
 					(snap.texts || []).forEach(function (t) {
 						if (!t.center || Math.abs(t.center.y - b.center.y) > 60 ||
 							t.center.x >= b.center.x) return;
 						var s = t.text || '';
+						if (s.indexOf('メンタルキュア') !== -1) cure = true;
 						if (/Vocal|ボーカル/.test(s)) attr = 1;
 						else if (/Dance|ダンス/.test(s)) attr = 2;
 						else if (/Visual|ビジュアル/.test(s)) attr = 3;
 					});
-					return { center: b.center, attr: attr };
+					return { center: b.center, attr: attr, cure: cure };
 				});
 			rows.sort(function (a, b) { return a.center.y - b.center.y; });
 			return rows;
@@ -1284,16 +1296,19 @@
 		async skillboardAction(st, snap) {
 			var board = st.skillBoard;
 			if (!board) return false;
-			// 1) 忘れるスキル選択ダイアログが出ていたら、mode 以外のスキルを選ぶ
+			// 1) 忘れるスキル選択ダイアログが出ていたら、メンタルキュアを
+			//    最優先で忘れ、無ければ mode 以外の属性のスキルを選ぶ
 			var rows = this.forgetSkillRows(snap);
 			if (rows) {
 				var pick = null;
-				rows.forEach(function (r) { if (!pick && r.attr !== 0 && r.attr !== config.mode) pick = r; });
+				rows.forEach(function (r) { if (!pick && r.cure) pick = r; });
+				if (!pick) rows.forEach(function (r) { if (!pick && r.attr !== 0 && r.attr !== config.mode) pick = r; });
 				if (!pick) rows.forEach(function (r) { if (!pick && r.attr === 0) pick = r; });
 				if (pick) {
 					await __scProbe.tap(pick.center);
 					blog('プロデュース: 忘れるスキルに ' +
-						({ 0: '属性なし', 1: 'Vocal', 2: 'Dance', 3: 'Visual' })[pick.attr] +
+						(pick.cure ? 'メンタルキュア' :
+							({ 0: '属性なし', 1: 'Vocal', 2: 'Dance', 3: 'Visual' })[pick.attr]) +
 						' を選択 (mode=' + config.mode + ')');
 					return true;
 				}

@@ -121,5 +121,26 @@ await flush();
 assert.equal(runCalls.length, runsBefore + 2, '直列化: 完了後は次 tick が入る');
 console.log('ok: tick 直列化');
 
+// 4. produce-talk 文脈の定義: text_frame 画像が無いコミュ場面でも true になる
+//    (マーカーは fast4Button)。ホーム/スケジュールでは false のまま。
+{
+  const talk = sandbox.__scProbe.contexts.find((c) => c.name === 'produce-talk');
+  assert.ok(talk, 'contexts: produce-talk がある');
+  const evalTalk = (snap) => talk.conditions.every((c) => {
+    if (c.path) return ((snap.scene && snap.scene.path) || '').includes(c.path);
+    if (c.button) return (snap.buttons || []).some((b) => b.name === c.button);
+    if (c.image) return (snap.images || []).some((i) => String(i.file || '').includes(c.image));
+    return false;
+  });
+  const load = (name) => JSON.parse(fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8'));
+  const noframe = load('produce-talk-noframe.json'); // 彼の実スナップ (2026-11-20)
+  assert.ok(!(noframe.images || []).some((i) => String(i.file || '').includes('text_frame')),
+    '前提: この場面には text_frame 画像が無い');
+  assert.equal(evalTalk(noframe), true, 'produce-talk: text_frame 無しでも true');
+  assert.equal(evalTalk(load('produce-home.json')), false, 'produce-talk: ホームでは false');
+  assert.equal(evalTalk(load('produce-schedule.json')), false, 'produce-talk: スケジュールでは false');
+  console.log('ok: produce-talk 文脈 (text_frame 無し対応)');
+}
+
 sandbox.__scAuto.stop();
 console.log('AUTO TESTS PASSED');
