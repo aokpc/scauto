@@ -88,7 +88,7 @@
 		},
 		{
 			name: "produce-talk",
-			conditions: [{ path: "/produce" }, { image: "images/event/text_frame/00" }],
+			conditions: [{ path: "/produce" }, { button: "fast4Button" }],
 			priority: 1
 		},
 		{
