@@ -946,6 +946,25 @@ sandbox.__scProbe.state.ui.highlightImagePath = null;
   stage.children.splice(stage.children.indexOf(edgeBtn), 1);
 }
 
+// ---- v0.14.2: 描画が止まった大きなルートより、描画中のルートを選ぶ
+{
+  const recStage = sandbox.__scProbe.state.pixi.roots.find((r) => r.root === stage);
+  assert.ok(recStage, 'pickRoot: stage のルート記録がある');
+  const savedLastAt = recStage.lastAt;
+  recStage.lastAt = new Date(Date.now() - 10 * 60 * 1000).toISOString(); // 10分前に停止したことにする
+  renderer.render(smallRoot); // 小さいルートだけが描画中
+  const snapStale = sandbox.__scProbe.snapshot();
+  assert.ok(snapStale.texts.some((t) => t.text === '小さい'),
+    'pickRoot: 停止した大ルートではなく描画中の小ルートを選ぶ');
+  assert.ok(!snapStale.buttons.some((b) => b.name === 'okButton'),
+    'pickRoot: 停止した stage のボタンは拾わない');
+  recStage.lastAt = savedLastAt;
+  renderer.render(stage); // stage を描画し直して以後を通常に戻す
+  const snapBack = sandbox.__scProbe.snapshot();
+  assert.ok(snapBack.buttons.some((b) => b.name === 'okButton'),
+    'pickRoot: stage が描画中なら従来どおり大きい方を選ぶ');
+}
+
 console.log('ALL TESTS PASSED');
 console.log('  Q1 PIXI', report.q1_pixiGlobal.version,
   '| Q2 stages', report.q2_stageAccess.stagesDumped.map((s) => `${s.candidatePath}:${s.nodes}nodes`).join(','),

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ShinyColors Pixi Probe (Phase 0, read-only)
 // @namespace    https://shinycolors.enza.fun/probe
-// @version      0.14.1
+// @version      0.14.2
 // @description  シャニマス (enza-game.js / PixiJS) の描画構造を調査・操作するプローブ。Phase 4: rAF ゲートによるフリーズ/フレームステップ/スローモーション＋タイマーゲート。
 // @author       Muse (for Keisuke)
 // @match        https://shinycolors.enza.fun/*
@@ -53,7 +53,7 @@
 	if (typeof window === 'undefined') return;
 	if (window.__scProbe) return; // 二重インストール防止
 
-	var VERSION = '0.14.1';
+	var VERSION = '0.14.2';
 	var NATIVE_DATE = Date; // 包摂前のネイティブ Date (プローブ内部用)
 	var PREFIX = '[sc-probe]';
 
@@ -920,8 +920,24 @@
 	function pickRoot() {
 		var roots = state.pixi.roots;
 		if (!roots.length) return state.pixi.lastRoot;
-		var best = state.pixi.lastRoot, bestCount = -1;
+		// 描画が止まった旧シーンのルートが、ノード数だけで現在のステージに
+		// 勝ってしまうことがある (実例: 停止したエフェクトレイヤー 104
+		// ノードが、稼働中のステージ 57 ノードに勝ち続けた)。最も新しく
+		// 描画されたルートから 5 秒以内に描画されたものだけを候補にし、
+		// その中で最大のものを選ぶ。同時に描画されるレイヤー同士は
+		// 従来どおりノード数で決まる。
+		var newest = -Infinity;
 		roots.forEach(function (r) {
+			var t = Date.parse(r.lastAt);
+			if (isFinite(t) && t > newest) newest = t;
+		});
+		var pool = roots.filter(function (r) {
+			var t = Date.parse(r.lastAt);
+			return !isFinite(t) || t >= newest - 5000;
+		});
+		if (!pool.length) pool = roots;
+		var best = state.pixi.lastRoot, bestCount = -1;
+		pool.forEach(function (r) {
 			var c = countNodes(r.root);
 			if (c > bestCount) { bestCount = c; best = r.root; }
 		});
