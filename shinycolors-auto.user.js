@@ -112,6 +112,11 @@
 			priority: 2
 		},
 		{
+			name: "produce-talk-interview",
+			conditions: [{ hasContext: "produce-talk" }, { text: "取材を受けない" }],
+			priority: 2
+		},
+		{
 			name: "produce-talk-select3",
 			conditions: [{ hasContext: "produce-talk" }, { image: "images/event/select_frame/003.png" }, { image: "images/event/select_frame/002.png" }, { image: "images/event/select_frame/001.png" }],
 			priority: 2
@@ -407,6 +412,7 @@
 		if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) {
 			if (__scProbe.evalConditions([{ image: "fast_button_4_off.png" }])) await __scProbe.run([{ tapImage: "fast_button_4_off.png" }])
 			if (__scProbe.evalConditions([{ hasContext: "produce-talk-promise2" }])) await produce.promiseAction(snap); // 約束の判断は Produce 側 (トラブル率 > 0 で断る)
+			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-interview" }])) await __scProbe.run([{ tapText: "取材を受けない" }]) // 取材は受けない
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-vovida3" }])) await __scProbe.run([{ tapImage: "icon_status_l_dance.png" }]) // TODO:可変
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-perfect3" }])) await __scProbe.run([{ tapImage: "icon_nav_perfect.png" }])
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-tension3" }])) await __scProbe.run([{ tapImage: "icon_tension_5.png" }])

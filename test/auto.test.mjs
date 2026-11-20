@@ -147,5 +147,41 @@ console.log('ok: tick 直列化');
   console.log('ok: produce-talk 文脈 (text_frame 無し対応)');
 }
 
+// 5. produce-talk-interview 文脈: 取材の依頼コミュで「取材を受けない」を選ぶ
+{
+  const load = (name) => JSON.parse(fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8'));
+  const def = sandbox.__scProbe.contexts.find((c) => c.name === 'produce-talk-interview');
+  assert.ok(def, 'contexts: produce-talk-interview がある');
+  const talk = sandbox.__scProbe.contexts.find((c) => c.name === 'produce-talk');
+  const evalOne = (c, snap) => {
+    if (Array.isArray(c.or)) return c.or.some((sub) => evalOne(sub, snap));
+    if (c.path) return ((snap.scene && snap.scene.path) || '').includes(c.path);
+    if (c.button) return (snap.buttons || []).some((b) => b.name === c.button);
+    if (c.image) return (snap.images || []).some((i) => String(i.file || '').includes(c.image));
+    if (c.text) return (snap.texts || []).some((t) => String(t.text || '').includes(c.text));
+    if (c.hasContext === 'produce-talk') return talk.conditions.every((cc) => evalOne(cc, snap));
+    return false;
+  };
+  const snap = load('produce-talk-interview.json'); // 彼の実スナップ (2026-11-20)
+  assert.ok(def.conditions.every((c) => evalOne(c, snap)),
+    'interview: 実スナップで produce-talk-interview が true');
+  assert.ok(!def.conditions.every((c) => evalOne(c, load('produce-talk-noframe.json'))),
+    'interview: 通常コミュでは false');
+  // 振る舞い: 文脈が立てば tapText で断る
+  // (シナリオ3の最後の run が未解決で tick が占有されているので先に解放する)
+  release({ status: 'done' });
+  await flush();
+  runImpl = () => Promise.resolve({ status: 'done' });
+  runCalls.length = 0;
+  active.clear();
+  active.add('ctx:produce-talk');
+  active.add('ctx:produce-talk-interview');
+  intervalCb();
+  await flush();
+  assert.ok(runCalls.some((f) => f[0] && f[0].tapText === '取材を受けない'),
+    'interview: 「取材を受けない」をタップする');
+  console.log('ok: produce-talk-interview (取材を受けない)');
+}
+
 sandbox.__scAuto.stop();
 console.log('AUTO TESTS PASSED');
