@@ -287,24 +287,37 @@ function makeWorld() {
   console.log('ok J: 習得する');
 }
 
-// K. 忘れるスキル選択ダイアログ: mode=2 (dance) 以外の属性を選ぶ → Vocal の行
+// K. 忘れるスキル選択ダイアログ: メンタルキュアを最優先で忘れる
+//    (fixture の行は Vo / Da / Vi アピール + メンタルキュアI (4行目))
 {
   const w = makeWorld();
   w.auto.start();
   w.currentSnap = loadFixture('produce-skillboard3.json');
   await w.tick(1);
-  assert.deepEqual(w.taps, [{ x: 773, y: 118 }], 'K: mode 以外 (Vocal) の selectButton');
-  console.log('ok K: 忘れるスキル (mode=2)');
+  assert.deepEqual(w.taps, [{ x: 773, y: 484 }], 'K: メンタルキュアの selectButton');
+  console.log('ok K: 忘れるスキル (メンタルキュア最優先)');
 }
 
-// K2. mode=1 (vocal) なら Dance の行を選ぶ
+// K2. mode=1 (vocal) でもメンタルキュアが最優先
 {
   const w = makeWorld();
   w.auto.start({ mode: 1 });
   w.currentSnap = loadFixture('produce-skillboard3.json');
   await w.tick(1);
-  assert.deepEqual(w.taps, [{ x: 773, y: 240 }], 'K2: mode 以外 (Dance) の selectButton');
-  console.log('ok K2: 忘れるスキル (mode=1)');
+  assert.deepEqual(w.taps, [{ x: 773, y: 484 }], 'K2: メンタルキュアの selectButton');
+  console.log('ok K2: 忘れるスキル (mode=1 でもメンタルキュア)');
+}
+
+// K3. メンタルキュアが無ければ従来どおり mode 以外の属性を選ぶ (mode=2 → Vocal)
+{
+  const w = makeWorld();
+  w.auto.start();
+  const snap = loadFixture('produce-skillboard3.json');
+  snap.texts = snap.texts.filter((t) => !String(t.text || '').includes('メンタルキュア'));
+  w.currentSnap = snap;
+  await w.tick(1);
+  assert.deepEqual(w.taps, [{ x: 773, y: 118 }], 'K3: mode 以外 (Vocal) の selectButton');
+  console.log('ok K3: 忘れるスキル (メンタルキュア無し)');
 }
 
 // L. ガイダンス (残り1週・ファン未達): ホームでは to_audition ボタンに従う

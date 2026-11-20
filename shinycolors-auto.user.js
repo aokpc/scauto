@@ -1276,15 +1276,17 @@
 			var rows = (snap.buttons || []).filter(function (b) { return b.name === 'selectButton'; })
 				.map(function (b) {
 					var attr = 0;
+					var cure = false;
 					(snap.texts || []).forEach(function (t) {
 						if (!t.center || Math.abs(t.center.y - b.center.y) > 60 ||
 							t.center.x >= b.center.x) return;
 						var s = t.text || '';
+						if (s.indexOf('メンタルキュア') !== -1) cure = true;
 						if (/Vocal|ボーカル/.test(s)) attr = 1;
 						else if (/Dance|ダンス/.test(s)) attr = 2;
 						else if (/Visual|ビジュアル/.test(s)) attr = 3;
 					});
-					return { center: b.center, attr: attr };
+					return { center: b.center, attr: attr, cure: cure };
 				});
 			rows.sort(function (a, b) { return a.center.y - b.center.y; });
 			return rows;
@@ -1293,16 +1295,19 @@
 		async skillboardAction(st, snap) {
 			var board = st.skillBoard;
 			if (!board) return false;
-			// 1) 忘れるスキル選択ダイアログが出ていたら、mode 以外のスキルを選ぶ
+			// 1) 忘れるスキル選択ダイアログが出ていたら、メンタルキュアを
+			//    最優先で忘れ、無ければ mode 以外の属性のスキルを選ぶ
 			var rows = this.forgetSkillRows(snap);
 			if (rows) {
 				var pick = null;
-				rows.forEach(function (r) { if (!pick && r.attr !== 0 && r.attr !== config.mode) pick = r; });
+				rows.forEach(function (r) { if (!pick && r.cure) pick = r; });
+				if (!pick) rows.forEach(function (r) { if (!pick && r.attr !== 0 && r.attr !== config.mode) pick = r; });
 				if (!pick) rows.forEach(function (r) { if (!pick && r.attr === 0) pick = r; });
 				if (pick) {
 					await __scProbe.tap(pick.center);
 					blog('プロデュース: 忘れるスキルに ' +
-						({ 0: '属性なし', 1: 'Vocal', 2: 'Dance', 3: 'Visual' })[pick.attr] +
+						(pick.cure ? 'メンタルキュア' :
+							({ 0: '属性なし', 1: 'Vocal', 2: 'Dance', 3: 'Visual' })[pick.attr]) +
 						' を選択 (mode=' + config.mode + ')');
 					return true;
 				}
