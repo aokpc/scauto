@@ -45,7 +45,18 @@ const CATEGORIES = new Map([
 ]);
 
 const cellText = (c) => c.textContent.replace(/\s+/g, ' ').trim();
-const num = (s) => { const n = parseInt(s, 10); return Number.isFinite(n) ? n : 0; };
+// wiki の表記揺れ: 全角の符号・数字 (＋20 / －5 / ２０) が混ざるページがある。
+// そのまま parseInt すると NaN → 0 になり、効果を取りこぼす (西城樹里
+// 「スニーカーそんぐ」Vo ＋20 が 0 になった実例)。半角へ寄せてから読む。
+const num = (s) => {
+  if (s == null) return 0;
+  const t = String(s)
+    .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/＋/g, '+')
+    .replace(/[－−]/g, '-');
+  const n = parseInt(t, 10);
+  return Number.isFinite(n) ? n : 0;
+};
 
 // 1 つのイベント表をパースする。選択肢表でなければ null
 function parseEventTable(table, name) {
