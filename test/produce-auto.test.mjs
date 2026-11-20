@@ -755,4 +755,45 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok AC: 休み約束で休む');
 }
 
+// AD. 約束週はトラブル率 > 8 でも休まない (レッスン約束を優先)
+{
+  const w = makeWorld();
+  w.auto.start();
+  const snap = loadFixture('produce-schedule-promise.json'); // danceLesson 約束
+  snap.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/5/1').text = '15'; // トラブル率 15%
+  w.currentSnap = snap;
+  await w.tick(1);
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.deepEqual(w.taps[0], dance.center, 'AD: 約束のレッスンを選ぶ (戻らない)');
+  assert.equal(w.taps[1], 'decisionButton', 'AD: 決定ボタン');
+  assert.equal(w.auto.produce.restPending, false, 'AD: restPending は立たない');
+  console.log('ok AD: 約束週はトラブル率が高くても休まない');
+}
+
+// AD2. 対照: 約束が無ければトラブル率 > 8 で戻って休む
+{
+  const w = makeWorld();
+  w.auto.start();
+  const snap = loadFixture('produce-schedule-promise.json');
+  snap.images = snap.images.filter((im) => !String(im.file || '').includes('promise_icon_s'));
+  snap.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/5/1').text = '15'; // トラブル率 15%
+  w.currentSnap = snap;
+  await w.tick(1);
+  assert.equal(w.auto.produce.restPending, true, 'AD2: restPending が立つ');
+  assert.equal(w.taps.length, 1, 'AD2: 戻るボタンだけを押す');
+  console.log('ok AD2: 約束なしでは休む');
+}
+
+// AE. レッスン約束の週は restPending が立っていてもホームで休まない
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.auto.produce.restPending = true;
+  w.currentSnap = loadFixture('produce-home-promise-lesson.json'); // produceButton 約束
+  await w.tick(1);
+  assert.deepEqual(w.taps, ['produceButton'], 'AE: 休まずプロデュース開始');
+  assert.equal(w.auto.produce.restPending, false, 'AE: restPending は落とされる');
+  console.log('ok AE: レッスン約束が restPending に優先');
+}
+
 console.log('PRODUCE-AUTO TESTS PASSED');

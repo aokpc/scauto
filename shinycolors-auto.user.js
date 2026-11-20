@@ -1110,6 +1110,12 @@
 				blog('プロデュース: 約束を履行 (休む)');
 				return true;
 			}
+			// レッスン/お仕事約束がある週は休まない (約束を優先)。
+			// restPending は消化せずに落とす (率は次のスケジュールで再読する)。
+			if (this.restPending && st.promise && st.promise.target !== 'btnRest') {
+				this.restPending = false;
+				blog('プロデュース: 約束を優先し、休まない');
+			}
 			if (this.restPending) {
 				await __scProbe.tap('btnRest');
 				this.restPending = false;
@@ -1129,8 +1135,9 @@
 		}
 
 		async scheduleAction(st, snap) {
-			// トラブル率 > 8% なら休む (率はこの画面でだけ読める)
-			if (st.troubleRate != null && st.troubleRate > 8) {
+			// トラブル率 > 8% なら休む (率はこの画面でだけ読める)。
+			// ただし約束がある週は約束を優先し、休まない (履行が先)。
+			if (st.troubleRate != null && st.troubleRate > 8 && !st.promise) {
 				this.restPending = true;
 				var back = this.findButtonByTex(snap, 'back_button.png');
 				if (back) {
