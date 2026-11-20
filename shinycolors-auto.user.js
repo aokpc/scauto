@@ -1101,6 +1101,15 @@
 				blog('プロデュース: ' + stageName + 'へ');
 				return true;
 			}
+			// 休み約束: 履行対象が btnRest の週は休んで約束を履行する。
+			// 通常分岐では休みは restPending (トラブル率) でしか選ばれず、
+			// 約束があっても履行されなかった。
+			if (st.promise && st.promise.target === 'btnRest') {
+				await __scProbe.tap('btnRest');
+				this.restPending = false;
+				blog('プロデュース: 約束を履行 (休む)');
+				return true;
+			}
 			if (this.restPending) {
 				await __scProbe.tap('btnRest');
 				this.restPending = false;

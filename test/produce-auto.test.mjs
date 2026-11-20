@@ -745,4 +745,14 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok AB: 約束時はオーディション分岐なし');
 }
 
+// AC. 休み約束: ホームで約束対象が btnRest なら休んで履行する
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-home-promise-rest.json');
+  await w.tick(1);
+  assert.deepEqual(w.taps, ['btnRest'], 'AC: 休み約束では btnRest を押す');
+  console.log('ok AC: 休み約束で休む');
+}
+
 console.log('PRODUCE-AUTO TESTS PASSED');
