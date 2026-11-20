@@ -627,4 +627,37 @@ assert.ok(!taps.some((p) => p.x === 140 && p.y === 220),
 util.judgeInfo = null;
 console.log('ok X: LA 判定は残り HP の実数ベース');
 
+// Y. trendFromSnap: 各審査員のサブツリーにある trend_order_N から流行順を読む。
+//    trend_order の相対位置はモードで違う (オーディション .../5/0、フェス .../9/0)
+//    ため、judge_image のパスから決めた審査員ルートのプレフィックスで対応付ける
+{
+  const loadFixture = (name) =>
+    JSON.parse(fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8'));
+  // 実機 fixture (フェス): Vo=2位 / Da=1位 / Vi=3位
+  assert.deepEqual(util.trendFromSnap(loadFixture('fes-concert.json')),
+    ['da', 'vo', 'vi'], 'Y: fes');
+  // 実機 fixture (オーディション、pause ダイアログ表示中でも読める)
+  assert.deepEqual(util.trendFromSnap(loadFixture('produce-battle-pause-skilltab.json')),
+    ['da', 'vo', 'vi'], 'Y: audition');
+  // 実機 fixture (オーディション、Vo=3位 / Da=1位 / Vi=2位)
+  assert.deepEqual(util.trendFromSnap(loadFixture('produce-battle-trend.json')),
+    ['da', 'vi', 'vo'], 'Y: audition 別順序');
+  // 欠けていれば null
+  const partial = loadFixture('fes-concert.json');
+  partial.images = partial.images.filter((e) => e.file !== 'trend_order_2.png');
+  assert.equal(util.trendFromSnap(partial), null, 'Y: 欠けは null');
+  assert.equal(util.trendFromSnap({ images: [] }), null, 'Y: 空は null');
+  // readTrend: 成功で config.trend に反映、失敗では既存値を残す
+  sandbox.__scBattle.config.trend = null;
+  assert.deepEqual(util.readTrend(loadFixture('fes-concert.json')),
+    ['da', 'vo', 'vi'], 'Y: readTrend 戻り値');
+  assert.deepEqual(sandbox.__scBattle.config.trend, ['da', 'vo', 'vi'],
+    'Y: config.trend に反映');
+  assert.equal(util.readTrend({ images: [] }), null, 'Y: readTrend 失敗は null');
+  assert.deepEqual(sandbox.__scBattle.config.trend, ['da', 'vo', 'vi'],
+    'Y: 失敗時は既存値を残す');
+  sandbox.__scBattle.config.trend = null;
+  console.log('ok Y: 流行順を snap から取得');
+}
+
 console.log('BATTLE GATES TESTS PASSED');

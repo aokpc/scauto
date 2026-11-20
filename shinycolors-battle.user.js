@@ -366,6 +366,54 @@
 			return best;
 		}
 		/**
+		 * スナップショットから流行順を読む。各審査員のサブツリーに
+		 * judge_image_<属性>.png と trend_order_<順位>.png が対で入っている
+		 * (オーディション: /0/0/4/{i}/0 配下、フェス: /0/0/5/{i}/0 配下。
+		 * trend_order の相対位置はモードで違うため、審査員ルートの
+		 * プレフィックスで対応付ける)。
+		 * @param {ScSnapshot} snap
+		 * @returns {string[]|null} 1位→3位の属性コード (例 ['da','vo','vi'])。
+		 *   3つ揃わなければ null
+		 */
+		trendFromSnap(snap) {
+			var codeOf = { vocal: 'vo', dance: 'da', visual: 'vi' };
+			var judges = []; // { root, code }
+			(snap.images || []).forEach(function (e) {
+				var m = /^judge_image_(vocal|dance|visual)\.png$/.exec(e.file || '');
+				if (m) judges.push({ root: e.path.replace(/\/[^/]+$/, ''), code: codeOf[m[1]] });
+			});
+			if (judges.length !== 3) return null;
+			var trend = [null, null, null];
+			var ok = true;
+			(snap.images || []).forEach(function (e) {
+				var m = /^trend_order_([123])\.png$/.exec(e.file || '');
+				if (!m) return;
+				var j = judges.find(function (jj) { return e.path.indexOf(jj.root + '/') === 0; });
+				if (!j || trend[Number(m[1]) - 1]) { ok = false; return; }
+				trend[Number(m[1]) - 1] = j.code;
+			});
+			if (!ok || trend.some(function (c) { return !c; })) return null;
+			if (new Set(trend).size !== 3) return null;
+			return trend;
+		}
+		/**
+		 * 流行順をスナップショットから読んで config.trend に反映する。
+		 * 読めなければ既存の config.trend をそのまま残す。
+		 * @param {ScSnapshot} [snap] 省略時は現在画面を撮る
+		 * @returns {string[]|null} 反映した流行順、または null
+		 */
+		readTrend(snap) {
+			var t = null;
+			try {
+				t = this.trendFromSnap(snap || __scProbe.snapshot());
+			} catch (e) { /* 遷移中などは次回に */ }
+			if (t) {
+				config.trend = t;
+				blog('流行: ' + t.join(' > '));
+			}
+			return t;
+		}
+		/**
 		 * 本命審査員 (番号 1=Vo / 2=Da / 3=Vi)。戦略は TA から組むのが定石:
 		 * 流1TA が基本、特化が流2位なら Excellent で流2TA を取りにいく、
 		 * 特化が流3位の週は流3TA が基本非推奨なので流1を狙う。
@@ -971,6 +1019,8 @@
 		// オーディションでは使用中キャラとデッキを1回だけ取得する
 		battleUtil.deckInfo = null;
 		battleUtil.judgeInfo = null;
+		// 流行順はバトル画面のスナップショットから読む (フェスでも有効)
+		battleUtil.readTrend();
 		var initDone = Promise.resolve();
 		if (config.gamemode === 0) initDone = battleUtil.fetchDeck();
 		// 審査員の興味値 (実数) を1回だけ取得する (デッキ取得の後)
