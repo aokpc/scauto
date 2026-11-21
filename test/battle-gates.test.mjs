@@ -741,4 +741,46 @@ sandbox.__scProbe.snapshot = keepSnap;
 sandbox.__scProbe.snapshotWithTree = keepSnapTree;
 console.log('ok Z2: 増加幅で札を選ぶ');
 
+// AA. デッキ取得は1回失敗したら再試行する (計2回)。
+//     1回目のダイアログはスキルタブの見出しが読み込まれず (ロード中)
+//     失敗し、2回目で成功する
+{
+  sandbox.__scBattle.stop();
+  sandbox.__scBattle.config.gamemode = 0;
+  sandbox.__scBattle.config.stats = null;
+  const keepTapA = sandbox.__scProbe.tap;
+  const keepSnapTreeA = sandbox.__scProbe.snapshotWithTree;
+  let pausedA = false;
+  let opens = 0;
+  sandbox.__scProbe.tap = (pt) => {
+    taps.push(pt);
+    if (pt.x === 1098 && pt.y === 38) { pausedA = true; opens++; }
+    if (pt.x === 647 && pt.y === 552) pausedA = false;
+    return Promise.resolve({ changed: true });
+  };
+  sandbox.__scProbe.snapshotWithTree = () => {
+    if (!pausedA) return {
+      buttons: [{ name: 'pauseButton', path: '(render-hook root)/0/0/2', center: { x: 1098, y: 38 } }],
+      texts: [], images: ICONS, tree: buildTree(true),
+      coordinate: { logical: { width: 1136, height: 640 } },
+    };
+    if (opens >= 2) return buildPauseSnap();
+    const loading = buildPauseSnap();
+    loading.texts = loading.texts.filter((t) =>
+      t.text !== 'プロデュースアイドル所持スキル' && t.text !== 'サポートアイドル所持スキル');
+    return loading;
+  };
+  taps.length = 0;
+  sandbox.__scBattle.start();
+  const t0 = Date.now();
+  while (!util.deckInfo && Date.now() - t0 < 30000) await flush();
+  assert.ok(util.deckInfo, 'AA: 2回目で deckInfo が取得できる');
+  assert.equal(opens, 2, 'AA: ダイアログは2回開かれた');
+  assert.equal(util.deckInfo.skills.length, 8, 'AA: スキル8枚');
+  sandbox.__scBattle.stop();
+  sandbox.__scProbe.tap = keepTapA;
+  sandbox.__scProbe.snapshotWithTree = keepSnapTreeA;
+  console.log('ok AA: デッキ取得リトライ');
+}
+
 console.log('BATTLE GATES TESTS PASSED');

@@ -886,9 +886,27 @@
 		 * オーディション (gamemode=0) のみ。start から1回だけ呼ばれる。
 		 * 取得中は S.deckBusy が立ち、メインループは tick しない。
 		 * 失敗しても null のままバトルは続行する。
+		 * 1回失敗したら少し待って再試行する (計2回)。1回目でダイアログの
+		 * タブがスキルに切り替わっていれば、2回目は見出しが即読める。
 		 * @returns {Promise<object|null>} this.deckInfo
 		 */
 		async fetchDeck() {
+			if (config.gamemode !== 0) return null;
+			for (var i = 0; i < 2; i++) {
+				if (i > 0) await sleep(500); // ダイアログの閉じ終わりを待つ
+				var got = await this.fetchDeckAttempt(i === 1);
+				if (got) return got;
+			}
+			return null;
+		}
+
+		/**
+		 * fetchDeck の1試行分。last が false の間は失敗ログを「再試行する」
+		 * として出し、最終試行でのみ失敗として記録する。
+		 * @param {boolean} last
+		 * @returns {Promise<object|null>} this.deckInfo
+		 */
+		async fetchDeckAttempt(last) {
 			if (config.gamemode !== 0) return null;
 			var p = probe();
 			if (!p) return null;
@@ -930,7 +948,8 @@
 						(info.stats ? ' / P ステ Vo' + info.stats.vo +
 							' Da' + info.stats.da + ' Vi' + info.stats.vi : ''));
 				} else {
-					blog('デッキ取得に失敗 (スキルタブが読めない)');
+					blog(last ? 'デッキ取得に失敗 (スキルタブが読めない)'
+						: 'デッキ取得に失敗 (スキルタブが読めない)、再試行する');
 				}
 				// ダイアログは必ず閉じてから戻る
 				if (S.running) {

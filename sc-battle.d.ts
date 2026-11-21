@@ -165,6 +165,8 @@ declare class BattleUtil {
   closeJudgeDetail(): Promise<boolean>;
   mskill(snap: ScSnapshotWithTree): Promise<void>;
   fetchDeck(): Promise<ScBattleDeckInfo | null>;
+  /** fetchDeck の1試行分。last=false の失敗は再試行ログになる */
+  fetchDeckAttempt(last: boolean): Promise<ScBattleDeckInfo | null>;
   timingGauge(): Promise<void>;
   memoryRoulette(): Promise<boolean>;
 }
