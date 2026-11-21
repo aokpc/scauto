@@ -618,6 +618,8 @@
 			/** @type {ScSkillTree | null} */
 			this.skillTree = null;      // スキルボードの依存グラフ (buildSkillTree が保存)
 			this.boardZoomed = false;   // このボード訪問で縮小ボタンを押したか
+			/** @type {{ season: number | null, status: ScProduceStatus | null } | null} */
+			this.lastWeek = null;       // 先週末の state (週替わり時に保持)
 		}
 
 		// ---- 状態読み取り (produceState) ----
@@ -1102,6 +1104,25 @@
 		// サポートがどこにもいなければ必要度が最優先の候補を選ぶ。
 		// 雑誌には行かない (ファンはオーディションで稼ぐ方針)
 		/**
+		 * 先週末にノルマ未達だった項目の施設名。判定は先週のシーズンの
+		 * 目標で行う (mode → mental → SP の順)。無ければ null。
+		 * @returns {string | null}
+		 */
+		lastWeekUnmetName() {
+			var lw = this.lastWeek;
+			if (!lw || !lw.status) return null;
+			var modeVal = lw.status[{ 1: 'vo', 2: 'da', 3: 'vi' }[config.mode]];
+			var modeT = config.modeTarget[lw.season];
+			if (modeVal != null && modeT != null && modeVal < modeT) {
+				return { 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode];
+			}
+			var mentT = config.mentalTarget[lw.season];
+			if (lw.status.me != null && mentT != null && lw.status.me < mentT) return 'radioWork';
+			if (lw.status.sp != null && lw.status.sp < config.spTarget) return 'talkWork';
+			return null;
+		}
+
+		/**
 		 * @param {ScProduceState} st
 		 * @returns {string | null}
 		 */
@@ -1112,6 +1133,10 @@
 			// メンタル不足で radioWork が勝って約束が破れてしまう (実 fixture で再現)。
 			// ホーム側の target (produceButton / btnRest) は施設名でないため対象外。
 			if (st.promise && byName[st.promise.target]) return st.promise.target;
+			// 先週末にノルマ未達だった項目は約束の次に優先する
+			// (サポート配置数より優先)。
+			var carry = this.lastWeekUnmetName();
+			if (carry && byName[carry]) return carry;
 			var spec = { 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode];
 			var names = [spec, 'radioWork', 'talkWork'].filter(function (n) { return byName[n]; });
 			if (!names.length) return spec;
@@ -1262,6 +1287,11 @@
 			// status で新しい schedule snap を上書きすると、メンタルが
 			// 目標を超えても古い値でラジオを選び続ける。schedule を後に置く。
 			var st = this.produceState([this.snaps.home, this.snaps.audition, this.snaps.schedule, this.snaps.skillboard].filter(Boolean));
+			// 週が替わったら、替わる直前の state を先週末として保持する
+			// (先週ノルマ未達の項目を今週優先するため。decideFacilityName)
+			if (this.state && this.weekKeyOf(this.state) !== this.weekKeyOf(st)) {
+				this.lastWeek = { season: this.state.season, status: this.state.status };
+			}
 			this.state = st;
 			// スキルボードにいる間に依存グラフを更新する (経路計画用)
 			if (cur === 'skillboard' && st.skillBoard) this.buildSkillTree(st.skillBoard);

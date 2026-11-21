@@ -902,4 +902,47 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok AH: 計画と被る約束は断る');
 }
 
+// AI. 先週末にノルマ未達だった項目は、約束の次に優先する
+//     (サポート配置数より優先)。先週 SP 10 < spTarget 30 なら、
+//     サポート 2 の dance でなくサポート 0 の talk を選ぶ
+{
+  const w = makeWorld();
+  w.auto.start();
+  w.auto.config.spTarget = 30;
+  w.auto.produce.lastWeek = { season: 1, status: { vo: 50, da: 200, me: 200, sp: 10, fan: 0 } };
+  w.currentSnap = loadFixture('produce-schedule.json');
+  await w.tick(1);
+  const talk = w.status().produceState.facilities.find((f) => f.name === 'talkWork');
+  assert.deepEqual(w.taps[0], talk.center, 'AI1: 先週 SP 未達 → トーク優先');
+  assert.equal(w.taps[1], 'decisionButton', 'AI1: 決定ボタン');
+  console.log('ok AI1: 先週未達は約束の次に優先');
+}
+{
+  // 対照: 先週の記録が無ければ従来どおり (サポート/必要度で dance)
+  const w = makeWorld();
+  w.auto.start();
+  w.auto.config.spTarget = 30;
+  w.currentSnap = loadFixture('produce-schedule.json');
+  await w.tick(1);
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.deepEqual(w.taps[0], dance.center, 'AI2: 先週記録なし → 従来どおり dance');
+  console.log('ok AI2: 先週記録なしは従来動作');
+}
+{
+  // 週替わりで先週末の state が保持される
+  const w = makeWorld();
+  w.auto.start();
+  w.currentSnap = loadFixture('produce-schedule.json'); // S1 / 残り8週
+  await w.tick(1);
+  const st1 = w.auto.produce.state;
+  assert.equal(w.auto.produce.lastWeek, null, 'AI3: 週替わり前は null');
+  const next = loadFixture('produce-schedule.json');
+  for (const im of next.images) if (im.file === 'text_week_8.png') im.file = 'text_week_7.png';
+  w.currentSnap = next; // S1 / 残り7週
+  await w.tick(1);
+  assert.equal(w.auto.produce.lastWeek.season, 1, 'AI3: 先週のシーズンを保持');
+  assert.deepEqual(w.auto.produce.lastWeek.status, st1.status, 'AI3: 先週末の status を保持');
+  console.log('ok AI3: 週替わりで先週末を保持');
+}
+
 console.log('PRODUCE-AUTO TESTS PASSED');
