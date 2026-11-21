@@ -16,12 +16,21 @@ const backupPath = cookieBackupPath(stamp);
 fs.writeFileSync(backupPath, JSON.stringify(before, null, 1), { mode: 0o600 });
 console.log('backup:', backupPath, 'cookies:', before.map(c => c.name).join(','));
 
+// domain を明示する。url 指定だと host-only cookie になり、ゲームの認証を
+// 決める .enza.fun の _enza_session を上書きできない (2026-11-19 の実績)。
+// 入力に domain があれば尊重し、無ければ名前で既定値を選ぶ。
+const domainFor = (c) => c.domain
+  || (c.name === '_enza_session' ? '.enza.fun' : '.shinycolors.enza.fun');
+// 既存の同名 cookie (host-only の重複含む) を消してから入れ直す
+for (const c of input.cookies) {
+  try { await ctx.clearCookies({ name: c.name }); } catch (e) { /* フィルタ未対応なら続行 */ }
+}
 await ctx.addCookies(input.cookies.map(c => ({
   name: c.name,
   value: c.value,
+  domain: domainFor(c),
+  path: '/',
   httpOnly: !!c.httpOnly,
-  domain: ".enza.fun",
-  path: "/",
   secure: true,
 })));
 
