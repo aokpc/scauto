@@ -1286,6 +1286,7 @@
 			// 挟むため。ステージ名をキーにすると、準決勝のタグ画像が
 			// 決勝と同じ (tag_final) だった場合に決勝分が消費されてしまう。
 			if (__scProbe.evalConditions([{ hasContext: 'battle' }], snap)) {
+				if (this.finalsReflected) blog('プロデュース: バトル開始で振り返り済みをリセット');
 				this.finalsReflected = false;
 				return;
 			}
@@ -1347,13 +1348,27 @@
 			if (st.finals) {
 				var stageName = st.finals === 'final' ? '決勝' : '準決勝';
 				var fsp = this.knownSp(st);
-				if (config.skill && fsp != null && fsp >= config.skillSp &&
-					!this.finalsReflected) {
+				var canReflect = config.skill && fsp != null && fsp >= config.skillSp &&
+					!this.finalsReflected;
+				if (canReflect) {
+					// フラグはタップ成功後に立てる。ボタンが見つからず
+					// reject された場合に先に立ててしまうと、振り返れない
+					// まま入場してしまう (失敗はログに残して次 tick で再試行)
+					try {
+						await __scProbe.tap('reflectionButton');
+					} catch (e) {
+						blog('プロデュース: ' + stageName + '前の振り返りに失敗 (' +
+							(e && e.message ? e.message : e) + ')');
+						return true;
+					}
 					this.finalsReflected = true;
-					await __scProbe.tap('reflectionButton');
 					blog('プロデュース: ' + stageName + '前に振り返りへ (SP ' + fsp + ')');
 					return true;
 				}
+				// 見送りの理由がログで分かるように条件を残す
+				blog('プロデュース: ' + stageName + '前の振り返り見送り (SP ' + fsp +
+					' / 必要 ' + config.skillSp + ' / 振り返り済み ' + this.finalsReflected +
+					' / skill ' + config.skill + ')');
 				await __scProbe.tap('produceButton');
 				blog('プロデュース: ' + stageName + 'へ');
 				return true;

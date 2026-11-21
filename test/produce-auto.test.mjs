@@ -43,6 +43,11 @@ function makeWorld() {
       },
       run(flow) { world.runs.push(flow); return Promise.resolve({ status: 'done' }); },
       tap(arg) {
+        // reflectionButton のタップ失敗 (ボタンが見つからない) の再現
+        if (arg === 'reflectionButton' && world.failReflection > 0) {
+          world.failReflection--;
+          return Promise.reject(new Error('ボタンが見つからない: reflectionButton'));
+        }
         world.taps.push(arg);
         // ゲームの選択応答を模す: 施設ボタンの中心をタップしたら詳細パネル
         // (action_table_base_N / place_categories bg) がその施設に切り替わる。
@@ -531,6 +536,27 @@ function makeWorld() {
   assert.deepEqual(w.taps, ['reflectionButton', 'produceButton', 'reflectionButton'],
     'S2: 決勝でも再度振り返る (タグが同一でもバトルでリセット)');
   console.log('ok S2: 同一タグでも決勝前に振り返り');
+}
+
+// S3. 決勝期間の振り返りタップが失敗 (ボタンが見つからない) したら、
+//     フラグを立てずに入場もしない。次 tick で振り返りを再試行する
+{
+  const w = makeWorld();
+  w.auto.start();
+  const sched = loadFixture('produce-schedule.json');
+  sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/6/1').text = '60'; // SP 60
+  w.currentSnap = sched;
+  await w.tick(1); // SP=60 が state に入る
+  w.taps.length = 0;
+  w.failReflection = 1;
+  w.currentSnap = loadFixture('produce-home-semifinal.json');
+  await w.tick(4);
+  assert.deepEqual(w.taps, [], 'S3: タップ失敗時は入場しない');
+  assert.equal(w.auto.produce.finalsReflected, false, 'S3: フラグは立てない');
+  await w.tick(4);
+  assert.deepEqual(w.taps, ['reflectionButton'], 'S3: 次 tick で振り返りを再試行');
+  assert.equal(w.auto.produce.finalsReflected, true, 'S3: 成功後にフラグ');
+  console.log('ok S3: 振り返りタップ失敗時は再試行');
 }
 
 // T. 特化 (dance) が流行1位でない週はオーディションに行かない
