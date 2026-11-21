@@ -1,1 +1,18 @@
-{"dependencies":{"preact":"^10.27.2"},"description":"localhost server + client that manage a headless ShinyColors session (enza-session / set-cookies) over HTTP, with a Preact WebUI","devDependencies":{"esbuild":"^0.25.12"},"name":"scheadless","private":true,"scripts":{"build":"node build.mjs","client":"node client.mjs","server":"node server.mjs"},"type":"module","version":"0.1.0"}
+{
+    "dependencies": {
+        "preact": "^10.27.2"
+    },
+    "description": "localhost server + client that manage a headless ShinyColors session (enza-session / set-cookies) over HTTP, with a Preact WebUI",
+    "devDependencies": {
+        "esbuild": "^0.25.12"
+    },
+    "name": "scheadless",
+    "private": true,
+    "scripts": {
+        "build": "node build.mjs",
+        "client": "node client.mjs",
+        "server": "node server.mjs"
+    },
+    "type": "module",
+    "version": "0.1.0"
+}
