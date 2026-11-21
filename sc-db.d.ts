@@ -68,3 +68,5 @@ declare const __scDB: ScDB;
 interface Window {
   __scDB: ScDB;
 }
+
+export { ScDB, ScDBChoice, ScDBEvent, ScDBEventPerfect3, ScDBEventTension3, ScDBEventVovida3, ScDBJudgeEffect, ScDBStatEffect, ScDBTensionEffect }

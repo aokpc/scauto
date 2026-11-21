@@ -9,6 +9,16 @@
  *   __scAuto.start();
  */
 
+import type {
+  ScBattleApi, ScBattleCardDetail, ScBattleCardRead, ScBattleConfig, ScBattleDeckInfo, ScBattleDeckSkill, ScBattleGaugePreview, ScBattleJudgeInfo, ScBattleLogEntry, ScBattleState, ScBattleStatus
+} from "./sc-battle"
+import type {
+  ScDB, ScDBChoice, ScDBEvent, ScDBEventPerfect3, ScDBEventTension3, ScDBEventVovida3, ScDBJudgeEffect, ScDBStatEffect, ScDBTensionEffect
+} from "./sc-db"
+import type {
+  ScBounds, ScClockOptions, ScCondition, ScContextDef, ScExcludedNode, ScFlow, ScFrameState, ScIfStep, ScImageUnderEntry, ScLogStep, ScLooseObject, ScMediaInfo, ScPoint, ScProbe, ScRepeatStep, ScRunOptions, ScRunResult, ScSemanticEventNode, ScSeqLogEntry, ScSleepStep, ScSnapBackground, ScSnapButton, ScSnapImage, ScSnapText, ScSnapshot, ScSnapshotWithTree, ScStep, ScStepBase, ScTapAtStep, ScTapImageStep, ScTapOptions, ScTapPathStep, ScTapReport, ScTapSeq, ScTapStep, ScTapTextStep, ScTextUnderEntry, ScTimeControl, ScToolContext, ScToolFn, ScToolStep, ScTreeNode, ScWaitButtonStep, ScWaitContextStep, ScWaitGoneStep, ScWaitImageUnderStep, ScWaitPathStep, ScWaitTextStep, ScWaitTextUnderStep, ScWatchPosReport, ScWatchPosSample, ScWatchTreeReport
+} from "./sc-probe"
+
 interface ScAutoConfig {
   /** snapshot を取る間隔 ms */
   pollMs: number;
@@ -333,4 +343,8 @@ declare const __scAuto: ScAutoApi;
 
 interface Window {
   __scAuto: ScAutoApi;
+}
+
+export {
+  ScAuditionEntry, ScAutoApi, ScAutoConfig, ScAutoLogEntry, ScAutoState, ScAutoStatus, ScClaimAllResult, ScFacility, ScFacilitySupport, ScForgetRow, ScProduceState, ScProduceStatus, ScSkillBoard, ScSkillPanel, ScSkillTree, ScSkillTreeNode, ScTalkChoice
 }
