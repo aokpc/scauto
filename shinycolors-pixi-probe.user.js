@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ShinyColors Pixi Probe (Phase 0, read-only)
 // @namespace    https://shinycolors.enza.fun/probe
-// @version      0.14.3
+// @version      0.14.4
 // @description  シャニマス (enza-game.js / PixiJS) の描画構造を調査・操作するプローブ。Phase 4: rAF ゲートによるフリーズ/フレームステップ/スローモーション＋タイマーゲート。
 // @author       Muse (for Keisuke)
 // @match        https://shinycolors.enza.fun/*
@@ -26,7 +26,7 @@
  *   - getContext の属性改変 (preserveDrawingBuffer 強制など): しない
  *
  * Phase 2 で加わった例外 (手動実験のみ):
- *   - __scProbe.tap(name) またはパネルの「タップ実験」を押したときだけ、
+ *   - __scProbe.tap(name) を明示的に呼んだときだけ、
  *     指定ボタン中心へ合成イベント列を1回送る。自動ループや連続実行は無い。
  *     どの列 (pointer / touch / mouse / full) が enza の tap 処理に通るかを
  *     確かめるのが目的で、送信前後のスナップショット差分で反応を判定する。
@@ -53,7 +53,7 @@
 	if (typeof window === 'undefined') return;
 	if (window.__scProbe) return; // 二重インストール防止
 
-	var VERSION = '0.14.3';
+	var VERSION = '0.14.4';
 	var NATIVE_DATE = Date; // 包摂前のネイティブ Date (プローブ内部用)
 	var PREFIX = '[sc-probe]';
 
@@ -1153,7 +1153,7 @@
 	// ページ内オーバーレイは廃止し、window.open の別ウィンドウに UI を出す。
 	// ポップアップはゲームと同じオリジン (about:blank) なので、このスクリプト
 	// から直接 DOM を構築・更新できる。開く操作はポップアップブロッカー対策で
-	// パネルのボタン等、ユーザーのクリックから呼ぶのが確実。
+	// 右下バッジ等、ユーザーのクリックから呼ぶのが確実。
 	function uiEl(doc, tag, css, text) {
 		var e = doc.createElement(tag);
 		if (css) e.style.cssText = css;
@@ -1183,7 +1183,7 @@
 		try { w = window.open('', 'sc-probe-ui', 'width=580,height=820,resizable=yes'); }
 		catch (e) { pushError('popup', e); }
 		if (!w) {
-			log('ポップアップが開けませんでした (ブロックされた可能性)。パネルのボタンから開いてください');
+			log('ポップアップが開けませんでした (ブロックされた可能性)。右下のバッジから開いてください');
 			return null;
 		}
 		state.ui.win = w;
@@ -1713,15 +1713,13 @@
 	//   {tool: '名前', args?: 任意}  __scProbe.tools に登録した関数を実行
 	//                                (Promise は完了待ち。dryRun では実行しない)
 	//   {repeat: n, do: [...]}
-	// 停止: __scProbe.stop() / パネルの停止ボタン / Esc。上限: maxSteps (既定200)、
+	// 停止: __scProbe.stop() / Esc。上限: maxSteps (既定200)、
 	// 各 wait の timeout (既定10秒)。dryRun では tap を送らずログだけ出す。
 	var SEQSTOP = { seqStop: true };
 
 	function seqLog(msg) {
 		state.seq.log.push({ at: nowIso(), msg: msg });
 		log('seq:', msg);
-		var st = safe(function () { return document.getElementById('sc-probe-status'); }, null);
-		if (st) st.textContent = 'SEQ: ' + msg;
 	}
 	function sleepCancellable(ms) {
 		return new Promise(function (resolve) {
@@ -2302,132 +2300,42 @@
 		return Promise.reject(new Error('clipboard unavailable'));
 	}
 
-	// -------------------------------------------------------------- パネル
-	function buildPanel() {
-		if (!document.body || document.getElementById('sc-probe-panel')) return;
-		var panel = document.createElement('div');
-		panel.id = 'sc-probe-panel';
-		panel.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2147483647;' +
-			'background:rgba(20,20,28,.92);color:#eee;font:12px/1.5 monospace;' +
-			'padding:8px 10px;border-radius:8px;max-width:340px;box-shadow:0 2px 10px rgba(0,0,0,.5)';
-		var title = document.createElement('div');
-		title.textContent = 'sc-probe v' + VERSION + ' (read-only)';
-		title.style.cssText = 'font-weight:bold;margin-bottom:6px';
-		panel.appendChild(title);
+	// -------------------------------------------------------------- バッジ
+	// sc-battle / sc-auto と同じ形の小バッジ (右下)。クリックでポップアップ
+	// UI (openUI) を開く。旧 sc-probe-panel (ページ内パネル) は v0.14.4 で廃止した。
+	function buildBadge() {
+		if (!document.body || document.getElementById('sc-probe-badge')) return;
+		try {
+			var badge = document.createElement('div');
+			badge.id = 'sc-probe-badge';
+			badge.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;cursor:pointer;' +
+				'background:rgba(20,20,30,.85);color:#eee;border:1px solid #556;' +
+				'border-radius:6px;padding:4px 8px;font:11px monospace';
+			badge.textContent = 'sc-probe v' + VERSION + ' (クリックで UI)';
+			badge.addEventListener('click', function () { openUI(); });
+			document.body.appendChild(badge);
+		} catch (e) { /* バッジは無くても動く */ }
+	}
 
-		var status = document.createElement('div');
-		status.id = 'sc-probe-status';
-		status.textContent = '待機中。画面を切り替えてから「ダンプ」を押してください。';
-		status.style.cssText = 'white-space:pre-wrap;margin-bottom:6px;color:#bcd';
-		panel.appendChild(status);
-
-		function mkBtn(label, fn) {
-			var b = document.createElement('button');
-			b.textContent = label;
-			b.style.cssText = 'margin:0 4px 4px 0;padding:3px 8px;border-radius:4px;' +
-				'border:1px solid #556;background:#2a2a3a;color:#eee;cursor:pointer;font:12px monospace';
-			b.addEventListener('click', function () {
-				try { fn(); } catch (e) { status.textContent = 'エラー: ' + e.message; pushError('panel', e); }
-			});
-			panel.appendChild(b);
-			return b;
-		}
-		mkBtn('ダンプ', function () {
-			var r = buildReport();
-			status.textContent =
-				'Q1 PIXI露出: ' + (r.q1_pixiGlobal.present ? 'あり (' + r.q1_pixiGlobal.version + ')' : 'なし') + '\n' +
-				'Q2 stage到達: ' + (r.q2_stageAccess.found ? '可 (' + r.q2_stageAccess.stagesDumped.map(function (s) { return s.nodes + ' nodes'; }).join(', ') + ')' : '不可') + '\n' +
-				'Q3 テキスト: ' + r.q3_textReadability.assessment +
-				' (stage ' + r.q3_textReadability.viaStageTextNodes + ' / fillText ' + r.q3_textReadability.viaFillTextHookDistinct + ')\n' +
-				'Q5 URL変化: ' + r.q5_urlRouting.distinctHrefs + ' 件';
-		});
-		mkBtn('JSON保存', downloadReport);
-		mkBtn('コピー', function () {
-			copyReport().then(function () { status.textContent = 'レポートをコピーしました'; },
-				function () { status.textContent = 'コピー失敗。JSON保存を使ってください'; });
-		});
-		mkBtn('隠す', function () { panel.style.display = 'none'; });
-		mkBtn('ポップアップUI', function () {
-			var on = setOverlay(!isUiOpen());
-			status.textContent = 'ポップアップUI: ' + (on ? 'OPEN (別ウィンドウに表示中)' : 'CLOSED');
-		});
-
-		var tapRow = document.createElement('div');
-		tapRow.style.cssText = 'margin-top:2px';
-		var tapInput = document.createElement('input');
-		tapInput.placeholder = 'ボタン名 例: noticeButton';
-		tapInput.style.cssText = 'width:170px;margin-right:4px;padding:3px;border-radius:4px;' +
-			'border:1px solid #556;background:#111;color:#eee;font:12px monospace';
-		var tapSel = document.createElement('select');
-		tapSel.style.cssText = 'padding:3px;border-radius:4px;border:1px solid #556;' +
-			'background:#111;color:#eee;font:12px monospace';
-		['pointer', 'touch', 'mouse', 'full'].forEach(function (o) {
-			var op = document.createElement('option');
-			op.value = o; op.textContent = o;
-			tapSel.appendChild(op);
-		});
-		tapRow.appendChild(tapInput);
-		tapRow.appendChild(tapSel);
-		panel.appendChild(tapRow);
-		mkBtn('タップ実験', function () {
-			var name = (tapInput.value || '').trim();
-			if (!name) { status.textContent = 'ボタン名を入力してください'; return; }
-			status.textContent = 'tap 送信中: ' + name + ' (' + tapSel.value + ')';
-			tap(name, { seq: tapSel.value }).then(function (rep) {
-				status.textContent = 'tap 結果: ' + name +
-					'\nchanged=' + rep.changed + '\nhref=' + rep.hrefAfter;
-			}, function (e) { status.textContent = 'tap 失敗: ' + e.message; });
-		});
-
-		var flowArea = document.createElement('textarea');
-		flowArea.style.cssText = 'width:100%;box-sizing:border-box;margin-top:4px;' +
-			'border-radius:4px;border:1px solid #556;background:#111;color:#eee;font:11px monospace';
-		flowArea.rows = 6;
-		flowArea.value = JSON.stringify(state.flows.noticeDemo, null, 1);
-		panel.appendChild(flowArea);
-		function runFromPanel(dry) {
-			var flow;
-			try { flow = JSON.parse(flowArea.value); }
-			catch (e) { status.textContent = 'フロー JSON の解析失敗: ' + e.message; return; }
-			status.textContent = 'フロー実行中' + (dry ? ' (dry-run)' : '') + '… Esc で停止';
-			run(flow, { dryRun: dry }).then(function (res) {
-				status.textContent = 'フロー終了: ' + res.status +
-					' (' + res.executed + ' steps, ' + res.elapsedMs + 'ms)' +
-					(res.error ? '\n' + res.error : '');
-			}, function (e) { status.textContent = 'フロー失敗: ' + e.message; });
-		}
-		mkBtn('フロー実行', function () { runFromPanel(false); });
-		mkBtn('ドライラン', function () { runFromPanel(true); });
-		mkBtn('停止', function () {
-			status.textContent = stopSeq() ? '停止リクエスト送信' : '実行中のフローはありません';
-		});
-
-		document.body.appendChild(panel);
-
+	if (typeof document !== 'undefined') {
 		window.addEventListener('keydown', function (e) {
-			if (e.altKey && e.shiftKey && (e.key === 'P' || e.key === 'p')) {
-				panel.style.display = panel.style.display === 'none' ? '' : 'none';
-			}
 			if (e.altKey && e.shiftKey && (e.key === 'O' || e.key === 'o')) {
 				setOverlay(!state.overlay.visible);
 			}
 		});
 		setInterval(function () { noteUrl('poll'); }, 1000);
-		log('panel ready (Alt+Shift+P で表示切替)');
-	}
-
-	if (typeof document !== 'undefined') {
 		if (document.readyState === 'loading') {
-			document.addEventListener('DOMContentLoaded', buildPanel);
+			document.addEventListener('DOMContentLoaded', buildBadge);
 		} else {
-			buildPanel();
+			buildBadge();
 		}
 		// SPA で body が差し替わる等に備えた遅延リトライ
 		var tries = 0;
 		var iv = setInterval(function () {
-			if (document.getElementById('sc-probe-panel') || ++tries > 20) { clearInterval(iv); return; }
-			buildPanel();
+			if (document.getElementById('sc-probe-badge') || ++tries > 20) { clearInterval(iv); return; }
+			buildBadge();
 		}, 1000);
+		log('badge ready (右下バッジのクリックで UI、Alt+Shift+O で UI 切替)');
 	}
 
 	var api = {

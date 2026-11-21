@@ -208,6 +208,11 @@ sandbox.game.hostile = new Proxy({}, {
 // ---- プローブ読み込み → ゲーム初期化を模擬 ---------------------------
 vm.runInContext(src, sandbox, { filename: 'probe.user.js' });
 assert.ok(sandbox.__scProbe, '__scProbe が公開される');
+// v0.14.4: ページ内パネルは廃止し、右下バッジ (クリックで openUI) に置き換えた
+const badgeEl = documentStub.body.children.find((c) => c.id === 'sc-probe-badge');
+assert.ok(badgeEl, 'バッジ: sc-probe-badge が body に付く');
+assert.ok(!documentStub.body.children.some((c) => c.id === 'sc-probe-panel'), 'バッジ: 旧パネルは付かない');
+assert.equal(sandbox.__scProbe.version, '0.14.4', 'version 0.14.4');
 
 // PIXI 本体が後から window に代入される (defineProperty トラップが発火する)
 sandbox.__mockPixi = mockPixi;
