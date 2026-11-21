@@ -281,7 +281,7 @@ declare class Produce {
   trendRankOf(trend: string[] | null, mode: number): number | null;
   /** 前シーズンのノルマに対して今の値が未達の項目の施設名 (mode → mental の順。SP は対象外)。無ければ null */
   lastSeasonUnmetName(st: ScProduceState): string | null;
-  /** 行く施設名を決める。約束 > 前シーズン未達 > サポート数 > 必要度 (mode/mental/SP) */
+  /** 行く施設名を決める。約束 > 前シーズン未達 > 必要度 (mode/mental/SP) > サポート数 */
   decideFacilityName(st: ScProduceState): string | null;
   /** 約束を断る (「いいよ」を含まない選択肢をタップ)。断れたら true */
   declinePromise(snap: ScSnapshot): Promise<boolean>;

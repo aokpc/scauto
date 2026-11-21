@@ -875,20 +875,21 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok AF1: status は schedule の最新値を使う');
 }
 
-// AF2. 全目標到達でもサポート配置数が最大の施設が優先される (規則 0)
+// AF2. 必要度がサポート配置数より優先される: 全目標到達なら必要度順の
+//      先頭 (SP = トーク) が、サポート 0 でもサポート 2 の dance に勝つ
 {
   const w = makeWorld();
   w.auto.start();
   const sched = loadFixture('produce-schedule.json');
   sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/3/2').text = '200'; // 特化到達
   sched.texts.find((t) => t.path === '(render-hook root)/0/0/0/0/0/2/4/5/2').text = '200'; // メンタル到達
-  // 配置は dance 2 / radio 2 / talk 0: サポート最大が SP より優先され、
-  // 同数首位は必要度順 [talk, dance, radio] で dance
+  // 配置は dance 2 / radio 2 / talk 0 だが、必要度順 [talk, dance, radio]
+  // の先頭である talk が勝つ
   w.currentSnap = sched;
   await w.tick(1);
-  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
-  assert.deepEqual(w.taps[0], dance.center, 'AF2: サポート最大が SP より優先');
-  console.log('ok AF2: サポート最大が最優先');
+  const talk = w.status().produceState.facilities.find((f) => f.name === 'talkWork');
+  assert.deepEqual(w.taps[0], talk.center, 'AF2: 必要度 (SP) がサポート数より優先');
+  console.log('ok AF2: 必要度がサポート数より優先');
 }
 
 // AG. True End 計画週は条件なしでオーディションへ (S1・流行なし・メンタル不足でも)

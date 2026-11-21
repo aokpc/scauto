@@ -1108,9 +1108,8 @@
 		}
 
 		// フローチャートの施設決定。候補は必要度順 (メンタル不足 → ラジオ、
-		// SP 不足 → トーク、特化レッスンは常時候補) に並べ、候補の中では
-		// サポートが配置されている施設を優先する (攻略情報の方針)。
-		// サポートがどこにもいなければ必要度が最優先の候補を選ぶ。
+		// SP 不足 → トーク、特化レッスンは常時候補) に並べ、必要度が最優先の
+		// 候補を選ぶ (同順位ならサポート配置数が多い方)。
 		// 雑誌には行かない (ファンはオーディションで稼ぐ方針)
 		/**
 		 * 前シーズンのノルマ (目標) に対して今の値が未達の項目の施設名。
@@ -1151,7 +1150,7 @@
 			var spec = { 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode];
 			var names = [spec, 'radioWork', 'talkWork'].filter(function (n) { return byName[n]; });
 			if (!names.length) return spec;
-			// 必要度順 (サポート配置数が同数のときの優先順位):
+			// 必要度順 (優先順位の主キー。同順位ならサポート配置数で決める):
 			//   特化が modeTarget 未満なら特化、次にメンタルが mentalTarget
 			//   未満ならラジオ、全て満たせば SP (トーク)。
 			//   status が読めないときは特化を先頭にする。
@@ -1172,11 +1171,11 @@
 			}
 			var rank = {};
 			order.forEach(function (n, i) { rank[n] = i; });
-			// サポート配置数が最大の施設を優先し、同数なら必要度順で決める
+			// 必要度順を優先し、同順位ならサポート配置数が多い方を選ぶ
 			names.sort(function (a, b) {
-				var d = (byName[b].supports || []).length - (byName[a].supports || []).length;
+				var d = rank[a] - rank[b];
 				if (d !== 0) return d;
-				return rank[a] - rank[b];
+				return (byName[b].supports || []).length - (byName[a].supports || []).length;
 			});
 			return names[0];
 		}

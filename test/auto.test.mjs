@@ -78,7 +78,7 @@ intervalCb();
 await flush();
 assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_status_l_dance.png'),
   'vovida3: icon_status_l_dance.png をタップする (彼の現行指定)');
-assert.ok(tapCalls.some((p) => p.x === 1 && p.y === 500),
+assert.ok(tapCalls.some((p) => p.x === 1100 && p.y === 30),
   'コミュ送り: 前進タップが走る');
 console.log('ok: コミュ送り + vovida3');
 
