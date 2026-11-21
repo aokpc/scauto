@@ -8,7 +8,7 @@
 // を生成し、各関数を __scProbe.tools に登録する。
 // ヘルパーは関数の中に閉じる (他の scripts ファイルと名前が衝突しないように)。
 //
-// 使い方: __scProbe.run([{ tool: 'claimAll' }])  (claimAllTool でも可)
+// 使い方: __scProbe.run([{ tool: 'claimAll' }])
 // 前提: ホーム画面から開始する。
 // 仕様メモ (実機確認 2026-11-19):
 //   プレゼント: btnAllReceive で一括受取 (1 回 100 件まで)。btnReceive 行が
@@ -21,13 +21,13 @@
 /**
  * プレゼント + ミッションの一括受取。
  * fes ミッションは仕様上受け取れないため対象外。
- * 引数は claimAllTool.args で宣言する (型記法は sc-tools.d.ts 参照)。
+ * 引数は claimAll.args で宣言する (型記法は sc-tools.d.ts 参照)。
  * ctx.args の値が入る: { mission?: boolean, present?: boolean }。
  * 省略された項目は args の規定値 (どちらも true) で補う。
  * @param {ScToolContext} ctx
  * @returns {Promise<ScClaimAllResult>}
  */
-async function claimAllTool(ctx) {
+async function claimAll(ctx) {
 	/** @type {{ mission?: boolean, present?: boolean }} */
 	var args = (ctx && ctx.args) || {};
 	var doMission = args.mission !== false;
@@ -141,7 +141,7 @@ async function claimAllTool(ctx) {
 // 記法: "TYPE" または "TYPE[規定値,...]" (詳細は sc-tools.d.ts の
 // ScToolArgsSpec のコメント参照)。キーを SECTION_NAME の形にすると
 // WebUI では SECTION ごとの枠に分かれて表示される。
-claimAllTool.args = {
+claimAll.args = {
 	mission: 'bool[true]',
 	present: 'bool[true]',
 };
