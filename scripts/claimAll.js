@@ -1,6 +1,6 @@
 /// <reference path="../sc-probe.d.ts" />
 /// <reference path="../sc-tools.d.ts" />
-// claimAllTool: プレゼント + ミッションの全回収ツール。
+// claimAll: プレゼント + ミッションの全回収ツール。
 //
 // scripts/ の約束: 1 ファイル = 1 ツール関数。ファイル名と同名の関数を
 // トップレベルに 1 つだけ定義する (export 文は書かない)。
