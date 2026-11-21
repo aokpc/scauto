@@ -30,6 +30,7 @@ function App() {
   const [shotKey, setShotKey] = useState(0);
   const [evalSrc, setEvalSrc] = useState('window.__scProbe.version');
   const [cookSrc, setCookSrc] = useState('{\n  "cookies": []\n}');
+  const [draw, setDraw] = useState<boolean | null>(null); // 描画 ON/OFF (null = 不明)
   const [busy, setBusy] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -44,7 +45,15 @@ function App() {
     const t = setInterval(refresh, 3000);
     return () => clearInterval(t);
   }, []);
-  useEffect(() => { if (ready) setShotKey(Date.now()); }, [ready]);
+  // 描画状態 (window.__noDraw) をセッション側から読む
+  const queryDraw = async () => {
+    const r = await api('POST', '/session/cmd', { cmd: 'eval', js: '!!window.__noDraw' });
+    if (r.result && typeof r.result.result === 'boolean') setDraw(!r.result.result);
+  };
+  useEffect(() => {
+    if (ready) { setShotKey(Date.now()); queryDraw(); }
+    else setDraw(null);
+  }, [ready]);
 
   const show = (data: unknown) => setOut(JSON.stringify(data, null, 1));
   const act = async (fn: () => Promise<unknown>) => {
@@ -59,6 +68,16 @@ function App() {
   const driverStatus = () => act(async () => {
     const r = await api('POST', '/session/cmd', { cmd: 'status' });
     if (r.result) setDriver(r.result);
+    return r;
+  });
+  const drawOn = () => act(async () => {
+    const r = await api('POST', '/session/cmd', { cmd: 'drawon' });
+    if (r.ok) { setDraw(true); setTimeout(refreshShot, 600); }
+    return r;
+  });
+  const drawOff = () => act(async () => {
+    const r = await api('POST', '/session/cmd', { cmd: 'drawoff' });
+    if (r.ok) setDraw(false);
     return r;
   });
   const runEval = () => act(() => api('POST', '/session/cmd', { cmd: 'eval', js: evalSrc }));
@@ -102,10 +121,19 @@ function App() {
           <button onClick={driverStatus} disabled={busy || !ready}>driver status</button>
           <button onClick={refreshShot} disabled={!ready}>shot 更新</button>
         </div>
+        <div class="row" style="margin-top:8px">
+          <span class="meta">描画:</span>
+          <button onClick={drawOn} disabled={busy || !ready || draw === true}>ON</button>
+          <button onClick={drawOff} disabled={busy || !ready || draw === false}>OFF</button>
+          <span class="meta">
+            {draw === null ? '状態不明' : draw ? 'ON (通常描画)' : 'OFF (no-draw: GPU 負荷減、画面は shot 時のみ描画)'}
+          </span>
+        </div>
         {driver && (
           <p class="meta">
             probe {driver.probeVersion} / pixi {driver.pixiVersion} /
-            battle {String(driver.battle)} / auto {String(driver.auto)}
+            battle {String(driver.battle)} / auto {String(driver.auto)} /
+            tools {Array.isArray(driver.tools) ? (driver.tools.join(', ') || 'なし') : '不明'}
           </p>
         )}
       </section>
