@@ -56,6 +56,21 @@ let battleInit = await ctx.addInitScript({ content: hostGuard(battleSrc) });
 let autoInit = await ctx.addInitScript({ content: hostGuard(autoSrc) });
 let toolsInit = await ctx.addInitScript({ content: hostGuard(toolsSrc) });
 const page = ctx.pages().find((p) => p.url().includes('shinycolors')) || ctx.pages()[0] || (await ctx.newPage());
+// HLUI データ受け渡しブリッジ: ページ側の __scHLUI は HTTP ではなく
+// この公開関数 __scHluiSend(payload) で enza-session にデータを渡す。
+// enza-session は stdout に {event:'hlui', payload} として流し、
+// scheadless server が取り込む。逆方向は {cmd:'hluiDeliver'} コマンドで
+// __scHLUI._deliver(payload) を evaluate する。
+let hluiBridge = false;
+try {
+  await page.exposeFunction('__scHluiSend', (payload) => {
+    console.log(JSON.stringify({ event: 'hlui', payload }));
+    return { ok: true };
+  });
+  hluiBridge = true;
+} catch (e) {
+  process.stderr.write('hlui bridge expose failed: ' + String(e) + '\n');
+}
 // ネットワーク診断ログ: 失敗/エラー応答とページエラーのみ stdout に流す (開始ログは量が多すぎるため落とした)
 page.on('requestfailed', (r) => console.log(JSON.stringify({ net: 'failed', err: r.failure()?.errorText, url: r.url().slice(0, 130) })));
 page.on('response', (r) => { if (r.status() >= 400) console.log(JSON.stringify({ net: 'bad', status: r.status(), url: r.url().slice(0, 130) })); });
@@ -90,6 +105,7 @@ async function handle(c) {
         probe: typeof window.__scProbe !== 'undefined',
         probeVersion: window.__scProbe?.version ?? null,
         hlui: typeof window.__scHLUI !== 'undefined',
+        hluiBridge: typeof window.__scHluiSend === 'function',
         battle: typeof window.__scBattle !== 'undefined',
         auto: typeof window.__scAuto !== 'undefined',
         tools: typeof window.__scProbe !== 'undefined' ? Object.keys(window.__scProbe.tools || {}) : [],
@@ -206,11 +222,20 @@ async function handle(c) {
       const now = await withTimeout(page.evaluate(() => ({
         probe: typeof window.__scProbe !== 'undefined',
         hlui: typeof window.__scHLUI !== 'undefined',
+        hluiBridge: typeof window.__scHluiSend === 'function',
         battle: typeof window.__scBattle !== 'undefined',
         auto: typeof window.__scAuto !== 'undefined',
         tools: typeof window.__scProbe !== 'undefined' ? Object.keys(window.__scProbe.tools || {}) : [],
       })), 15000, 'reloadScripts-check').catch(() => ({ probe: false, hlui: false, battle: false, auto: false, tools: [] }));
       return { scriptsReloaded: true, hluiBytes: hluiSrc.length, battleBytes: battleSrc.length, autoBytes: autoSrc.length, toolsBytes: toolsSrc.length, ...now };
+    }
+    case 'hluiDeliver': {
+      // server → ゲーム側 __scHLUI への配送 (値変更 / 閉じる / 状態応答)
+      const ok = await withTimeout(page.evaluate((m) =>
+        (window.__scHLUI && typeof window.__scHLUI._deliver === 'function')
+          ? window.__scHLUI._deliver(m) : false, c.payload), 15000, 'hluiDeliver')
+        .catch(() => false);
+      return { delivered: !!ok };
     }
     case 'wait':
       await page.waitForTimeout(c.ms || 3000);

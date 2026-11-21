@@ -134,6 +134,11 @@ class Session {
       resolve(msg);
       return;
     }
+    // HLUI ブリッジ: ページ側 __scHLUI が __scHluiSend 経由で送ったデータ
+    if (msg.event === 'hlui' && msg.payload) {
+      if (this.onHlui) { try { this.onHlui(msg.payload); } catch { /* ignore */ } }
+      return;
+    }
     this.pushLog(msg);
   }
 
@@ -176,12 +181,51 @@ const session = new Session();
 
 // ---------------------------------------------------------------- hlui
 // __scHLUI (ゲームページ側の IIFE, sc-hlui.js) と WebUI の中継。
-// ゲーム側がタブの内容 (content ツリー) を PUT し、入力値 (values) は
-// ゲーム側・WebUI のどちらからも単キー POST で更新する。WebUI がタブを
-// 閉じると closed フラグが立ち、ゲーム側はポーリングでそれを知る。
-// ゲーム側が close() した場合はタブ自体を削除する。
+// ゲーム側とのデータ受け渡しは HTTP ではなく enza-session 経由で行う:
+//   ゲーム → server: ページが __scHluiSend(payload) を呼ぶと
+//     enza-session が stdout に {event:'hlui', payload} を流し、
+//     Session.onHlui → handleHluiFromGame がストアへ取り込む。
+//   server → ゲーム: WebUI 由来の変更 (値・閉じる) は
+//     {cmd:'hluiDeliver'} で enza-session に送り、ページ側の
+//     __scHLUI._deliver(payload) を evaluate してもらう。
+// /api/hlui/* の HTTP は WebUI ↔ server 間でのみ使う。
 // 状態はメモリ上のみ (サーバー再起動で消える)。
 const hluiTabs = new Map(); // name -> { name, content, values, closed, updatedAt }
+
+// server → ゲームへの配送 (セッション未起動時は黙って捨てる)
+function hluiDeliverToGame(payload) {
+  if (session.state !== 'ready') return;
+  session.cmd({ cmd: 'hluiDeliver', payload }).catch(() => {});
+}
+
+// ゲーム側 __scHLUI からのイベントを取り込む
+function handleHluiFromGame(p) {
+  if (!p || typeof p.name !== 'string' || !p.name) return;
+  const name = p.name;
+  if (p.kind === 'put') {
+    const cur = hluiTabs.get(name);
+    hluiTabs.set(name, {
+      name,
+      content: Array.isArray(p.content) ? p.content : [],
+      values: { ...((cur && cur.values) || {}), ...(p.values || {}) },
+      closed: false,
+      updatedAt: new Date().toISOString(),
+    });
+  } else if (p.kind === 'value') {
+    if (typeof p.id !== 'string' || !p.id) return;
+    const t = hluiGetOrCreate(name);
+    t.values = { ...t.values, [p.id]: p.value };
+    hluiTouch(t);
+  } else if (p.kind === 'close') {
+    hluiTabs.delete(name);
+  } else if (p.kind === 'get') {
+    const cur = hluiTabs.get(name);
+    hluiDeliverToGame(cur
+      ? { kind: 'state', name, exists: true, content: cur.content, values: cur.values, closed: !!cur.closed }
+      : { kind: 'state', name, exists: false });
+  }
+}
+session.onHlui = handleHluiFromGame;
 
 function hluiTabView(t) {
   return { name: t.name, content: t.content, values: t.values, closed: t.closed, updatedAt: t.updatedAt };
@@ -196,10 +240,11 @@ function hluiGetOrCreate(name) {
 }
 function hluiTouch(t) { t.updatedAt = new Date().toISOString(); }
 
-// ゲームページ (https://shinycolors.enza.fun) から fetch できるよう、
-// /api/hlui/* には CORS ヘッダを付ける (バインドは 127.0.0.1 のみ)。
-// 公開サイト → 127.0.0.1 は Private Network Access のプリフライト対象に
-// なるため、allow-private-network も必須 (無いと Failed to fetch になる)。
+// /api/hlui/* は WebUI ↔ server 間が主用途だが、ブリッジが無い環境の
+// __scHLUI が fetch でフォールバックしてくる場合に備え、CORS ヘッダを
+// 付ける (バインドは 127.0.0.1 のみ)。公開サイト → 127.0.0.1 は
+// Private Network Access のプリフライト対象になるため、
+// allow-private-network も必須 (無いと Failed to fetch になる)。
 function hluiCors(res) {
   res.setHeader('access-control-allow-origin', '*');
   res.setHeader('access-control-allow-methods', 'GET, PUT, POST, DELETE, OPTIONS');
@@ -330,10 +375,12 @@ const server = http.createServer(async (req, res) => {
         if (body.values && typeof body.values === 'object') Object.assign(t.values, body.values);
         t.closed = false; // ゲーム側が (再) 作成したら開いた状態に戻す
         hluiTouch(t);
+        hluiDeliverToGame({ kind: 'state', name, exists: true, content: t.content, values: t.values, closed: false });
         return send(res, 200, { ok: true, tab: hluiTabView(t) });
       }
       if (!sub && req.method === 'DELETE') {
         hluiTabs.delete(name);
+        hluiDeliverToGame({ kind: 'close', name });
         return send(res, 200, { ok: true });
       }
       if (sub === 'values' && req.method === 'POST') {
@@ -344,6 +391,7 @@ const server = http.createServer(async (req, res) => {
         const t = hluiGetOrCreate(name);
         t.values[body.id] = body.value;
         hluiTouch(t);
+        hluiDeliverToGame({ kind: 'value', name, id: body.id, value: body.value });
         return send(res, 200, { ok: true, tab: hluiTabView(t) });
       }
       if (sub === 'close' && req.method === 'POST') {
@@ -351,6 +399,7 @@ const server = http.createServer(async (req, res) => {
         if (!t) return send(res, 404, { ok: false, error: 'no such tab: ' + name });
         t.closed = true;
         hluiTouch(t);
+        hluiDeliverToGame({ kind: 'close', name });
         return send(res, 200, { ok: true, tab: hluiTabView(t) });
       }
       return send(res, 405, { ok: false, error: 'method not allowed' });

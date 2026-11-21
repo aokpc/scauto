@@ -62,15 +62,17 @@ WebUI の左側はタブバーで、組み込みタブは home (セッション/
   (spec はツール引数と同じ型記法) / `{section: [...], id?}` /
   `{unsafehtml}`。id は HTML の id ではなくツリー内の論理 ID で、
   section を id 指定で書き換えられる。
-- 中継はサーバーの `/api/hlui/*` (タブ状態はメモリ保持、CORS +
-  Private Network Access ヘッダ付き)。WebUI は 3 秒ポーリングで
-  タブ一覧を取り、入力変更を POST する。WebUI でタブを閉じると
-  ゲーム側の `state()` が true になる。
+- データ受け渡しは HTTP ではなく enza-session 経由: ゲーム側が
+  enza-session の公開関数 `__scHluiSend(payload)` を呼ぶと server の
+  タブストア (メモリ保持) に取り込まれ、WebUI 由来の変更 (値・閉じる)
+  は server が `{cmd:'hluiDeliver'}` で enza-session に配送を依頼し、
+  ページ側の `__scHLUI._deliver(payload)` が呼ばれる。`/api/hlui/*` の
+  HTTP は WebUI ↔ server 間だけ (WebUI は 3 秒ポーリングでタブ一覧を
+  取り、入力変更を POST する)。WebUI でタブを閉じるとゲーム側の
+  `state()` が true になる。ブリッジが無い環境では `__scHLUI` は
+  `/api/hlui/*` へ fetch でフォールバックする。
 - sc-auto / sc-battle は `__scHLUI` がある時だけ、start で
   `sc-auto` / `sc-battle` タブを開き、5 tick おきに状態を出す。
-- 注意: ゲームページから 127.0.0.1:8080 への fetch は、Chrome の
-  プロキシ設定でループバックをバイパスしないと届かない
-  (enza-session は bypass 指定済み)。
 
 ## 起動
 

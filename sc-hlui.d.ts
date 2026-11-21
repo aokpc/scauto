@@ -1,8 +1,9 @@
 /**
  * sc-hlui (sc-hlui.js) の型定義。__scHLUI は userscript ではなく素の
  * IIFE で、enza-session が probe の後・battle/auto/tools の前に自動注入
- * する。scheadless サーバー (既定 http://127.0.0.1:8080) の
- * /api/hlui/* を中継して、WebUI にタブを表示する。
+ * する。データ受け渡しは enza-session 経由 (__scHluiSend / _deliver)
+ * で行い、scheadless サーバーが中継して WebUI にタブを表示する
+ * (ブリッジが無い環境では /api/hlui/* へ fetch でフォールバック)。
  *
  * 使い方 (VSCode):
  *   /// <reference path="./sc-hlui.d.ts" />
@@ -73,9 +74,21 @@ declare class HLUITab {
   state(): boolean;
 }
 
+/** server → ページへの配送メッセージ (enza-session の hluiDeliver 経由) */
+interface ScHluiDeliver {
+  kind: 'value' | 'close' | 'state' | string;
+  name: string;
+  id?: string;
+  value?: unknown;
+  exists?: boolean;
+  content?: ScHluiTabContent[];
+  values?: Record<string, unknown>;
+  closed?: boolean;
+}
+
 interface ScHlui {
   version: string;
-  /** scheadless サーバーの URL (既定 'http://127.0.0.1:8080') */
+  /** scheadless サーバーの URL (fetch フォールバック用、既定 'http://127.0.0.1:8080') */
   base: string;
   /**
    * name のタブを開く。同じ name のタブが既にあれば (ローカルでも
@@ -85,6 +98,8 @@ interface ScHlui {
   HLUITab: typeof HLUITab;
   /** 開いているタブ名の一覧 */
   tabs(): string[];
+  /** server からの配送口 (enza-session が evaluate で呼ぶ) */
+  _deliver(msg: ScHluiDeliver): boolean;
 }
 
 declare var __scHLUI: ScHlui | undefined;

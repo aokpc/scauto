@@ -4,9 +4,15 @@
 // 自動注入する (scheadless のサーバーがセッション起動時に読み込む)。
 // tools / auto / battle からは window.__scHLUI 経由で呼ぶ。
 //
-// 通信: scheadless サーバー (既定 http://127.0.0.1:8080) の
-// /api/hlui/* を中継し、WebUI がタブを表示する。サーバーが落ちている
-// 間は同期が止まるだけで、ローカルのタブ操作はそのまま動く。
+// 通信: HTTP ではなく enza-session 経由でデータをやり取りする。
+//   ページ → server: enza-session が公開した __scHluiSend(payload) を
+//     呼ぶと、enza-session → scheadless server へ転送される。
+//   server → ページ: server が enza-session に配送を依頼し、
+//     __scHLUI._deliver(payload) が evaluate で呼ばれる。
+// ブリッジが無い環境 (素の Tampermonkey 等) では従来通り
+// scheadless サーバー (既定 http://127.0.0.1:8080) の /api/hlui/* へ
+// fetch でフォールバックする。サーバーが落ちている間は同期が止まる
+// だけで、ローカルのタブ操作はそのまま動く。
 //
 // 使い方:
 //   var tab = __scHLUI.Tab('my-tool');        // 一意な名前で開く (既存なら再利用)
@@ -25,9 +31,23 @@
 		: (typeof window !== 'undefined' ? window : globalThis);
 	if (W.__scHLUI) return; // 二重注入ガード
 
-	var VERSION = '0.1.0';
+	var VERSION = '0.2.0';
 	var POLL_MS = 1500;
 
+	// ---- 転送層: enza-session ブリッジ優先、無ければ HTTP fetch
+	function bridgeFn() {
+		return (typeof W.__scHluiSend === 'function') ? W.__scHluiSend : null;
+	}
+	// ページ → server へ 1 メッセージ送る。届けば true。
+	function sendViaBridge(payload) {
+		var fn = bridgeFn();
+		if (!fn) return false;
+		try {
+			var r = fn(payload);
+			if (r && typeof r.catch === 'function') r.catch(function () { /* noop */ });
+		} catch (e) { /* ブリッジが壊れていたら未送信扱い */ return false; }
+		return true;
+	}
 	function baseUrl() {
 		return W.__scHLUI_BASE || W.__scHLUI.base || 'http://127.0.0.1:8080';
 	}
@@ -84,6 +104,7 @@
 			this._synced = false; // サーバーと 1 回でも同期できたら true
 			this._pollTimer = null;
 			this._putChain = Promise.resolve();
+			this._stateWaiters = [];
 		}
 		_path(suffix) {
 			return '/api/hlui/tabs/' + encodeURIComponent(this.name) + (suffix || '');
@@ -93,14 +114,22 @@
 			var self = this;
 			var content = clone(this.content);
 			this._putChain = this._putChain.then(function () {
-				return api('PUT', self._path(), { content: content });
-			}).then(function (r) {
-				if (r && r.status === 200) self._synced = true;
+				if (sendViaBridge({ kind: 'put', name: self.name, content: content })) {
+					self._synced = true;
+					return null;
+				}
+				return api('PUT', self._path(), { content: content }).then(function (r) {
+					if (r && r.status === 200) self._synced = true;
+				});
 			}).catch(function () { /* サーバー停止中はローカルだけで動く */ });
 			return this._putChain;
 		}
 		_postValue(id, value) {
 			var self = this;
+			if (sendViaBridge({ kind: 'value', name: this.name, id: id, value: value })) {
+				this._synced = true;
+				return Promise.resolve();
+			}
 			return api('POST', this._path('/values'), { id: id, value: value })
 				.then(function (r) { if (r && r.status === 200) self._synced = true; })
 				.catch(function () { /* noop */ });
@@ -114,23 +143,86 @@
 			if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null; }
 		}
 		_poll() {
-			var self = this;
 			if (this.closed) { this._stopPoll(); return; }
+			// ブリッジ時は状態要求だけ送り、応答は _deliver 経由で受ける
+			if (sendViaBridge({ kind: 'get', name: this.name })) return;
+			var self = this;
 			api('GET', this._path()).then(function (r) {
-				if (self.closed) return;
-				if (r.status === 404) {
-					// 同期済みなのにサーバーから消えた = サーバー再起動等。
-					// WebUI からも消えているので閉じた扱いにする。
-					if (self._synced) { self.closed = true; self._stopPoll(); }
-					return;
-				}
+				if (r.status === 404) { self._receiveState({ exists: false }); return; }
 				if (r.status !== 200 || !r.body.tab) return;
-				self._synced = true;
 				var t = r.body.tab;
-				if (t.closed) { self.closed = true; self._stopPoll(); return; }
-				// WebUI 側で変更された入力値を取り込む
-				if (t.values) Object.assign(self.values, t.values);
+				self._receiveState({ exists: true, values: t.values, closed: !!t.closed });
 			}).catch(function () { /* noop */ });
+		}
+		// サーバー側のタブ状態を取り込む (ブリッジの _deliver と
+		// fetch ポーリングの共通処理)。values のマージと closed 検知。
+		// ただし _requestState への応答 (waiter あり) は初期問い合わせ
+		// 用で、開閉の判断は Tab() 側に任せる (閉じられたタブの残骸を
+		// 「今閉じられた」と誤認して開き直せなくなるため)。
+		_receiveState(msg) {
+			var waiters = this._stateWaiters.splice(0);
+			for (var i = 0; i < waiters.length; i++) waiters[i](msg);
+			if (this.closed) return;
+			if (waiters.length) {
+				if (msg && msg.exists && !msg.closed) {
+					this._synced = true;
+					if (msg.values) Object.assign(this.values, msg.values);
+				}
+				return;
+			}
+			if (!msg || !msg.exists) {
+				// 同期済みなのにサーバーから消えた = サーバー再起動等。
+				// WebUI からも消えているので閉じた扱いにする。
+				if (this._synced) { this.closed = true; this._stopPoll(); }
+				return;
+			}
+			this._synced = true;
+			if (msg.closed) { this.closed = true; this._stopPoll(); return; }
+			// WebUI 側で変更された入力値を取り込む
+			if (msg.values) Object.assign(this.values, msg.values);
+		}
+		// server → ページの値変更 (enza-session の _deliver 経由)
+		_receiveValue(id, value) {
+			this.values[id] = value;
+		}
+		// server → ページの「閉じられた」通知 (enza-session の _deliver 経由)
+		_receiveClose() {
+			if (this.closed) return;
+			this.closed = true;
+			this._stopPoll();
+			if (tabs.get(this.name) === this) tabs.delete(this.name);
+		}
+		// サーバー側に既存タブがあるか問い合わせる。結果は
+		// { exists, content, values, closed } か、応答が無ければ null。
+		_requestState() {
+			var self = this;
+			if (bridgeFn()) {
+				return new Promise(function (resolve) {
+					var done = false;
+					var timer = setTimeout(function () {
+						if (done) return;
+						done = true;
+						resolve(null);
+					}, 800);
+					self._stateWaiters.push(function (msg) {
+						if (done) return;
+						done = true;
+						clearTimeout(timer);
+						resolve(msg || null);
+					});
+					if (!sendViaBridge({ kind: 'get', name: self.name })) {
+						clearTimeout(timer);
+						done = true;
+						resolve(null);
+					}
+				});
+			}
+			return api('GET', this._path()).then(function (r) {
+				if (r.status === 404) return { exists: false };
+				if (r.status !== 200 || !r.body.tab) return null;
+				var t = r.body.tab;
+				return { exists: true, content: t.content, values: t.values, closed: !!t.closed };
+			}).catch(function () { return null; });
 		}
 		/**
 		 * コンテンツを書き換える。id 省略 ('root') はタブ全体、
@@ -213,11 +305,13 @@
 			this.closed = true;
 			this._stopPoll();
 			tabs.delete(this.name);
-			api('DELETE', this._path()).catch(function () { /* noop */ });
+			if (!sendViaBridge({ kind: 'close', name: this.name })) {
+				api('DELETE', this._path()).catch(function () { /* noop */ });
+			}
 		}
 		/**
 		 * タブが閉じているかを返す (自分で close() した場合と、
-		 * WebUI 側で閉じられてポーリングで検知した場合の両方)。
+		 * WebUI 側で閉じられて検知した場合の両方)。
 		 * @returns {boolean}
 		 */
 		state() {
@@ -243,18 +337,20 @@
 		// サーバー側に既存タブがあるか確認し、あれば内容と値を引き継ぐ
 		// (開き直さない)。無ければ空タブとして作成する。閉じられた
 		// タブが残っていたら、まっさらな内容で開き直す。
-		api('GET', tab._path()).then(function (r) {
+		tab._requestState().then(function (state) {
 			if (tab.closed) return;
-			if (r.status === 200 && r.body.tab && !r.body.tab.closed) {
+			if (state && state.exists && !state.closed) {
 				tab._synced = true;
-				if (Array.isArray(r.body.tab.content) && r.body.tab.content.length) {
-					tab.content = r.body.tab.content;
+				if (Array.isArray(state.content) && state.content.length) {
+					tab.content = state.content;
 				}
-				if (r.body.tab.values) Object.assign(tab.values, r.body.tab.values);
-			} else {
+				if (state.values) Object.assign(tab.values, state.values);
+			} else if (state) {
 				tab._syncContent();
 			}
-		}).catch(function () { tab._syncContent(); });
+			// state === null (応答なし) の場合は既存タブを空で上書きする
+			// 危険があるので何も送らない。次の writeUi / ポーリングで同期する。
+		});
 		tab._startPoll();
 		return tab;
 	}
@@ -266,5 +362,25 @@
 		HLUITab: HLUITab,
 		/** @returns {string[]} 開いているタブ名の一覧 */
 		tabs: function () { return Array.from(tabs.keys()); },
+		/**
+		 * server → ページの配送口 (enza-session の hluiDeliver が呼ぶ)。
+		 * @param {{kind: string, name: string, id?: string, value?: unknown,
+		 *   exists?: boolean, content?: Array<object>, values?: Record<string, unknown>,
+		 *   closed?: boolean}} msg
+		 * @returns {boolean} 対象タブがあって処理できたら true
+		 */
+		_deliver: function (msg) {
+			if (!msg || typeof msg.name !== 'string') return false;
+			var tab = tabs.get(msg.name);
+			if (!tab) return false;
+			if (msg.kind === 'value' && typeof msg.id === 'string') {
+				tab._receiveValue(msg.id, msg.value);
+				return true;
+			}
+			if (msg.kind === 'close') { tab._receiveClose(); return true; }
+			if (msg.kind === 'state') { tab._receiveState(msg); return true; }
+			return false;
+		},
 	};
 })();
+
