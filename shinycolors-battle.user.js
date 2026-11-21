@@ -414,7 +414,7 @@
 		readTrend(snap) {
 			var t = null;
 			try {
-				t = this.trendFromSnap(snap || __scProbe.snapshot());
+				t = this.trendFromSnap(snap || snapNow());
 			} catch (e) { /* 遷移中などは次回に */ }
 			if (t) {
 				config.trend = t;
