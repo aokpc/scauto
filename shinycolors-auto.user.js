@@ -619,7 +619,7 @@
 			this.skillTree = null;      // スキルボードの依存グラフ (buildSkillTree が保存)
 			this.boardZoomed = false;   // このボード訪問で縮小ボタンを押したか
 			/** @type {{ season: number | null, status: ScProduceStatus | null } | null} */
-			this.lastWeek = null;       // 先週末の state (週替わり時に保持)
+			this.lastSeason = null;     // 前シーズンの番号 (シーズン替わり時に保持)
 		}
 
 		// ---- 状態読み取り (produceState) ----
@@ -1113,21 +1113,23 @@
 		// サポートがどこにもいなければ必要度が最優先の候補を選ぶ。
 		// 雑誌には行かない (ファンはオーディションで稼ぐ方針)
 		/**
-		 * 先週末にノルマ未達だった項目の施設名。判定は先週のシーズンの
-		 * 目標で行う (mode → mental → SP の順)。無ければ null。
+		 * 前シーズンのノルマ (目標) に対して今の値が未達の項目の施設名。
+		 * 判定は今の status を前シーズンの目標と比べる (mode → mental の順。
+		 * SP はこの処理の対象外)。今シーズンのノルマ未達より優先される。
+		 * 無ければ null。
+		 * @param {ScProduceState} st
 		 * @returns {string | null}
 		 */
-		lastWeekUnmetName() {
-			var lw = this.lastWeek;
-			if (!lw || !lw.status) return null;
-			var modeVal = lw.status[{ 1: 'vo', 2: 'da', 3: 'vi' }[config.mode]];
-			var modeT = config.modeTarget[lw.season];
+		lastSeasonUnmetName(st) {
+			var prev = this.lastSeason;
+			if (prev == null || !st || !st.status) return null;
+			var modeVal = st.status[{ 1: 'vo', 2: 'da', 3: 'vi' }[config.mode]];
+			var modeT = config.modeTarget[prev];
 			if (modeVal != null && modeT != null && modeVal < modeT) {
 				return { 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode];
 			}
-			var mentT = config.mentalTarget[lw.season];
-			if (lw.status.me != null && mentT != null && lw.status.me < mentT) return 'radioWork';
-			if (lw.status.sp != null && lw.status.sp < config.spTarget) return 'talkWork';
+			var mentT = config.mentalTarget[prev];
+			if (st.status.me != null && mentT != null && st.status.me < mentT) return 'radioWork';
 			return null;
 		}
 
@@ -1142,9 +1144,9 @@
 			// メンタル不足で radioWork が勝って約束が破れてしまう (実 fixture で再現)。
 			// ホーム側の target (produceButton / btnRest) は施設名でないため対象外。
 			if (st.promise && byName[st.promise.target]) return st.promise.target;
-			// 先週末にノルマ未達だった項目は約束の次に優先する
-			// (サポート配置数より優先)。
-			var carry = this.lastWeekUnmetName();
+			// 前シーズンのノルマに対して今の値が未達の項目は、約束の次に
+			// 優先する (今シーズンのノルマ未達やサポート配置数より優先)。
+			var carry = this.lastSeasonUnmetName(st);
 			if (carry && byName[carry]) return carry;
 			var spec = { 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode];
 			var names = [spec, 'radioWork', 'talkWork'].filter(function (n) { return byName[n]; });
@@ -1299,10 +1301,12 @@
 			// status で新しい schedule snap を上書きすると、メンタルが
 			// 目標を超えても古い値でラジオを選び続ける。schedule を後に置く。
 			var st = this.produceState([this.snaps.home, this.snaps.audition, this.snaps.schedule, this.snaps.skillboard].filter(Boolean));
-			// 週が替わったら、替わる直前の state を先週末として保持する
-			// (先週ノルマ未達の項目を今週優先するため。decideFacilityName)
-			if (this.state && this.weekKeyOf(this.state) !== this.weekKeyOf(st)) {
-				this.lastWeek = { season: this.state.season, status: this.state.status };
+			// シーズンが替わったら、前シーズンの番号を保持する
+			// (前シーズンのノルマと今の値の比較に使う。decideFacilityName)。
+			// 週替わりでは保持しない。
+			if (this.state && this.state.season != null && st.season != null &&
+				this.state.season !== st.season) {
+				this.lastSeason = this.state.season;
 			}
 			this.state = st;
 			// スキルボードにいる間に依存グラフを更新する (経路計画用)

@@ -262,8 +262,8 @@ declare class Produce {
   skillTree: ScSkillTree | null;
   /** このボード訪問で縮小ボタンを押したか */
   boardZoomed: boolean;
-  /** 先週末の state (週替わり時に保持)。ノルマ未達項目の優先判定に使う */
-  lastWeek: { season: number | null; status: ScProduceStatus | null } | null;
+  /** 前シーズンの番号 (シーズン替わり時に保持)。前シーズンのノルマと今の値の比較に使う */
+  lastSeason: number | null;
 
   /** 画面状態の読み取り。複数 snap のマージ可。例外は投げない */
   produceState(snapOrSnaps?: ScSnapshot | ScSnapshot[] | null): ScProduceState;
@@ -279,9 +279,9 @@ declare class Produce {
   findButtonByTex(snap: ScSnapshot, substr: string): ScSnapButton | null;
   /** mode 属性の流行順位 (1..3)。流行が無ければ null */
   trendRankOf(trend: string[] | null, mode: number): number | null;
-  /** 先週末にノルマ未達だった項目の施設名 (mode → mental → SP の順)。無ければ null */
-  lastWeekUnmetName(): string | null;
-  /** 行く施設名を決める。約束 > 先週未達 > サポート数 > 必要度 (mode/mental/SP) */
+  /** 前シーズンのノルマに対して今の値が未達の項目の施設名 (mode → mental の順。SP は対象外)。無ければ null */
+  lastSeasonUnmetName(st: ScProduceState): string | null;
+  /** 行く施設名を決める。約束 > 前シーズン未達 > サポート数 > 必要度 (mode/mental/SP) */
   decideFacilityName(st: ScProduceState): string | null;
   /** 約束を断る (「いいよ」を含まない選択肢をタップ)。断れたら true */
   declinePromise(snap: ScSnapshot): Promise<boolean>;
