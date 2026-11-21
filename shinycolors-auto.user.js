@@ -157,11 +157,11 @@
 
 	/** @type {ScAutoConfig} */
 	var config = {
-		pollMs: 1000,     // snapshot を取る間隔
+		pollMs: 700,     // snapshot を取る間隔
 		maxMinutes: 30,  // ハードリミット (分)。過ぎたら自動停止
 		battleStopMissTicks: 15, // バトル文脈がこの tick 数だけ連続で外れたら終了とみなす (発動アニメ中の一時的な文脈外れで stop しないため)
 		// ---- プロデュース自動化 (W.I.N.G. フローチャート実行)
-		produce: true,   // 有効 / 無効
+		produce: false,   // 有効 / 無効
 		mode: 2,         // 特化型: 1 vocal / 2 dance / 3 visual (ユーザーが指定。sc-battle と合わせる)
 		mentalTarget: { 1: 150, 2: 250, 3: 300, 4: 350 }, // メンタルがこれ未満ならラジオ
 		modeTarget: { 1: 100, 2: 250, 3: 400, 4: 550 }, // 特化がこれ未満なら特化
@@ -347,6 +347,9 @@
 	//                                   visible?, children?} を持つ
 	// 押すときは __scProbe.tap(ボタン名 or {x, y}) が Promise を返す。
 	async function tick(snap) {
+		if (__scProbe.evalConditions([{ hasContext: "home_login_req" }], snap)) {
+			await __scProbe.run([{ tap: "closeButton" }])
+		}
 		if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) {
 			if (__scProbe.evalConditions([{ image: "fast_button_4_off.png" }])) await __scProbe.run([{ tapImage: "fast_button_4_off.png" }])
 			if (__scProbe.evalConditions([{ hasContext: "produce-talk-promise2" }])) await produce.promiseAction(snap); // 約束の判断は Produce 側 (トラブル率 > 0 で断る)

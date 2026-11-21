@@ -59,7 +59,7 @@ page.on('requestfailed', (r) => console.log(JSON.stringify({ net: 'failed', err:
 page.on('response', (r) => { if (r.status() >= 400) console.log(JSON.stringify({ net: 'bad', status: r.status(), url: r.url().slice(0, 130) })); });
 page.on('pageerror', (e) => console.log(JSON.stringify({ net: 'pageerror', msg: String(e).slice(0, 200) })));
 if (!page.url().includes('shinycolors')) {
-  await page.goto('https://shinycolors.enza.fun/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto('https://shinycolors.enza.fun/home', { waitUntil: 'domcontentloaded', timeout: 60000 });
 }
 console.log(JSON.stringify({ ready: true, url: page.url() }));
 
