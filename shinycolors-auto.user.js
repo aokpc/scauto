@@ -1276,6 +1276,9 @@
 		 * @returns {Promise<void>}
 		 */
 		async tick(snap) {
+			// プロデュースでない
+			if (!__scProbe.evalConditions([{ hasContext: 'produce' }], snap)) return;
+
 			// コミュ・バトル中はセミオート側に任せる
 			if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) return;
 			if (__scProbe.evalConditions([{ hasContext: 'battle' }], snap)) {
