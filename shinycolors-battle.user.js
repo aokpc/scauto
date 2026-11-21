@@ -516,7 +516,8 @@
 			// (フォールバック) に落とす。
 			// 併せて、選択中の画面から審査員ゲージの増加幅 (プレビュー) も
 			// 読む。全札で対象審査員の増加幅が読めた場合は、計算式ではなく
-			// ゲーム表示そのもの (実増加幅) で選ぶ。
+			// ゲーム表示そのもの (実増加幅) で選ぶ。ただし増加幅が全札で
+			// 完全に一致する場合は計算式に戻す (カンスト時の弱い札回避)。
 			if (config.cardDetail && target !== null && skills.length) {
 				const reads = [];
 				let allRead = true;
@@ -532,9 +533,20 @@
 					});
 				}
 				if (allRead && reads.length) {
-					const byPreview = reads.every(function (r) {
+					let byPreview = reads.every(function (r) {
 						return r.previews && r.previews[target - 1];
 					});
+					if (byPreview) {
+						const inc0 = reads[0].previews[target - 1].increase;
+						if (reads.every(function (r) {
+							return r.previews[target - 1].increase === inc0;
+						})) {
+							// 増加幅が全札で完全に一致 (審査員の HP に対して
+							// カンストしている等) では増加幅で優劣が付かない
+							// ので、前の計算式 (基礎×バフ×倍率) に戻す
+							byPreview = false;
+						}
+					}
 					if (byPreview) {
 						reads.forEach(function (r) {
 							r.score = r.previews[target - 1].increase;

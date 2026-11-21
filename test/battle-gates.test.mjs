@@ -736,6 +736,27 @@ assert.deepEqual(taps, [
 assert.equal(util.cardReads[0].attr, 2, 'Z: cardReads 先頭は Da 札');
 assert.equal(util.cardReads[0].score, 12, 'Z: score は対象審査員の増加幅');
 assert.equal(util.cardReads[0].previews[1].increase, 12, 'Z: previews が記録される');
+// Z3. 対象審査員への増加幅が全札で完全に一致 (HP カンスト) する場合は
+//     増加幅ではなく前の計算式で選ぶ。Da 増加幅は全札 12 で一致するが、
+//     計算式では Vo 札 (100×3倍=300) が勝つ (増加幅経路の同点処理では
+//     特化札の Da が選ばれてしまう)
+previewIncZ[0] = { 0: 30, 1: 12, 2: 4 };
+previewIncZ[1] = { 0: 6, 1: 12, 2: 5 };
+previewIncZ[2] = { 0: 4, 1: 12, 2: 9 };
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn({
+  images: ICONS,
+  tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+}));
+assert.deepEqual(taps, [
+  { x: 423.45, y: 584.93 }, { x: 523.45, y: 584.93 }, { x: 623.45, y: 584.93 },
+  { x: 423.45, y: 584.93 }, // 勝ち札 (Vo: 計算式 300) の打ち直し
+  { x: 140, y: 220 },       // 審査員 (Da)
+], 'Z3: 増加幅が全一致なら計算式で Vo 札を選ぶ');
+assert.equal(util.cardReads[0].attr, 1, 'Z3: cardReads 先頭は Vo 札');
+assert.equal(util.cardReads[0].score, 300, 'Z3: score は計算式の値');
+console.log('ok Z3: 増加幅が全一致なら計算式に戻す');
 sandbox.__scBattle.config.cardDetail = false;
 sandbox.__scProbe.snapshot = keepSnap;
 sandbox.__scProbe.snapshotWithTree = keepSnapTree;
