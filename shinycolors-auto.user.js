@@ -661,8 +661,9 @@
 				status: null, // { vo, da, vi, me, sp, fan }
 				troubleRate: null,
 				facilities: [], // { slot, name, center, supports: [{id, bond|null}], promise }
+				selectedFacility: null, // 選択中の施設名 (詳細パネルの action_table_base_N から判定)
 				noticeBalloon: false, // icon_notice_balloon.png の有無 (意味は未確定)
-				detailBond: null, // 選択中施設の詳細パネルの絆ゲージ (どの施設かは未対応付け)
+				detailBond: null, // 選択中施設の詳細パネルの絆ゲージ (施設は selectedFacility で対応付け)
 				auditions: [], // { banner, level, condition, recommended: null, locked, visible, center }
 				skillBoard: null, // { sp, panels: [{ type, icon, iconId, cost, gold, locked, white, center, onScreen }] }
 				screens: [],
@@ -865,6 +866,14 @@
 					out.noticeBalloon = !!findImage(/^icon_notice_balloon\.png$/);
 					var detailGage = findImage(/^friendship_gage_(\d+)\.png$/);
 					if (detailGage) out.detailBond = parseInt(detailGage.file.match(/^friendship_gage_(\d+)\.png$/)[1], 10);
+					// 選択中の施設は詳細パネルの土台テクスチャ番号で同定する
+					// (実サンプルで確認: Vi 選択中は action_table_base_3.png、
+					// 未タップの初期表示は base_1)。
+					var detailBase = findImage(/^action_table_base_(\d+)\.png$/);
+					if (detailBase) {
+						var selNum = parseInt(detailBase.file.match(/^action_table_base_(\d+)\.png$/)[1], 10);
+						if (Produce.FACILITY_BY_TEXTURE[selNum]) out.selectedFacility = Produce.FACILITY_BY_TEXTURE[selNum];
+					}
 				}
 
 				// ---- オーディション一覧 ----
@@ -1413,13 +1422,26 @@
 					return true;
 				}
 			}
-			// 施設を実行する
+			// 施設を実行する。決定ボタンを押す前に、snap の選択中の施設が
+			// 意図した施設と一致するか確認する。ズレていたら施設タップから
+			// やり直す (最大 3 回)。確認できないまま決定は押さない。
 			var name = this.decideFacilityName(st);
 			var fac = null;
 			(st.facilities || []).forEach(function (f) { if (!fac && f.name === name) fac = f; });
 			if (!fac) return false;
-			await __scProbe.tap(fac.center);
-			await sleepMs(400);
+			var decided = false;
+			for (var attempt = 0; attempt < 3 && !decided; attempt++) {
+				await __scProbe.tap(fac.center);
+				await sleepMs(400);
+				var stNow = this.produceState(__scProbe.snapshot());
+				if (stNow.selectedFacility === name) decided = true;
+				else blog('プロデュース: 選択中の施設が不一致 (意図: ' + name + ' / 実際: ' +
+					(stNow.selectedFacility || '不明') + ') → 施設タップからやり直し');
+			}
+			if (!decided) {
+				blog('プロデュース: 選択中の施設を確認できず、決定ボタンは押さない');
+				return false;
+			}
 			await __scProbe.tap('decisionButton');
 			blog('プロデュース: ' + name + ' を実行');
 			return true;

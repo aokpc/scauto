@@ -174,6 +174,8 @@ interface ScProduceState {
   /** トラブル率 %。体力ゲージは読まない (方針) */
   troubleRate: number | null;
   facilities: ScFacility[];
+  /** 選択中の施設名 (詳細パネルの action_table_base_N から判定) */
+  selectedFacility: string | null;
   /** icon_notice_balloon.png の有無 (意味は未確定) */
   noticeBalloon: boolean;
   detailBond: number | null;

@@ -39,7 +39,31 @@ function makeWorld() {
         });
       },
       run(flow) { world.runs.push(flow); return Promise.resolve({ status: 'done' }); },
-      tap(arg) { world.taps.push(arg); return Promise.resolve({ changed: true }); },
+      tap(arg) {
+        world.taps.push(arg);
+        // ゲームの選択応答を模す: 施設ボタンの中心をタップしたら詳細パネル
+        // (action_table_base_N / place_categories bg) がその施設に切り替わる。
+        // world.noSelectTimes > 0 の間は切り替わらない (タップが効かなかった再現)。
+        if (arg && typeof arg.x === 'number' && !(world.noSelectTimes > 0)) {
+          const imgs = world.currentSnap.images || [];
+          const btn = imgs.find((im) => /^action_table_action_button_(\d+)_no_gauge\.png$/.test(im.file || '') &&
+            im.center && Math.abs(im.center.x - arg.x) < 30 && Math.abs(im.center.y - arg.y) < 60);
+          if (btn) {
+            const n = btn.file.match(/_(\d+)_no_gauge/)[1];
+            for (const im of imgs) {
+              if (/^action_table_base_\d+\.png$/.test(im.file || '')) im.file = 'action_table_base_' + n + '.png';
+              else if (/produce_place_categories\/bg\/\d+\.png$/.test(im.file || ''))
+                im.file = 'images/content/produce_place_categories/bg/' + String(n).padStart(5, '0') + '.png';
+            }
+          }
+        } else if (arg && typeof arg.x === 'number' && world.noSelectTimes > 0) {
+          const imgs = world.currentSnap.images || [];
+          const isFac = imgs.some((im) => /^action_table_action_button_\d+_no_gauge\.png$/.test(im.file || '') &&
+            im.center && Math.abs(im.center.x - arg.x) < 30 && Math.abs(im.center.y - arg.y) < 60);
+          if (isFac) world.noSelectTimes--;
+        }
+        return Promise.resolve({ changed: true });
+      },
       snapshotWithTree() { return world.currentSnap; },
       snapshot() { return world.currentSnap; },
     },
@@ -943,6 +967,47 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   assert.equal(w.auto.produce.lastWeek.season, 1, 'AI3: 先週のシーズンを保持');
   assert.deepEqual(w.auto.produce.lastWeek.status, st1.status, 'AI3: 先週末の status を保持');
   console.log('ok AI3: 週替わりで先週末を保持');
+}
+
+{
+  // 選択中の施設は詳細パネルの action_table_base_N から読める
+  // (produce-schedule-selected.json は実ゲームで Vi を選択中のスナップ)
+  const w = makeWorld();
+  const sel = w.auto.produce.produceState(loadFixture('produce-schedule-selected.json'));
+  assert.equal(sel.selectedFacility, 'visualLesson', 'AJ1: Vi 選択中 → visualLesson');
+  const un = w.auto.produce.produceState(loadFixture('produce-schedule.json'));
+  assert.equal(un.selectedFacility, 'vocalLesson', 'AJ1: 初期表示 → vocalLesson');
+  console.log('ok AJ1: selectedFacility (詳細パネル base_N)');
+}
+{
+  // 選択がズレたまま (タップが効かない) なら施設タップを 3 回までやり直し、
+  // 決定ボタンは押さない
+  const w = makeWorld();
+  w.auto.start();
+  w.noSelectTimes = 99;
+  w.currentSnap = loadFixture('produce-schedule.json');
+  await w.tick(1);
+  for (let i = 0; i < 100 && w.taps.length < 3; i++) await flush(); // やり直しループの完了待ち
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.equal(w.taps.length, 3, 'AJ2: 施設タップ 3 回で打ち止め');
+  assert.ok(w.taps.every((t) => t && t.x === dance.center.x && t.y === dance.center.y), 'AJ2: 全部 danceLesson のタップ');
+  assert.ok(!w.taps.includes('decisionButton'), 'AJ2: 決定ボタンは押さない');
+  console.log('ok AJ2: 選択不一致なら決定しない');
+}
+{
+  // 1 回目のタップが効かず 2 回目で一致したら、決定まで進む
+  const w = makeWorld();
+  w.auto.start();
+  w.noSelectTimes = 1;
+  w.currentSnap = loadFixture('produce-schedule.json');
+  await w.tick(1);
+  for (let i = 0; i < 100 && w.taps.length < 3; i++) await flush(); // やり直しループの完了待ち
+  const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
+  assert.equal(w.taps.length, 3, 'AJ3: 施設タップ x2 + 決定');
+  assert.deepEqual(w.taps[0], dance.center, 'AJ3: 1 回目');
+  assert.deepEqual(w.taps[1], dance.center, 'AJ3: 2 回目 (やり直し)');
+  assert.equal(w.taps[2], 'decisionButton', 'AJ3: 一致後に決定');
+  console.log('ok AJ3: ズレたら施設タップからやり直し');
 }
 
 console.log('PRODUCE-AUTO TESTS PASSED');
