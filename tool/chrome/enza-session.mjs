@@ -22,15 +22,17 @@ function withTimeout(p, ms, label) {
   ]);
 }
 
+const proxy = !!(process.env.https_proxy || process.env.HTTPS_PROXY) ? { proxy: { server: 'http://127.0.0.1:18080' } } : {};
+
 const ctx = await chromium.launchPersistentContext(PROFILE_DIR, {
   executablePath: CHROME_BIN,
-  proxy: { server: 'http://127.0.0.1:18080' },
+  ...proxy,
   ignoreHTTPSErrors: true,
   userAgent: UA,
   locale: 'ja-JP',
   timezoneId: 'Asia/Tokyo',
   viewport: { width: 1280, height: 720 },
-  args: ['--no-sandbox', '--use-gl=swiftshader', '--lang=ja-JP'],
+  args: ['--no-sandbox', '--use-gl=angle', '--use-angle=metal', '--lang=ja-JP'],
 });
 await ctx.addInitScript({ content: nodrawSrc });
 await ctx.addInitScript({ content: probeSrc });
@@ -128,7 +130,7 @@ async function handle(c) {
         }
         await withTimeout(page.screenshot({ path: p }), 20000, 'shot');
       } finally {
-        if (wasNoDraw) await withTimeout(page.evaluate(() => { window.__noDraw = true; }), 15000, 'shot-drawoff').catch(() => {});
+        if (wasNoDraw) await withTimeout(page.evaluate(() => { window.__noDraw = true; }), 15000, 'shot-drawoff').catch(() => { });
       }
       return { shot: p, drew: wasNoDraw };
     }
@@ -174,8 +176,8 @@ async function handle(c) {
       // ファイルを再読み込み → 前の init script を Disposable で消去 → 更新版を登録 → ページ再読み込みで適用
       battleSrc = fs.readFileSync(BATTLE_PATH, 'utf8');
       autoSrc = fs.readFileSync(AUTO_PATH, 'utf8');
-      try { await battleInit?.dispose(); } catch (e) {}
-      try { await autoInit?.dispose(); } catch (e) {}
+      try { await battleInit?.dispose(); } catch (e) { }
+      try { await autoInit?.dispose(); } catch (e) { }
       battleInit = await ctx.addInitScript({ content: hostGuard(battleSrc) });
       autoInit = await ctx.addInitScript({ content: hostGuard(autoSrc) });
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
