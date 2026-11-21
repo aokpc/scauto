@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import readline from 'node:readline';
 import {
   PROFILE_DIR, CHROME_BIN, SNAP_PATH, SHOT_PATH,
-  PROBE_PATH, BATTLE_PATH, AUTO_PATH, NODRAW_PATH,
+  PROBE_PATH, BATTLE_PATH, AUTO_PATH, TOOLS_PATH, NODRAW_PATH,
 } from './paths.mjs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36';
@@ -14,6 +14,7 @@ const probeSrc = fs.readFileSync(PROBE_PATH, 'utf8');
 const nodrawSrc = fs.readFileSync(NODRAW_PATH, 'utf8');
 let battleSrc = fs.readFileSync(BATTLE_PATH, 'utf8');
 let autoSrc = fs.readFileSync(AUTO_PATH, 'utf8');
+let toolsSrc = fs.readFileSync(TOOLS_PATH, 'utf8');
 
 function withTimeout(p, ms, label) {
   return Promise.race([
@@ -46,6 +47,7 @@ await ctx.addInitScript({ content: probeSrc });
 const hostGuard = (src) => "if (location.hostname === 'shinycolors.enza.fun') {\n" + src + '\n}';
 let battleInit = await ctx.addInitScript({ content: hostGuard(battleSrc) });
 let autoInit = await ctx.addInitScript({ content: hostGuard(autoSrc) });
+let toolsInit = await ctx.addInitScript({ content: hostGuard(toolsSrc) });
 const page = ctx.pages().find((p) => p.url().includes('shinycolors')) || ctx.pages()[0] || (await ctx.newPage());
 // ネットワーク診断ログ: 失敗/エラー応答とページエラーのみ stdout に流す (開始ログは量が多すぎるため落とした)
 page.on('requestfailed', (r) => console.log(JSON.stringify({ net: 'failed', err: r.failure()?.errorText, url: r.url().slice(0, 130) })));
@@ -82,6 +84,7 @@ async function handle(c) {
         probeVersion: window.__scProbe?.version ?? null,
         battle: typeof window.__scBattle !== 'undefined',
         auto: typeof window.__scAuto !== 'undefined',
+        tools: typeof window.__scProbe !== 'undefined' ? Object.keys(window.__scProbe.tools || {}) : [],
         pixi: typeof window.PIXI !== 'undefined',
         pixiVersion: window.PIXI?.VERSION ?? null,
       })), 15000, 'status');
@@ -181,17 +184,21 @@ async function handle(c) {
       // ファイルを再読み込み → 前の init script を Disposable で消去 → 更新版を登録 → ページ再読み込みで適用
       battleSrc = fs.readFileSync(BATTLE_PATH, 'utf8');
       autoSrc = fs.readFileSync(AUTO_PATH, 'utf8');
+      toolsSrc = fs.readFileSync(TOOLS_PATH, 'utf8');
       try { await battleInit?.dispose(); } catch (e) { }
       try { await autoInit?.dispose(); } catch (e) { }
+      try { await toolsInit?.dispose(); } catch (e) { }
       battleInit = await ctx.addInitScript({ content: hostGuard(battleSrc) });
       autoInit = await ctx.addInitScript({ content: hostGuard(autoSrc) });
+      toolsInit = await ctx.addInitScript({ content: hostGuard(toolsSrc) });
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
       const now = await withTimeout(page.evaluate(() => ({
         probe: typeof window.__scProbe !== 'undefined',
         battle: typeof window.__scBattle !== 'undefined',
         auto: typeof window.__scAuto !== 'undefined',
-      })), 15000, 'reloadScripts-check').catch(() => ({ probe: false, battle: false, auto: false }));
-      return { scriptsReloaded: true, battleBytes: battleSrc.length, autoBytes: autoSrc.length, ...now };
+        tools: typeof window.__scProbe !== 'undefined' ? Object.keys(window.__scProbe.tools || {}) : [],
+      })), 15000, 'reloadScripts-check').catch(() => ({ probe: false, battle: false, auto: false, tools: [] }));
+      return { scriptsReloaded: true, battleBytes: battleSrc.length, autoBytes: autoSrc.length, toolsBytes: toolsSrc.length, ...now };
     }
     case 'wait':
       await page.waitForTimeout(c.ms || 3000);

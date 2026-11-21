@@ -1,5 +1,7 @@
-// shinycolors-auto.user.js の claimAll ツール (__scProbe.tools.claimAll) の
-// モック検証。画面遷移を座標タップで駆動するステートマシンで再現する。
+// shinycolors-tools.user.js の claimAllTool (__scProbe.tools.claimAll /
+// claimAllTool) のモック検証。本体は scripts/claimAllTool.js で、
+// tool/build-tools.mjs が生成した userscript を読み込む。
+// 画面遷移を座標タップで駆動するステートマシンで再現する。
 //   - プレゼント: btnReceive がある間だけ btnAllReceive → ダイアログを閉じる
 //   - ミッション: daily は一括、normal は一括ボタン無しで行ボタンをタップ
 //   - weekly は receive_button.png の画像だけ (行の地) では受け取らない
@@ -8,7 +10,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const src = fs.readFileSync(new URL('../shinycolors-auto.user.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../shinycolors-tools.user.js', import.meta.url), 'utf8');
 
 class El {
   constructor() { this.style = {}; this.children = []; }
@@ -87,8 +89,9 @@ sandbox.unsafeWindow = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(src, sandbox);
 
-assert.equal(typeof sandbox.__scProbe.tools.claimAll, 'function', 'tools.claimAll が登録されている');
-// __scAuto.claimAll の公開は e0537aa で外れたため、登録先の tools 経由で呼ぶ
+assert.equal(typeof sandbox.__scProbe.tools.claimAllTool, 'function', 'tools.claimAllTool が登録されている');
+assert.equal(sandbox.__scProbe.tools.claimAll, sandbox.__scProbe.tools.claimAllTool,
+  'tools.claimAll は claimAllTool の別名');
 const result = await sandbox.__scProbe.tools.claimAll({ log: () => {} });
 
 assert.equal(result.presents, 1, 'プレゼントは 1 バッチ受け取る');

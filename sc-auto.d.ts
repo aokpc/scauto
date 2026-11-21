@@ -2,7 +2,7 @@
  * sc-auto (shinycolors-auto.user.js) の型定義。
  * __scProbe (sc-probe.d.ts) の上に載るセミオート: バトルの開始/終了管理と、
  * W.I.N.G. プロデュース自動化 (Produce)、秘密のメモ帳なしの選択肢 DB 引き
- * (TalkDb)、一括受取ツール (claimAll) を持つ。
+ * (TalkDb) を持つ。一括受取ツールは sc-tools (sc-tools.d.ts) へ移設した。
  *
  * 使い方 (VSCode):
  *   /// <reference path="./sc-auto.d.ts" />
@@ -198,12 +198,6 @@ interface ScForgetRow {
 interface ScTalkChoice {
   text: string;
   center: ScPoint;
-}
-
-/** claimAll ツールの結果 (fes ミッションは仕様上受け取れないため対象外) */
-interface ScClaimAllResult {
-  presents: number;
-  missions: Record<string, number>;
 }
 
 /**
