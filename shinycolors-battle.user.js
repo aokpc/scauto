@@ -918,6 +918,10 @@
 			if (!pauseBtn) return null; // バトル画面でない等。中止して通常動作
 			S.deckBusy = true;
 			try {
+				// pauseButton が見えても、押せるようになるまで少し待つ。
+				// 表示直後のタップは空振りしてダイアログが開かず、取得が
+				// 失敗する (pollMs 700 では毎回失敗し 1000 では動いた件)。
+				await sleep(500);
 				await p.tap(pauseBtn.center);
 				var info = null;
 				for (var i = 0; i < 12 && S.running; i++) {
