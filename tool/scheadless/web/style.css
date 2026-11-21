@@ -84,6 +84,7 @@ button.toggle.off { background: #2a2e37; color: #9aa3b2; }
 .tab-btn:hover:not(:disabled) { background: #ffd387; color: #000; }
 .tab-item-row { display: flex; gap: 4px; align-items: stretch; border-radius: 6px; }
 .tab-item-row.active, .tabbar > .tab-btn.active { color: #000; background: #fff; border-radius: 6px; }
+.tab-item-row.active, .tabbar > .tab-item-row.active > .tab-btn { color: #000; background: #fff; border-radius: 6px; }
 .tab-close {
   padding: 6px 8px; background: transparent; border-color: transparent; color: #9aa3b2;
 }
