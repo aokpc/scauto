@@ -1,0 +1,251 @@
+// scheadless server: ヘッドレス版シャニマス (enza-session) を子プロセスとして
+// 起動・管理し、localhost の HTTP API で操作するためのサーバー。
+//
+//   node server.mjs            # 127.0.0.1:8080 で待ち受け (SCHEADLESS_PORT で変更可)
+//
+// enza-session / set-cookies は ../chrome/ の既存ツールを使う。プロファイルや
+// バイナリの解決は ../chrome/paths.mjs が env (BROWSER_TEST_DIR / CHROME_BIN)
+// で行うので、このサーバーを起動するシェルで export しておくこと。
+// セッションと set-cookies は同じプロファイルを掴むため同時には動かせない
+// (cookies の実行はセッション停止中のみ)。
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const CHROME_DIR = path.join(HERE, '..', 'chrome');
+const SESSION_SCRIPT = path.join(CHROME_DIR, 'enza-session.mjs');
+const COOKIES_SCRIPT = path.join(CHROME_DIR, 'set-cookies.mjs');
+const PORT = Number(process.env.SCHEADLESS_PORT || 8080);
+const HOST = '127.0.0.1';
+const BOOT_TIMEOUT_MS = 180_000;
+const CMD_TIMEOUT_MS = 120_000;
+
+// ---------------------------------------------------------------- session
+class Session {
+  constructor() {
+    this.state = 'stopped'; // stopped | starting | ready
+    this.child = null;
+    this.url = null;
+    this.startedAt = null;
+    this.nextId = 1;
+    this.pending = new Map(); // id -> { resolve, timer }
+    this.bootWaiters = [];
+    this.log = []; // ドライバの非応答行 (net ログ等) の末尾
+  }
+
+  status() {
+    return {
+      state: this.state,
+      url: this.url,
+      startedAt: this.startedAt,
+      pid: this.child ? this.child.pid : null,
+      pending: this.pending.size,
+    };
+  }
+
+  async start() {
+    if (this.state === 'ready') return this.status();
+    if (this.state === 'starting') return this.waitBoot();
+    this.state = 'starting';
+    this.startedAt = new Date().toISOString();
+    const child = spawn(process.execPath, [SESSION_SCRIPT], {
+      cwd: CHROME_DIR,
+      env: process.env,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    this.child = child;
+    let buf = '';
+    child.stdout.on('data', (d) => {
+      buf += d.toString('utf8');
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (line) this.onLine(line);
+      }
+    });
+    child.stderr.on('data', (d) => this.pushLog({ stderr: String(d).slice(0, 300) }));
+    child.on('exit', (code) => {
+      this.pushLog({ exited: code });
+      this.state = 'stopped';
+      this.child = null;
+      this.url = null;
+      for (const { resolve, timer } of this.pending.values()) {
+        clearTimeout(timer);
+        resolve({ error: 'session exited' });
+      }
+      this.pending.clear();
+      this.flushBoot({ error: 'session exited before ready' });
+    });
+    return this.waitBoot();
+  }
+
+  waitBoot() {
+    return new Promise((resolve) => {
+      if (this.state === 'ready') return resolve(this.status());
+      const timer = setTimeout(() => resolve({ ...this.status(), error: 'boot timeout' }), BOOT_TIMEOUT_MS);
+      this.bootWaiters.push((result) => { clearTimeout(timer); resolve(result); });
+    });
+  }
+
+  flushBoot(result) {
+    const waiters = this.bootWaiters.splice(0);
+    for (const w of waiters) w(result);
+  }
+
+  onLine(line) {
+    let msg;
+    try { msg = JSON.parse(line); } catch { this.pushLog({ raw: line.slice(0, 300) }); return; }
+    if (msg.ready) {
+      this.state = 'ready';
+      this.url = msg.url || null;
+      this.flushBoot(this.status());
+      return;
+    }
+    if (msg.id != null && this.pending.has(msg.id)) {
+      const { resolve, timer } = this.pending.get(msg.id);
+      this.pending.delete(msg.id);
+      clearTimeout(timer);
+      resolve(msg);
+      return;
+    }
+    this.pushLog(msg);
+  }
+
+  pushLog(entry) {
+    this.log.push({ at: new Date().toISOString(), ...entry });
+    if (this.log.length > 200) this.log.splice(0, this.log.length - 200);
+  }
+
+  async cmd(command) {
+    if (this.state !== 'ready' || !this.child) throw new Error('session is not ready: ' + this.state);
+    const id = this.nextId++;
+    const msg = { ...command, id };
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        resolve({ id, error: 'cmd timeout' });
+      }, CMD_TIMEOUT_MS);
+      this.pending.set(id, { resolve, timer });
+      this.child.stdin.write(JSON.stringify(msg) + '\n');
+    });
+  }
+
+  async stop() {
+    const child = this.child;
+    if (!child) { this.state = 'stopped'; return this.status(); }
+    try { child.stdin.write(JSON.stringify({ cmd: 'quit' }) + '\n'); } catch { /* ignore */ }
+    await Promise.race([
+      new Promise((r) => child.once('exit', r)),
+      new Promise((r) => setTimeout(r, 15_000)),
+    ]);
+    if (this.child) { try { this.child.kill('SIGKILL'); } catch { /* ignore */ } }
+    this.state = 'stopped';
+    this.child = null;
+    this.url = null;
+    return this.status();
+  }
+}
+
+const session = new Session();
+
+// ---------------------------------------------------------------- cookies
+function runCookies(input) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [COOKIES_SCRIPT], {
+      cwd: CHROME_DIR,
+      env: process.env,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (d) => { out += d.toString('utf8'); });
+    child.stderr.on('data', (d) => { err += d.toString('utf8'); });
+    child.on('error', reject);
+    child.on('exit', (code) => {
+      const result = { exitCode: code, backup: null, setOk: [], missing: [], raw: out.trim().split('\n').filter(Boolean) };
+      for (const line of result.raw) {
+        const b = line.match(/^backup: (\S+) cookies: (.*)$/);
+        if (b) result.backup = b[1];
+        const ok = line.match(/^set ok: (\S+) /);
+        if (ok) result.setOk.push(ok[1]);
+        const ng = line.match(/^MISSING: (\S+)$/);
+        if (ng) result.missing.push(ng[1]);
+      }
+      if (err.trim()) result.stderr = err.trim().slice(0, 500);
+      resolve(result);
+    });
+    child.stdin.write(JSON.stringify(input));
+    child.stdin.end();
+  });
+}
+
+// ---------------------------------------------------------------- http
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (c) => { data += c; if (data.length > 1_000_000) req.destroy(); });
+    req.on('end', () => {
+      if (!data.trim()) return resolve({});
+      try { resolve(JSON.parse(data)); } catch { reject(new Error('bad json body')); }
+    });
+    req.on('error', reject);
+  });
+}
+
+function send(res, code, obj) {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(obj, null, 1));
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${HOST}:${PORT}`);
+  try {
+    if (req.method === 'GET' && url.pathname === '/') {
+      return send(res, 200, { name: 'scheadless', version: '0.1.0', session: session.status() });
+    }
+    if (req.method === 'GET' && url.pathname === '/status') {
+      return send(res, 200, { ok: true, session: session.status(), logTail: session.log.slice(-10) });
+    }
+    if (req.method === 'POST' && url.pathname === '/session/start') {
+      const st = await session.start();
+      return send(res, st.error ? 504 : 200, { ok: !st.error, session: st });
+    }
+    if (req.method === 'POST' && url.pathname === '/session/stop') {
+      const st = await session.stop();
+      return send(res, 200, { ok: true, session: st });
+    }
+    if (req.method === 'POST' && url.pathname === '/session/cmd') {
+      const body = await readBody(req);
+      if (!body.cmd) return send(res, 400, { ok: false, error: 'cmd is required' });
+      const result = await session.cmd(body);
+      return send(res, 200, { ok: !result.error, result });
+    }
+    if (req.method === 'POST' && url.pathname === '/cookies') {
+      if (session.state !== 'stopped') {
+        return send(res, 409, { ok: false, error: 'session must be stopped to set cookies (profile lock)' });
+      }
+      const body = await readBody(req);
+      if (!Array.isArray(body.cookies)) return send(res, 400, { ok: false, error: 'cookies array is required' });
+      const result = await runCookies(body);
+      return send(res, 200, { ok: result.exitCode === 0 && result.missing.length === 0, result });
+    }
+    return send(res, 404, { ok: false, error: 'not found: ' + req.method + ' ' + url.pathname });
+  } catch (e) {
+    return send(res, 500, { ok: false, error: String(e && e.message || e) });
+  }
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`scheadless server on http://${HOST}:${PORT}`);
+});
+
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, async () => {
+    await session.stop();
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 3000).unref();
+  });
+}
