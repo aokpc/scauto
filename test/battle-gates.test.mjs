@@ -223,6 +223,21 @@ assert.ok(!taps.some((p) => p.x === 140 && p.y === 220), 'AC: judge2 は狙わ�
 sandbox.__scBattle.config.stats = null;
 console.log('ok AC: 思い出 LA の審査員選択 (旧計算最大)');
 
+// AL. 思い出 'la': 満杯になる審査員が複数 (judge2 と judge3) で流行が
+//     読めているときは、旧計算最大 (judge3) でなく流行順位が高い方
+//     (trend 1位の Da = judge2) を狙う
+sandbox.__scProbe.snapshotWithTree = () => gaugeSnapOf([5, 90, 90]);
+sandbox.__scBattle.config.stats = { vo: 100, da: 50, vi: 200 };
+sandbox.__scBattle.config.trend = ['da', 'vi', 'vo'];
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn(heartSnap));
+assert.ok(taps.some((p) => p.x === 140 && p.y === 220), 'AL: 流行 1位の judge2 をタップ');
+assert.ok(!taps.some((p) => p.x === 240 && p.y === 220), 'AL: judge3 は狙わない');
+sandbox.__scBattle.config.stats = null;
+sandbox.__scBattle.config.trend = null;
+console.log('ok AL: 思い出 LA は流行順位を優先');
+
 // W. 思い出 'la': 増加幅で満杯になるのが退場した審査員 (judge3) だけなら
 //    撃たずに温存し、通常スキルを撃つ
 sandbox.__scProbe.snapshotWithTree = () => gaugeSnapOf([5, 5, 90]);
@@ -791,6 +806,31 @@ assert.deepEqual(taps, [
 assert.equal(util.cardReads[0].attr, 1, 'AB: cardReads 先頭は Vo 札');
 assert.equal(util.cardReads[0].score, 600, 'AB: score は旧計算 (対 judge1)');
 console.log('ok AB: スキル選択の LA 判定');
+
+// AK. スキル LA: 複数の審査員が同時に LA 可能 (Vo 札→judge2 が旧計算
+//     300 で最大、Da 札→judge3 が 100) でも、流行順位が高い方
+//     (trend 1位の Vi = judge3) を狙い、その審査員を仕留める札を打つ
+previewIncZ[0] = { 0: 5, 1: 90, 2: 4 };
+previewIncZ[1] = { 0: 6, 1: 5, 2: 90 };
+previewIncZ[2] = { 0: 4, 1: 3, 2: 9 };
+sandbox.__scBattle.config.trend = ['vi', 'da', 'vo'];
+sandbox.__scProbe.snapshotWithTree = detailSnapZ;
+sandbox.__scProbe.snapshot = detailSnapZ;
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn({
+  images: ICONS,
+  tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+}));
+assert.deepEqual(taps, [
+  { x: 423.45, y: 584.93 }, { x: 523.45, y: 584.93 }, { x: 623.45, y: 584.93 },
+  { x: 523.45, y: 584.93 }, // 勝ち札 (Da: judge3 を仕留める札) の打ち直し
+  { x: 240, y: 220 },       // judge3 (流行 1位、LA 対象)
+], 'AK: 流行 1位の judge3 を仕留める');
+assert.equal(util.cardReads[0].attr, 2, 'AK: cardReads 先頭は Da 札');
+assert.equal(util.cardReads[0].score, 100, 'AK: score は旧計算 (対 judge3)');
+sandbox.__scBattle.config.trend = null;
+console.log('ok AK: スキル LA は流行順位を優先');
 sandbox.__scBattle.config.cardDetail = false;
 sandbox.__scProbe.snapshot = keepSnap;
 sandbox.__scProbe.snapshotWithTree = keepSnapTree;

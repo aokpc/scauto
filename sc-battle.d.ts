@@ -143,6 +143,8 @@ declare class BattleUtil {
    * ゲージが満杯になる在席中の審査員のうち、旧計算方式でのダメージが
    * 最大になる者 (自属性の P ステで近似)。いなければ null
    */
+  /** LA 可能な審査員のうち流行順位が最も高い者。trend が読めていなければ null */
+  laTrendJudge(judges: number[]): number | null;
   memoryLaJudge(pv: (ScBattleGaugePreview | null)[]): number | null;
   /** スナップショットの trend_order から流行順 (1位→3位の属性コード) を読む。3つ揃わなければ null */
   trendFromSnap(snap: ScSnapshot): string[] | null;

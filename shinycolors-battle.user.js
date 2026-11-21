@@ -320,9 +320,27 @@
 			this.run1turn.locked = false;
 		}
 		/**
+		 * LA 可能な審査員のうち、流行順位が最も高い者を返す。config.trend
+		 * (1位→3位の属性コード) が読めていなければ null。
+		 * @param {number[]} judges LA 可能な審査員番号
+		 * @returns {number|null} 審査員番号 1〜3
+		 */
+		laTrendJudge(judges) {
+			if (!config.trend || !config.trend.length) return null;
+			var code = { 1: 'vo', 2: 'da', 3: 'vi' };
+			var best = null;
+			var bestRank = Infinity;
+			for (var i = 0; i < judges.length; i++) {
+				var rank = config.trend.indexOf(code[judges[i]]);
+				if (rank >= 0 && rank < bestRank) { bestRank = rank; best = judges[i]; }
+			}
+			return best;
+		}
+		/**
 		 * 思い出アピールの増加幅 (選択中プレビュー) から、LA で仕留める
 		 * 対象を選ぶ。ゲージが満杯になる (preview がほぼ 100) 在席中の
-		 * 審査員のうち、旧計算方式でのダメージが最大になる者。旧計算では
+		 * 審査員が複数いれば、流行順位が高い方を狙う。流行が読めていない
+		 * ときは、旧計算方式でのダメージが最大になる者。旧計算では
 		 * 自属性成分が Excellent で二重になるため、自属性の P ステータスが
 		 * 大きい審査員ほどダメージが大きい (サポ分は不明なため P ステで
 		 * 近似する)。stats が無ければ現在値が大きい方を優先する。
@@ -332,16 +350,24 @@
 		 * @returns {number|null} 審査員番号 1〜3
 		 */
 		memoryLaJudge(pv) {
-			var best = null;
-			var bestVal = -Infinity;
+			var fillable = [];
 			for (var j = 1; j <= 3; j++) {
 				var e = pv[j - 1];
 				if (!e || e.preview < 99.9) continue;
 				if (!this.judgePresent(j)) continue;
+				fillable.push(j);
+			}
+			if (!fillable.length) return null;
+			var tj = this.laTrendJudge(fillable);
+			if (tj != null) return tj;
+			var best = null;
+			var bestVal = -Infinity;
+			for (var k = 0; k < fillable.length; k++) {
+				var j2 = fillable[k];
 				var val = config.stats
-					? [config.stats.vo, config.stats.da, config.stats.vi][j - 1]
-					: e.cur;
-				if (val != null && val > bestVal) { bestVal = val; best = j; }
+					? [config.stats.vo, config.stats.da, config.stats.vi][j2 - 1]
+					: pv[j2 - 1].cur;
+				if (val != null && val > bestVal) { bestVal = val; best = j2; }
 			}
 			return best;
 		}
@@ -534,9 +560,13 @@
 						});
 					}
 					// LA 判定: 増加幅でいずれかの審査員のゲージが満杯になる
-					// 札があれば、その (札, 審査員) の組の中から旧計算
+					// 札があれば LA とする。同時に LA 可能な審査員が複数
+					// いれば流行順位が高い方を狙い (流行が読めていないときは
+					// 全組が対象)、その審査員を仕留める札の中から旧計算
 					// (基礎×バフ×倍率×Excellent) が最大のものを打つ
 					let laPick = null;
+					const laPairs = [];
+					const laJudges = [];
 					for (const r of reads) {
 						if (!r.previews) continue;
 						for (let j = 1; j <= 3; j++) {
@@ -545,9 +575,17 @@
 							if (!this.judgePresent(j)) continue;
 							const s = r.detail.base * (1 + r.detail.buff / 100) *
 								r.detail.multiplier * (r.attr === j ? 2 : 1);
-							if (!laPick || s > laPick.score) {
-								laPick = { r: r, judge: j, score: s };
-							}
+							laPairs.push({ r: r, judge: j, score: s });
+							if (!laJudges.includes(j)) laJudges.push(j);
+						}
+					}
+					if (laPairs.length) {
+						const trendJudge = this.laTrendJudge(laJudges);
+						const pool = trendJudge != null
+							? laPairs.filter(function (p) { return p.judge === trendJudge; })
+							: laPairs;
+						for (const p of pool) {
+							if (!laPick || p.score > laPick.score) laPick = p;
 						}
 					}
 					if (laPick) {
