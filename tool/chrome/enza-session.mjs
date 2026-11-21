@@ -24,6 +24,11 @@ function withTimeout(p, ms, label) {
 
 const proxy = !!(process.env.https_proxy || process.env.HTTPS_PROXY) ? { proxy: { server: 'http://127.0.0.1:18080' } } : {};
 
+// GL バックエンド: Mac は GPU (ANGLE/Metal)、VM は GPU が無いので SwiftShader
+const glArgs = process.platform === 'darwin'
+  ? ['--use-gl=angle', '--use-angle=metal']
+  : ['--use-gl=swiftshader'];
+
 const ctx = await chromium.launchPersistentContext(PROFILE_DIR, {
   executablePath: CHROME_BIN,
   ...proxy,
@@ -32,7 +37,7 @@ const ctx = await chromium.launchPersistentContext(PROFILE_DIR, {
   locale: 'ja-JP',
   timezoneId: 'Asia/Tokyo',
   viewport: { width: 1280, height: 720 },
-  args: ['--no-sandbox', '--use-gl=angle', '--use-angle=metal', '--lang=ja-JP'],
+  args: ['--no-sandbox', ...glArgs, '--lang=ja-JP'],
 });
 await ctx.addInitScript({ content: nodrawSrc });
 await ctx.addInitScript({ content: probeSrc });
