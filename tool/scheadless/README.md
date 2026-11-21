@@ -34,7 +34,7 @@ BAAS 風のタスク実行も備える:
   bool はトグルボタン、slider はスライダー、select はセレクトで表示する。
   入力値はブラウザの localStorage (`scheadless.toolArgs.v1`) にツール
   ごとに保存され、規定値を上書きする。「規定値に戻す」で保存分を消す。
-  例: `claimAllTool.args = { mission: 'bool[true]', present: 'bool[true]' }`。
+  例: `claimAll.args = { mission: 'bool[true]', present: 'bool[true]' }`。
 - **自動化 (sc-auto)**: 開始/停止ボタンと状態表示 (実行中、ticks、
   シーズン/残り週/fans、最新ログ)。状態は 5 秒ごとに取得する。
 - **画面の自動更新**: チェックすると 5 秒ごとに shot を取り直す

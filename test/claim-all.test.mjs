@@ -1,5 +1,5 @@
-// shinycolors-tools.user.js の claimAllTool (__scProbe.tools.claimAll /
-// claimAllTool) のモック検証。本体は scripts/claimAllTool.js で、
+// shinycolors-tools.user.js の claimAll (__scProbe.tools.claimAll)
+// のモック検証。本体は scripts/claimAll.js で、
 // tool/build-tools.mjs が生成した userscript を読み込む。
 // 画面遷移を座標タップで駆動するステートマシンで再現する。
 //   - プレゼント: btnReceive がある間だけ btnAllReceive → ダイアログを閉じる
@@ -89,14 +89,10 @@ sandbox.unsafeWindow = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(src, sandbox);
 
-assert.equal(typeof sandbox.__scProbe.tools.claimAllTool, 'function', 'tools.claimAllTool が登録されている');
-assert.equal(sandbox.__scProbe.tools.claimAll, sandbox.__scProbe.tools.claimAllTool,
-  'tools.claimAll は claimAllTool の別名');
+assert.equal(typeof sandbox.__scProbe.tools.claimAll, 'function', 'tools.claimAll が登録されている');
 // args プロパティ (引数宣言): WebUI がフォーム生成に使う
-assert.equal(sandbox.__scProbe.tools.claimAllTool.args.mission, 'bool[true]', 'args.mission は bool[true]');
-assert.equal(sandbox.__scProbe.tools.claimAllTool.args.present, 'bool[true]', 'args.present は bool[true]');
-assert.equal(sandbox.__scProbe.tools.claimAll.args, sandbox.__scProbe.tools.claimAllTool.args,
-  '別名からも同じ args が見える');
+assert.equal(sandbox.__scProbe.tools.claimAll.args.mission, 'bool[true]', 'args.mission は bool[true]');
+assert.equal(sandbox.__scProbe.tools.claimAll.args.present, 'bool[true]', 'args.present は bool[true]');
 const result = await sandbox.__scProbe.tools.claimAll({ log: () => {} });
 
 assert.equal(result.presents, 1, 'プレゼントは 1 バッチ受け取る');

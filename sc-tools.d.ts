@@ -33,13 +33,13 @@
 type ScToolArgValue = boolean | number | string;
 type ScToolArgValues = Record<string, ScToolArgValue>;
 
-/** claimAllTool の結果 (fes ミッションは仕様上受け取れないため対象外) */
+/** claimAll の結果 (fes ミッションは仕様上受け取れないため対象外) */
 interface ScClaimAllResult {
   presents: number;
   missions: Record<string, number>;
 }
 
-/** claimAllTool の引数 (claimAllTool.args の解決済みの形) */
+/** claimAll の引数 (claimAll.args の解決済みの形) */
 interface ScClaimAllArgs {
   /** ミッションを受け取る (規定値 true) */
   mission?: boolean;
