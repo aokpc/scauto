@@ -831,6 +831,73 @@ assert.equal(util.cardReads[0].attr, 2, 'AK: cardReads 先頭は Da 札');
 assert.equal(util.cardReads[0].score, 100, 'AK: score は旧計算 (対 judge3)');
 sandbox.__scBattle.config.trend = null;
 console.log('ok AK: スキル LA は流行順位を優先');
+
+// 統合 LA 判定用: ハート選択中 (札タップ前) は思い出の増加幅スナップを、
+// 札タップ後はその札の詳細スナップを返す
+let memInc = [5, 5, 5];
+const snapUnion = () => {
+  const last = taps[taps.length - 1];
+  const onCard = last && Math.abs(last.y - 584.93) < 1 && last.x >= 400 && last.x <= 650;
+  return onCard ? detailSnapZ() : gaugeSnapOf(memInc);
+};
+sandbox.__scProbe.snapshotWithTree = snapUnion;
+sandbox.__scProbe.snapshot = snapUnion;
+sandbox.__scBattle.config.memory = 'la';
+sandbox.__scBattle.config.trend = ['vi', 'da', 'vo'];
+const heartCardsSnap = {
+  images: [...ICONS, { file: 'icon_heart_100.png' }],
+  tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+};
+
+// AM. 統合 LA: 流行 1位の judge3 はスキル札でしか仕留められず、思い出で
+//     仕留められるのは流行 2位の judge2 だけのとき、思い出は温存し、
+//     judge3 を仕留める札 (Da) を打つ
+previewIncZ[0] = { 0: 5, 1: 5, 2: 4 };
+previewIncZ[1] = { 0: 5, 1: 5, 2: 90 };
+previewIncZ[2] = { 0: 4, 1: 3, 2: 9 };
+memInc = [5, 90, 5];
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn(heartCardsSnap));
+assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'),
+  'AM: 思い出の増加幅は先に読む');
+assert.deepEqual(taps, [
+  { x: 423.45, y: 584.93 }, { x: 523.45, y: 584.93 }, { x: 623.45, y: 584.93 },
+  { x: 523.45, y: 584.93 }, // 勝ち札 (Da) の打ち直し
+  { x: 240, y: 220 },       // judge3 (流行 1位、LA 対象)
+], 'AM: judge3 を仕留める Da 札を打つ');
+assert.ok(!taps.some((p) => p.x === 100 && p.y === 100), 'AM: 思い出は撃たない');
+console.log('ok AM: 統合 LA は流行 1位を札で仕留める (思い出は温存)');
+
+// AN. 統合 LA: 流行 1位の judge3 を思い出でも仕留められるときは、
+//     スキル札より思い出アピールを必ず使う (札詳細も読まない)
+previewIncZ[0] = { 0: 5, 1: 5, 2: 4 };
+previewIncZ[1] = { 0: 5, 1: 5, 2: 90 };
+previewIncZ[2] = { 0: 4, 1: 3, 2: 9 };
+memInc = [5, 5, 90];
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn(heartCardsSnap));
+assert.ok(taps.some((p) => p.x === 240 && p.y === 220), 'AN: judge3 をタップ');
+assert.ok(taps.some((p) => p.x === 100 && p.y === 100), 'AN: 思い出を撃つ (閉じタップ)');
+assert.ok(!taps.some((p) => Math.abs(p.y - 584.93) < 1), 'AN: スキル札はタップしない');
+console.log('ok AN: 統合 LA は思い出を優先 (流行 1位)');
+
+// AO. 統合 LA: 流行 1位は誰も仕留められず、流行 2位の judge2 を思い出でも
+//     札でも仕留められるときは、札詳細を読んだ上で思い出を優先する
+previewIncZ[0] = { 0: 5, 1: 90, 2: 4 };
+previewIncZ[1] = { 0: 6, 1: 5, 2: 5 };
+previewIncZ[2] = { 0: 4, 1: 3, 2: 9 };
+memInc = [5, 90, 5];
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn(heartCardsSnap));
+assert.ok(taps.some((p) => Math.abs(p.y - 584.93) < 1), 'AO: 札詳細は読む');
+assert.ok(taps.some((p) => p.x === 140 && p.y === 220), 'AO: judge2 をタップ');
+assert.ok(taps.some((p) => p.x === 100 && p.y === 100), 'AO: 思い出を撃つ (閉じタップ)');
+assert.ok(!taps.some((p) => p.x === 240 && p.y === 220), 'AO: judge3 は狙わない');
+sandbox.__scBattle.config.trend = null;
+console.log('ok AO: 統合 LA は思い出を優先 (流行 2位、札と競合)');
 sandbox.__scBattle.config.cardDetail = false;
 sandbox.__scProbe.snapshot = keepSnap;
 sandbox.__scProbe.snapshotWithTree = keepSnapTree;

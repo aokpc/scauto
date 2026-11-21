@@ -154,7 +154,7 @@ declare class BattleUtil {
   judgePresent(j: number): boolean;
   pickJudge(): number | null;
   tapJudge(snap: ScSnapshotWithTree, force?: number): Promise<void>;
-  skill(snap: ScSnapshotWithTree): Promise<void>;
+  skill(snap: ScSnapshotWithTree, memPv?: (ScBattleGaugePreview | null)[] | null): Promise<void>;
   parseCardDetail(snap: ScSnapshot): ScBattleCardDetail | null;
   /** 審査員ゲージの現在幅/プレビュー幅を読む。プレビューが無ければ null */
   gaugePreviews(snap: ScSnapshotWithTree): (ScBattleGaugePreview | null)[] | null;
@@ -166,6 +166,12 @@ declare class BattleUtil {
   closeJudgeDetail(): Promise<boolean>;
   /** 思い出アピール。撃ったら true、'la' で温存したら false */
   mskill(snap: ScSnapshotWithTree): Promise<boolean>;
+  /** 思い出 (ハート) を選択し、選択後 UI を確認する。選択できたら true */
+  selectMemory(): Promise<boolean>;
+  /** 思い出を選択して増加幅だけを読み、撃たずに返す。選択確認に失敗したら undefined */
+  peekMemoryLa(): Promise<(ScBattleGaugePreview | null)[] | null | undefined>;
+  /** 思い出アピールを発動する (ハートが選択済みの前提) */
+  fireMemory(snap: ScSnapshotWithTree, laTarget?: number): Promise<void>;
   fetchDeck(): Promise<ScBattleDeckInfo | null>;
   /** fetchDeck の1試行分。last=false の失敗は再試行ログになる */
   fetchDeckAttempt(last: boolean): Promise<ScBattleDeckInfo | null>;

@@ -309,9 +309,12 @@
 			if (!!snap.images.find(e => e.file === "icon_heart_100.png")) {
 				if (config.memory === 'now') {
 					await this.mskill(snap)
-				} else if (!await this.mskill(snap)) {
-					// 思い出は LA のとどめ用に温存し、このターンは通常スキルで削る
-					await this.skill(snap)
+				} else {
+					// 'la': 思い出の増加幅を先に読み、スキル札の増加幅と
+					// 合わせて LA の対象審査員と打ち手を skill 側で決める
+					var memPv = await this.peekMemoryLa();
+					if (memPv !== undefined) await this.skill(snap, memPv);
+					// undefined は選択確認の失敗 (このターンは見送り済み)
 				}
 			} else {
 				await this.skill(snap)
@@ -485,9 +488,12 @@
 			await __scProbe.tap(bound2center(treePath(snap.tree, pathOf(currentPaths().judge, target - 1)).bounds))
 		}
 		/**
-		 * @param {ScSnapshotWithTree} snap 
+		 * @param {ScSnapshotWithTree} snap
+		 * @param {({cur: number, preview: number, increase: number}|null)[]|null} [memPv]
+		 *   思い出アピールの増加幅 (peekMemoryLa の読み)。渡された場合は
+		 *   スキル札と合わせて LA の対象審査員と打ち手を決める
 		 */
-		async skill(snap) {
+		async skill(snap, memPv) {
 			console.log("B");
 
 			const skillbase = treePath(snap.tree, currentPaths().skillBase);
@@ -507,6 +513,31 @@
 			// 同点なら特化札 → 属性番号順。stats も無い場面では特化札優先。
 			// 対象審査員はプランで固定する (手札が別属性でも対象は変えない)。
 			const target = this.pickJudge();
+			// 思い出で仕留められる審査員 (在席中・増加幅でゲージ満杯)
+			const memFillable = [];
+			if (memPv) {
+				for (let j = 1; j <= 3; j++) {
+					const e = memPv[j - 1];
+					if (e && e.preview >= 99.9 && this.judgePresent(j)) memFillable.push(j);
+				}
+			}
+			// 思い出だけで打ち手が確定する場合は、札詳細を読まずに撃つ:
+			// 流行が読めていない (思い出単独の判断に委ねる) か、思い出で
+			// 仕留められる審査員の中に流行 1位がいる場合。どちらも対象は
+			// 思い出で仕留められ、思い出が優先される
+			if (memFillable.length && memPv) {
+				const tj = this.laTrendJudge(memFillable);
+				const trendless = !config.trend || !config.trend.length;
+				if (trendless || (tj !== null &&
+					config.trend[0] === { 1: 'vo', 2: 'da', 3: 'vi' }[tj])) {
+					const mj = this.memoryLaJudge(memPv);
+					if (mj !== null) {
+						blog('LA 狙い: 審査員' + mj + ' (増加幅でゲージ満杯)');
+						await this.fireMemory(snap, mj);
+						return;
+					}
+				}
+			}
 			const texOf = (e) => e.texture.textureCacheIds[0];
 			const attrOf = (e) => {
 				const m = /active_skills\/icon\/1000(\d)\.png/.exec(texOf(e) || '');
@@ -560,9 +591,11 @@
 						});
 					}
 					// LA 判定: 増加幅でいずれかの審査員のゲージが満杯になる
-					// 札があれば LA とする。同時に LA 可能な審査員が複数
-					// いれば流行順位が高い方を狙い (流行が読めていないときは
-					// 全組が対象)、その審査員を仕留める札の中から旧計算
+					// 札 (思い出アピール含む) があれば LA とする。対象審査員は
+					// スキル札と思い出を合わせた LA 可能な審査員のうち流行
+					// 順位が最も高い者 (流行が読めていないときは全組が対象)。
+					// 対象を思い出でも仕留められるなら思い出を必ず使い、
+					// そうでなければその審査員を仕留める札の中から旧計算
 					// (基礎×バフ×倍率×Excellent) が最大のものを打つ
 					let laPick = null;
 					const laPairs = [];
@@ -579,8 +612,21 @@
 							if (!laJudges.includes(j)) laJudges.push(j);
 						}
 					}
-					if (laPairs.length) {
-						const trendJudge = this.laTrendJudge(laJudges);
+					if (laPairs.length || memFillable.length) {
+						const union = laJudges.slice();
+						memFillable.forEach(function (j) {
+							if (!union.includes(j)) union.push(j);
+						});
+						const trendJudge = this.laTrendJudge(union);
+						if (trendJudge !== null && memFillable.includes(trendJudge)) {
+							// 対象審査員は思い出でも仕留められる → 思い出を
+							// 必ず使う (札詳細の読み後にハートを選び直す)
+							if (await this.selectMemory()) {
+								blog('LA: 審査員' + trendJudge + ' を思い出アピールで仕留める');
+								await this.fireMemory(snap, trendJudge);
+							}
+							return;
+						}
 						const pool = trendJudge != null
 							? laPairs.filter(function (p) { return p.judge === trendJudge; })
 							: laPairs;
@@ -626,6 +672,18 @@
 						await sleep(500);
 					}
 					tapped = true;
+				}
+			}
+			if (!skill && memFillable.length && memPv) {
+				// 札詳細が読めず札側の LA を判定できない。思い出で仕留め
+				// られる審査員がいれば、思い出を優先して撃つ
+				const mj = this.memoryLaJudge(memPv);
+				if (mj !== null) {
+					if (await this.selectMemory()) {
+						blog('LA: 審査員' + mj + ' を思い出アピールで仕留める');
+						await this.fireMemory(snap, mj);
+					}
+					return;
 				}
 			}
 			if (!skill) {
@@ -911,20 +969,15 @@
 			return true;
 		}
 		/**
-		 * 思い出アピールを撃つ。'now' では即撃ち。'la' (デフォルト) では
-		 * ハートを選択して増加幅 (プレビュー) を読み、ゲージが満杯になる
-		 * 審査員がいる時だけその審査員を狙って撃つ。いなければ撃たずに
-		 * false を返し、呼び出し側が通常スキルに切り替える (思い出ゲージ
-		 * は消費されない)。
-		 * @param {ScSnapshotWithTree} snap
-		 * @returns {Promise<boolean>} 撃ったら true、温存したら false
+		 * 思い出アピール (ハート) を選択し、選択後 UI が出ていることを
+		 * 確認する。スキル札と同じ対策: ハートのタップが処理されず
+		 * 未選択のまま審査員を叩くと審査員詳細 (興味値) ダイアログが
+		 * 出てしまう。確認できなければ詳細を閉じて1回打ち直し、それでも
+		 * 確認できなければ見送る (lastfail で間隔を空ける)。
+		 * @returns {Promise<boolean>} 選択できたら true
 		 */
-		async mskill(snap) {
+		async selectMemory() {
 			await __scProbe.run([{ tapImage: "icon_heart_100.png" }])
-			// スキル札と同じ対策: ハートのタップが処理されず未選択のまま
-			// 審査員を叩くと審査員詳細 (興味値) ダイアログが出てしまう。
-			// 選択後 UI を確認し、出ていなければ詳細を閉じて1回打ち直し、
-			// それでも確認できなければ見送る (lastfail で間隔を空ける)。
 			if (!await this.waitSelected()) {
 				await this.closeJudgeDetail();
 				await __scProbe.run([{ tapImage: "icon_heart_100.png" }])
@@ -932,9 +985,47 @@
 					await this.closeJudgeDetail();
 					this.lastfail = Date.now();
 					blog('思い出アピールの選択が確認できないため、見送る');
-					return true;
+					return false;
 				}
 			}
+			return true;
+		}
+		/**
+		 * 思い出を選択して増加幅 (プレビュー) だけを読み、撃たずに返す。
+		 * 'la' の統合 LA 判定 (スキル札との合算) のための先行読み。
+		 * @returns {Promise<({cur: number, preview: number, increase: number}|null)[]|null|undefined>}
+		 *   gaugePreviews の戻り。選択確認に失敗したら undefined
+		 */
+		async peekMemoryLa() {
+			if (!await this.selectMemory()) return undefined;
+			return this.gaugePreviews(snapNow());
+		}
+		/**
+		 * 思い出アピールを発動する (ハートが選択済みの前提)。対象審査員を
+		 * 叩いてルーレットへ進み、閉じタップまで行う。
+		 * @param {ScSnapshotWithTree} snap
+		 * @param {number} [laTarget] 審査員番号 1〜3。省略時はプラン対象
+		 */
+		async fireMemory(snap, laTarget) {
+			await this.tapJudge(snap, laTarget || undefined)
+			await sleep(500);
+			await this.memoryRoulette()
+			await sleep(2000);
+			await __scProbe.tap({ x: 100, y: 100 });
+			await sleep(3000);
+		}
+		/**
+		 * 思い出アピールを撃つ。'now' では即撃ち。'la' (デフォルト) では
+		 * ハートを選択して増加幅 (プレビュー) を読み、ゲージが満杯になる
+		 * 審査員がいる時だけその審査員を狙って撃つ。いなければ撃たずに
+		 * false を返し、呼び出し側が通常スキルに切り替える (思い出ゲージ
+		 * は消費されない)。run1turn の 'la' は peekMemoryLa + skill の
+		 * 統合判定を使うため、こちらは主に 'now' 用。
+		 * @param {ScSnapshotWithTree} snap
+		 * @returns {Promise<boolean>} 撃ったら true、温存したら false
+		 */
+		async mskill(snap) {
+			if (!await this.selectMemory()) return true;
 			var laTarget = null;
 			if (config.memory !== 'now') {
 				var pv = this.gaugePreviews(snapNow());
@@ -945,12 +1036,7 @@
 				}
 				blog('LA 狙い: 審査員' + laTarget + ' (増加幅でゲージ満杯)');
 			}
-			await this.tapJudge(snap, laTarget || undefined)
-			await sleep(500);
-			await this.memoryRoulette()
-			await sleep(2000);
-			await __scProbe.tap({ x: 100, y: 100 });
-			await sleep(3000);
+			await this.fireMemory(snap, laTarget || undefined);
 			return true;
 		}
 		/**
