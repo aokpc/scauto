@@ -60,19 +60,37 @@ WebUI の左側はタブバーで、組み込みタブは home (セッション/
   `tab.close()` / `tab.state()` (閉じているか) を使う。
 - コンテンツ: `{text, tag?, icon?, id?}` / `{input: ラベル, id, spec, disable?}`
   (spec はツール引数と同じ型記法) / `{section: [...], id?}` /
-  `{unsafehtml}`。id は HTML の id ではなくツリー内の論理 ID で、
-  section を id 指定で書き換えられる。
-- データ受け渡しは HTTP ではなく enza-session 経由: ゲーム側が
-  enza-session の公開関数 `__scHluiSend(payload)` を呼ぶと server の
-  タブストア (メモリ保持) に取り込まれ、WebUI 由来の変更 (値・閉じる)
-  は server が `{cmd:'hluiDeliver'}` で enza-session に配送を依頼し、
-  ページ側の `__scHLUI._deliver(payload)` が呼ばれる。`/api/hlui/*` の
-  HTTP は WebUI ↔ server 間だけ (WebUI は 3 秒ポーリングでタブ一覧を
-  取り、入力変更を POST する)。WebUI でタブを閉じるとゲーム側の
-  `state()` が true になる。ブリッジが無い環境では `__scHLUI` は
-  `/api/hlui/*` へ fetch でフォールバックする。
+  `{unsafehtml}` / `{table: [[...], ...], id?}` (HLUiTabContent の
+  二次元配列。セルは text のみ扱う)。id は HTML の id ではなく
+  ツリー内の論理 ID で、section を id 指定で書き換えられる
+  (table のセルも id で setText できる)。
+- データ受け渡しは WebSocket (`ws://127.0.0.1:8080/api/hlui`) が主経路。
+  https のゲームページから ws へ行けるのは、enza-session の起動フラグ
+  (`--unsafely-treat-insecure-origin-as-secure` で 127.0.0.1:8080 を
+  安全なオリジン扱い + `--allow-running-insecure-content`) による。
+  WS が使えない環境では従来の enza-session ブリッジ
+  (`__scHluiSend(payload)` → server のタブストア、`{cmd:'hluiDeliver'}`
+  → ページ側 `__scHLUI._deliver(payload)`) に、それも無ければ
+  `/api/hlui/*` へ fetch でフォールバックする。`/api/hlui/*` の HTTP は
+  WebUI ↔ server 間 (WebUI は 3 秒ポーリングでタブ一覧を取り、入力変更を
+  POST する。変更は WS 接続中のゲーム側へも即配送される)。WebUI で
+  タブを閉じるとゲーム側の `state()` が true になる。
 - sc-auto / sc-battle は `__scHLUI` がある時だけ、start で
-  `sc-auto` / `sc-battle` タブを開き、5 tick おきに状態を出す。
+  `sc-auto` / `sc-battle` タブを開き、5 tick おきに状態を出す
+  (テキスト行は `tag: 'p'` で出す)。
+
+## WebSocket API (/api/hlui)
+
+WS では HLUI 中継に加えて、enza-session で行っていた API 操作を
+直接行える (ページ側は `__scHLUI.api.*` がラッパー):
+
+| メッセージ | 応答 | 内容 |
+|---|---|---|
+| `{kind:'shot', id?, settleMs?}` | `{kind:'shotResult', id, mime, data, dataUrl}` | ファイルに書かないスクリーンショット (ドライバの `shotData`、PNG base64) |
+| `{kind:'cmd', id?, command:{cmd:'status', ...}}` | `{kind:'cmdResult', id, result}` | ドライバコマンドを直接実行 |
+| `{kind:'eval', id?, js}` または `{kind:'js', ...}` | `{kind:'evalResult', id, result}` | JS を直接実行 (ドライバの eval) |
+| `{kind:'put'/'value'/'close'/'get', name, ...}` | `get` には `{kind:'state', ...}` | HLUI タブの中継 |
+| `{kind:'ping'}` | `{kind:'pong'}` | 死活確認 |
 
 ## 起動
 
@@ -98,7 +116,8 @@ node server.mjs                            # 127.0.0.1:8080 (SCHEADLESS_PORT で
 | POST | /cookies | set-cookies を実行 (body = `{"cookies":[...]}`、セッション停止中のみ) |
 
 ドライバコマンドは enza-session のもの (status / snapshot / tapAt / tapText /
-tapImage / tapButton / eval / shot / reload / reloadScripts / wait / drawon /
+tapImage / tapButton / eval / shot / shotData (ファイルに書かず base64 で返す) /
+reload / reloadScripts / wait / drawon /
 drawoff など)。応答は `{ok, result}` で、result はドライバ応答そのもの。
 
 ## クライアント

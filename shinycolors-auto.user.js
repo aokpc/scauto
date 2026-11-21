@@ -1656,17 +1656,17 @@
 			var st = produce.state;
 			var lines = [
 				{ text: 'sc-auto', tag: 'h2' },
-				{ text: '状態: ' + (S.running ? '実行中' : '停止') + ' / ticks: ' + S.ticks, id: 'auto-status' },
+				{ text: '状態: ' + (S.running ? '実行中' : '停止') + ' / ticks: ' + S.ticks, tag: 'p', id: 'auto-status' },
 			];
 			if (st) {
-				lines.push({ text: 'シーズン: ' + (st.season != null ? st.season : '?') + ' / 残り ' + (st.weeksLeft != null ? st.weeksLeft : '?') + '週 / fans: ' + (st.fans != null ? st.fans : '?'), id: 'auto-produce' });
-				if (st.status) lines.push({ text: 'Vo ' + st.status.vo + ' / Da ' + st.status.da + ' / Vi ' + st.status.vi + ' / Me ' + st.status.me + ' / SP ' + st.status.sp, id: 'auto-params' });
-				lines.push({ text: 'トラブル率: ' + (st.troubleRate != null ? st.troubleRate : '?') + '%', id: 'auto-trouble' });
+				lines.push({ text: 'シーズン: ' + (st.season != null ? st.season : '?') + ' / 残り ' + (st.weeksLeft != null ? st.weeksLeft : '?') + '週 / fans: ' + (st.fans != null ? st.fans : '?'), tag: 'p', id: 'auto-produce' });
+				if (st.status) lines.push({ text: 'Vo ' + st.status.vo + ' / Da ' + st.status.da + ' / Vi ' + st.status.vi + ' / Me ' + st.status.me + ' / SP ' + st.status.sp, tag: 'p', id: 'auto-params' });
+				lines.push({ text: 'トラブル率: ' + (st.troubleRate != null ? st.troubleRate : '?') + '%', tag: 'p', id: 'auto-trouble' });
 			} else {
-				lines.push({ text: 'produceState: 未取得', id: 'auto-produce' });
+				lines.push({ text: 'produceState: 未取得', tag: 'p', id: 'auto-produce' });
 			}
 			var last = S.log.length ? S.log[S.log.length - 1] : null;
-			lines.push({ text: '最新ログ: ' + (last ? last.at + ' ' + last.msg : 'なし'), id: 'auto-log' });
+			lines.push({ text: '最新ログ: ' + (last ? last.at + ' ' + last.msg : 'なし'), tag: 'p', id: 'auto-log' });
 			hluiTab.writeUi(lines);
 		} catch (e) { /* noop */ }
 	}

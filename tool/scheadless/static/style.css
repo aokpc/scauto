@@ -89,6 +89,12 @@ button.toggle.off { background: #2a2e37; color: #9aa3b2; }
 }
 .tab-close:hover:not(:disabled) { background: #3a3f4a; color: #fca5a5; }
 .hlui-text { margin: 4px 0; }
+.hlui-table { border-collapse: collapse; margin: 6px 0; }
+.hlui-table td {
+  border: 1px solid #3a3f4a; padding: 4px 8px; font-size: 13px;
+  vertical-align: top;
+}
+.hlui-table td .hlui-text { margin: 0; }
 .hlui-icon {
   height: 1em; width: 1em; object-fit: contain; display: inline-block;
   vertical-align: -0.12em; margin-right: 4px;

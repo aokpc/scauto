@@ -1265,14 +1265,14 @@
 			var bs = battleUtil.state || {};
 			var lines = [
 				{ text: 'sc-battle', tag: 'h2' },
-				{ text: '状態: ' + (S.running ? '実行中' : '停止') + ' / ticks: ' + S.ticks + ' / turn: ' + (bs.turn != null ? bs.turn : '?'), id: 'battle-status' },
-				{ text: 'gamemode: ' + config.gamemode + ' / mode: ' + config.mode + ' / plan: ' + config.plan + ' / trend: ' + ((config.trend || []).join(',') || '未取得'), id: 'battle-config' },
+				{ text: '状態: ' + (S.running ? '実行中' : '停止') + ' / ticks: ' + S.ticks + ' / turn: ' + (bs.turn != null ? bs.turn : '?'), tag: 'p', id: 'battle-status' },
+				{ text: 'gamemode: ' + config.gamemode + ' / mode: ' + config.mode + ' / plan: ' + config.plan + ' / trend: ' + ((config.trend || []).join(',') || '未取得'), tag: 'p', id: 'battle-config' },
 			];
 			if (bs.judge) {
-				lines.push({ text: '審査員ゲージ: ' + [1, 2, 3].map(function (j) { var g = bs.judge[j]; return j + ':' + (g ? Math.round(g.interesting) : '-'); }).join(' / '), id: 'battle-judges' });
+				lines.push({ text: '審査員ゲージ: ' + [1, 2, 3].map(function (j) { var g = bs.judge[j]; return j + ':' + (g ? Math.round(g.interesting) : '-'); }).join(' / '), tag: 'p', id: 'battle-judges' });
 			}
 			var last = S.log.length ? S.log[S.log.length - 1] : null;
-			lines.push({ text: '最新ログ: ' + (last ? last.at + ' ' + last.msg : 'なし'), id: 'battle-log' });
+			lines.push({ text: '最新ログ: ' + (last ? last.at + ' ' + last.msg : 'なし'), tag: 'p', id: 'battle-log' });
 			hluiTab.writeUi(lines);
 		} catch (e) { /* noop */ }
 	}
