@@ -59,7 +59,12 @@ interface ScAutoState {
   battleMiss: number;
   log: ScAutoLogEntry[];
   stopReason: string | null;
+  /** onTick フック (name → 関数、登録順に実行) */
+  tickFns: Map<string, ScTickFn>;
 }
+
+/** onTick フック関数。毎 tick、組み込み処理の後に snap と tick 番号を受け取る。Promise を返せば完了を待つ */
+type ScTickFn = (snap: ScSnapshot, tick: number) => unknown;
 
 /** パラメータパネルから読んだ現在値 (全 6 項目が揃った時だけ入る) */
 interface ScProduceStatus {
@@ -303,6 +308,8 @@ interface ScAutoStatus {
   ticks: number;
   elapsedMin: number;
   stopReason: string | null;
+  /** 登録中の onTick フック名 (登録順) */
+  tickFns: string[];
   config: ScAutoConfig;
   /** 保持している画面 snap のキー一覧 */
   produceSnaps: string[];
@@ -321,6 +328,13 @@ interface ScAutoApi {
   stop(reason?: string): ScAutoStatus;
   /** 現在の状態と直近ログ */
   status(): ScAutoStatus;
+  /**
+   * 毎 tick 実行する関数を name で登録する。同じ name なら関数を上書きする。
+   * fn は (snap, tick 番号) を受け取る。登録できたら true
+   */
+  onTick(name: string, fn: ScTickFn): boolean;
+  /** onTick で登録した関数を name で削除する。削除できたら true */
+  offTick(name: string): boolean;
   /** プロデュース画面の状態読み取り (Produce.produceState への委譲) */
   produceState(snapOrSnaps?: ScSnapshot | ScSnapshot[] | null): ScProduceState;
   /** プロデュース自動化の実装インスタンス */

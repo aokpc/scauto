@@ -198,6 +198,7 @@
 		battleMiss: 0,   // バトル文脈が連続で外れた tick 数 (終了判定の遅延用)
 		log: [],         // {at, msg} 直近100件
 		stopReason: null,
+		tickFns: new Map(), // onTick フック (name -> fn、登録順に実行)
 	};
 
 	function now() { return Date.now(); }
@@ -429,6 +430,7 @@
 				if (!snap) return;
 				S.ticks++;
 				await tick(snap);
+				await runTickFns(snap);
 			} finally {
 				S.busy = false;
 				renderBadge();
@@ -1590,6 +1592,40 @@
 	var produce = new Produce();
 
 
+	// ------------------------------------------------------------ tick フック
+	// __scAuto.onTick(name, fn): 毎 tick、組み込み tick(snap) の後に
+	// fn(snap, ticks) を登録順に呼ぶ。同じ name で登録し直すと関数を
+	// 上書きする (登録順は最初の位置のまま)。Promise を返せば完了を待つ。
+	// __scAuto.offTick(name): フックを削除する。
+	/**
+	 * @param {string} name
+	 * @param {ScTickFn} fn
+	 * @returns {boolean} 登録できたら true
+	 */
+	function onTick(name, fn) {
+		if (typeof name !== 'string' || !name || typeof fn !== 'function') return false;
+		S.tickFns.set(name, fn);
+		return true;
+	}
+	/**
+	 * @param {string} name
+	 * @returns {boolean} 削除できたら true
+	 */
+	function offTick(name) {
+		return S.tickFns.delete(name);
+	}
+	// フックを登録順に実行する。1 つの例外で残りのフックやループ自体は止めない。
+	/**
+	 * @param {ScSnapshot} snap
+	 * @returns {Promise<void>}
+	 */
+	async function runTickFns(snap) {
+		for (var entry of S.tickFns) {
+			try { await entry[1](snap, S.ticks); }
+			catch (e) { blog('onTick "' + entry[0] + '" で例外: ' + (e && e.message || e)); }
+		}
+	}
+
 	// ------------------------------------------------------------ 開始 / 停止
 	/**
 	 * @param {Partial<ScAutoConfig>} [opts]
@@ -1642,6 +1678,7 @@
 			elapsedMin: S.startedAt
 				? Math.round((now() - S.startedAt) / 600) / 100 : 0,
 			stopReason: S.stopReason,
+			tickFns: Array.from(S.tickFns.keys()),
 			config: Object.assign({}, config),
 			produceSnaps: Object.keys(produce.snaps).filter(function (k) { return !!produce.snaps[k]; }),
 			produceState: produce.state,
@@ -1692,6 +1729,8 @@
 		start: start,
 		stop: stop,
 		status: status,
+		onTick: onTick,
+		offTick: offTick,
 		produceState: function (snapOrSnaps) { return produce.produceState(snapOrSnaps); },
 		produce: produce,
 		talkDb: talkDb,

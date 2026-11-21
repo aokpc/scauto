@@ -183,5 +183,40 @@ console.log('ok: tick 直列化');
   console.log('ok: produce-talk-interview (取材を受けない)');
 }
 
+// 6. onTick / offTick: 毎 tick フックの登録・上書き・削除
+{
+  active.clear();
+  const calls = [];
+  assert.equal(sandbox.__scAuto.onTick('rec', (snap, tick) => { calls.push(['v1', tick, !!snap]); }), true,
+    'onTick: 登録できる');
+  assert.equal(sandbox.__scAuto.onTick('bad', null), false, 'onTick: 関数でなければ登録しない');
+  intervalCb(); await flush();
+  intervalCb(); await flush();
+  assert.equal(calls.length, 2, 'onTick: 毎 tick 呼ばれる');
+  assert.ok(calls[0][2] && typeof calls[0][1] === 'number', 'onTick: (snap, tick 番号) を受け取る');
+  assert.ok(calls[1][1] > calls[0][1], 'onTick: tick 番号が増える');
+  // 上書き: 同じ name は新しい関数に置き換わる (1 tick に 1 回だけ呼ばれる)
+  sandbox.__scAuto.onTick('rec', (snap, tick) => { calls.push(['v2', tick, !!snap]); });
+  intervalCb(); await flush();
+  assert.equal(calls.length, 3, 'onTick: 上書き後も 1 tick に 1 回だけ');
+  assert.equal(calls[2][0], 'v2', 'onTick: 上書きされた関数が呼ばれる');
+  assert.deepEqual(sandbox.__scAuto.status().tickFns, ['rec'], 'status: フック名が載る');
+  // 例外を投げるフックがあっても、後ろのフックとループは止まらない
+  sandbox.__scAuto.onTick('boom', () => { throw new Error('boom'); });
+  let after = 0;
+  sandbox.__scAuto.onTick('after', () => { after++; });
+  intervalCb(); await flush();
+  assert.equal(after, 1, 'onTick: 例外フックの後ろのフックも呼ばれる');
+  // offTick で削除
+  assert.equal(sandbox.__scAuto.offTick('rec'), true, 'offTick: 削除できる');
+  assert.equal(sandbox.__scAuto.offTick('rec'), false, 'offTick: 無い name は false');
+  const before = calls.length;
+  intervalCb(); await flush();
+  assert.equal(calls.length, before, 'offTick: 削除後は呼ばれない');
+  sandbox.__scAuto.offTick('boom');
+  sandbox.__scAuto.offTick('after');
+  console.log('ok: onTick / offTick');
+}
+
 sandbox.__scAuto.stop();
 console.log('AUTO TESTS PASSED');
