@@ -84,6 +84,10 @@ try {
   assert.equal(opt.status, 204, 'OPTIONS は 204');
   assert.equal(opt.headers.get('access-control-allow-origin'), '*');
 
+  // /shot.png はセッション未起動時は 409 (shotData 経路でも同じ)
+  const shotRes = await fetch(BASE + '/shot.png');
+  assert.equal(shotRes.status, 409, '/shot.png はセッション未起動で 409');
+
   console.log('ok: hlui-server (PUT/GET/values/close/DELETE/CORS)');
   console.log('HLUI-SERVER TESTS PASSED');
 } finally {

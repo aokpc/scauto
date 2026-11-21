@@ -44,7 +44,9 @@ npm run build -- --watch # 監視ビルド (build.mjs に --watch を渡す)
 ```
 
 追加の HTTP ルート: GET /api/info (サービス情報 JSON)、
-GET /shot.png (その場で撮影したスクリーンショット。セッション ready 時のみ)。
+GET /shot.png (その場で撮影したスクリーンショット。セッション ready 時のみ。
+中身はドライバの `shotData` で、ファイルは介さず PNG を直接返す。
+`?settleMs=` で描画再開後の待ち時間を指定可)。
 
 ## HLUI タブ (左タブ)
 

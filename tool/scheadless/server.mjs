@@ -480,11 +480,25 @@ const server = http.createServer(async (req, res) => {
       if (session.state !== 'ready') {
         return send(res, 409, { ok: false, error: 'session is not ready: ' + session.state });
       }
-      const result = await session.cmd({ cmd: 'shot' });
-      if (result.error || !result.shot) {
-        return send(res, 502, { ok: false, error: 'shot failed', result });
+      // shotData に寄せた: ファイルを介さず PNG をメモリで直接返す。
+      // ?settleMs= で描画再開後の待ち時間を指定できる。
+      const settleMs = Number(url.searchParams.get('settleMs')) || undefined;
+      const result = await session.cmd({ cmd: 'shotData', settleMs });
+      if (!result.error && result.shotData) {
+        const buf = Buffer.from(result.shotData, 'base64');
+        res.writeHead(200, {
+          'content-type': result.mime || 'image/png',
+          'content-length': buf.length,
+          'cache-control': 'no-store',
+        });
+        return res.end(buf);
       }
-      return serveFile(res, result.shot);
+      // 古いドライバ (shotData 未対応) 向けフォールバック: ファイル経由
+      const fileResult = await session.cmd({ cmd: 'shot', settleMs });
+      if (fileResult.error || !fileResult.shot) {
+        return send(res, 502, { ok: false, error: 'shot failed', result: fileResult });
+      }
+      return serveFile(res, fileResult.shot);
     }
     if (req.method === 'GET' && url.pathname === '/status') {
       return send(res, 200, { ok: true, session: session.status(), logTail: session.log.slice(-10) });
