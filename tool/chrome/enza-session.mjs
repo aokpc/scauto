@@ -35,6 +35,18 @@ const glArgs = process.platform === 'darwin'
   ? ['--use-gl=angle', '--use-angle=metal']
   : ['--use-gl=swiftshader'];
 
+// https ページ (ゲーム) から http / ws の scheadless (127.0.0.1) へ
+// 行けるようにする起動フラグ。混在コンテンツ扱いで遮断される
+// ws://127.0.0.1:8080/api/hlui (sc-hlui.js) や http fetch を、
+// ローカルオリジンに限って安全なオリジンとして扱い許可する。
+const SCHEADLESS_PORT = process.env.SCHEADLESS_PORT || '8080';
+const insecureOriginArgs = [
+  '--allow-running-insecure-content',
+  '--unsafely-treat-insecure-origin-as-secure='
+    + `http://127.0.0.1:${SCHEADLESS_PORT},ws://127.0.0.1:${SCHEADLESS_PORT},`
+    + `http://localhost:${SCHEADLESS_PORT},ws://localhost:${SCHEADLESS_PORT}`,
+];
+
 const ctx = await chromium.launchPersistentContext(PROFILE_DIR, {
   executablePath: CHROME_BIN,
   ...proxy,
@@ -43,7 +55,7 @@ const ctx = await chromium.launchPersistentContext(PROFILE_DIR, {
   locale: 'ja-JP',
   timezoneId: 'Asia/Tokyo',
   viewport: { width: 1280, height: 720 },
-  args: ['--no-sandbox', ...glArgs, '--lang=ja-JP'],
+  args: ['--no-sandbox', ...glArgs, ...insecureOriginArgs, '--lang=ja-JP'],
 });
 await ctx.addInitScript({ content: nodrawSrc });
 await ctx.addInitScript({ content: probeSrc });
@@ -56,10 +68,12 @@ let battleInit = await ctx.addInitScript({ content: hostGuard(battleSrc) });
 let autoInit = await ctx.addInitScript({ content: hostGuard(autoSrc) });
 let toolsInit = await ctx.addInitScript({ content: hostGuard(toolsSrc) });
 const page = ctx.pages().find((p) => p.url().includes('shinycolors')) || ctx.pages()[0] || (await ctx.newPage());
-// HLUI データ受け渡しブリッジ: ページ側の __scHLUI は HTTP ではなく
-// この公開関数 __scHluiSend(payload) で enza-session にデータを渡す。
-// enza-session は stdout に {event:'hlui', payload} として流し、
-// scheadless server が取り込む。逆方向は {cmd:'hluiDeliver'} コマンドで
+// HLUI データ受け渡しブリッジ (フォールバック用): ページ側の
+// __scHLUI の主経路は WebSocket (ws://127.0.0.1:8080/api/hlui) で、
+// WS が使えない場合だけこの公開関数 __scHluiSend(payload) で
+// enza-session にデータを渡す。enza-session は stdout に
+// {event:'hlui', payload} として流し、scheadless server が取り込む。
+// 逆方向は {cmd:'hluiDeliver'} コマンドで
 // __scHLUI._deliver(payload) を evaluate する。
 let hluiBridge = false;
 try {
@@ -165,6 +179,21 @@ async function handle(c) {
         if (wasNoDraw) await withTimeout(page.evaluate(() => { window.__noDraw = true; }), 15000, 'shot-drawoff').catch(() => { });
       }
       return { shot: p, drew: wasNoDraw };
+    }
+    case 'shotData': {
+      // ファイルに書かず、PNG を base64 で直接返すスクリーンショット。
+      // 描画 on/off の扱いは 'shot' と同じ。
+      const wasNoDraw = await withTimeout(page.evaluate(() => !!window.__noDraw), 15000, 'shotData-state').catch(() => false);
+      try {
+        if (wasNoDraw) {
+          await withTimeout(page.evaluate(() => { window.__noDraw = false; }), 15000, 'shotData-drawon');
+          await page.waitForTimeout(c.settleMs ?? 3000);
+        }
+        const buf = await withTimeout(page.screenshot({}), 20000, 'shotData');
+        return { shotData: Buffer.from(buf).toString('base64'), mime: 'image/png', drew: wasNoDraw };
+      } finally {
+        if (wasNoDraw) await withTimeout(page.evaluate(() => { window.__noDraw = true; }), 15000, 'shotData-drawoff').catch(() => { });
+      }
     }
     case 'eval': {
       const r = await withTimeout(page.evaluate(c.js), c.timeout || 15000, 'eval');

@@ -1,9 +1,11 @@
 /**
  * sc-hlui (sc-hlui.js) の型定義。__scHLUI は userscript ではなく素の
  * IIFE で、enza-session が probe の後・battle/auto/tools の前に自動注入
- * する。データ受け渡しは enza-session 経由 (__scHluiSend / _deliver)
- * で行い、scheadless サーバーが中継して WebUI にタブを表示する
- * (ブリッジが無い環境では /api/hlui/* へ fetch でフォールバック)。
+ * する。データ受け渡しは WebSocket (ws://127.0.0.1:8080/api/hlui) が
+ * 主経路で、scheadless サーバーが中継して WebUI にタブを表示する
+ * (WS が使えない環境では enza-session 経由 (__scHluiSend / _deliver)、
+ * それも無ければ /api/hlui/* へ fetch でフォールバック)。https ページ
+ * から ws へ行けるのは enza-session の起動フラグによる。
  *
  * 使い方 (VSCode):
  *   /// <reference path="./sc-hlui.d.ts" />
@@ -43,11 +45,21 @@ interface ScHluiUnsafeHtmlContent {
   unsafehtml: string;
 }
 
+/**
+ * テーブルノード。HLUiTabContent の二次元配列 (行 × セル)。
+ * セルは text ノードのみ扱う (text 以外は考えない)。
+ */
+interface ScHluiTableContent {
+  table: ScHluiTextContent[][];
+  id?: string;
+}
+
 type ScHluiTabContent =
   | ScHluiTextContent
   | ScHluiInputContent
   | ScHluiSectionContent
-  | ScHluiUnsafeHtmlContent;
+  | ScHluiUnsafeHtmlContent
+  | ScHluiTableContent;
 
 /** scheadless WebUI の 1 タブ。name で一意 */
 declare class HLUITab {
@@ -86,10 +98,33 @@ interface ScHluiDeliver {
   closed?: boolean;
 }
 
+/** WS 経由のサーバー API の結果 (ファイルに書かないスクリーンショット) */
+interface ScHluiShotResult {
+  /** PNG の base64 */
+  data: string;
+  /** 'data:image/png;base64,...' */
+  dataUrl: string;
+  mime: string;
+}
+
+/** WS 経由のサーバー API (enza-session で行っていた操作の移行先) */
+interface ScHluiApi {
+  /** ファイルに書かないスクリーンショット */
+  shot(opts?: { settleMs?: number }): Promise<ScHluiShotResult>;
+  /** ドライバコマンドを直接実行 (例 {cmd:'status'}) → ドライバ応答 */
+  cmd(command: Record<string, unknown>, timeoutMs?: number): Promise<unknown>;
+  /** JS を直接実行 (server → enza-session の eval) → 評価結果 */
+  eval(js: string, timeoutMs?: number): Promise<unknown>;
+}
+
 interface ScHlui {
   version: string;
   /** scheadless サーバーの URL (fetch フォールバック用、既定 'http://127.0.0.1:8080') */
   base: string;
+  /** WS が接続中か */
+  wsConnected(): boolean;
+  /** WS 経由のサーバー API。WS 未接続時は reject する */
+  api: ScHluiApi;
   /**
    * name のタブを開く。同じ name のタブが既にあれば (ローカルでも
    * サーバー側でも) 新しく開かず、その HLUITab を返す

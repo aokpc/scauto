@@ -4,15 +4,17 @@
 // 自動注入する (scheadless のサーバーがセッション起動時に読み込む)。
 // tools / auto / battle からは window.__scHLUI 経由で呼ぶ。
 //
-// 通信: HTTP ではなく enza-session 経由でデータをやり取りする。
-//   ページ → server: enza-session が公開した __scHluiSend(payload) を
-//     呼ぶと、enza-session → scheadless server へ転送される。
-//   server → ページ: server が enza-session に配送を依頼し、
-//     __scHLUI._deliver(payload) が evaluate で呼ばれる。
-// ブリッジが無い環境 (素の Tampermonkey 等) では従来通り
-// scheadless サーバー (既定 http://127.0.0.1:8080) の /api/hlui/* へ
-// fetch でフォールバックする。サーバーが落ちている間は同期が止まる
-// だけで、ローカルのタブ操作はそのまま動く。
+// 通信: 主経路は WebSocket (ws://127.0.0.1:8080/api/hlui)。
+// https ページから ws へ行けるのは enza-session の起動フラグ
+// (--unsafely-treat-insecure-origin-as-secure で 127.0.0.1 を
+// 安全なオリジン扱い) による。WS が使えない環境では従来の
+// enza-session ブリッジ (__scHluiSend / _deliver) に、それも無ければ
+// /api/hlui/* への fetch にフォールバックする。サーバーが落ちている
+// 間は同期が止まるだけで、ローカルのタブ操作はそのまま動く。
+// WS 経由では HLUI 以外にサーバーの API 操作も直接行える:
+//   __scHLUI.api.shot()   ファイルに書かないスクリーンショット (base64)
+//   __scHLUI.api.cmd({cmd:'status'})  ドライバコマンドを直接実行
+//   __scHLUI.api.eval('js')           ページ内 JS を直接実行 (server 経由)
 //
 // 使い方:
 //   var tab = __scHLUI.Tab('my-tool');        // 一意な名前で開く (既存なら再利用)
@@ -31,10 +33,11 @@
 		: (typeof window !== 'undefined' ? window : globalThis);
 	if (W.__scHLUI) return; // 二重注入ガード
 
-	var VERSION = '0.2.0';
+	var VERSION = '0.3.0';
 	var POLL_MS = 1500;
 
-	// ---- 転送層: enza-session ブリッジ優先、無ければ HTTP fetch
+	// ---- 転送層: WebSocket 主経路、enza-session ブリッジと HTTP fetch は
+	// フォールバック
 	function bridgeFn() {
 		return (typeof W.__scHluiSend === 'function') ? W.__scHluiSend : null;
 	}
@@ -47,6 +50,85 @@
 			if (r && typeof r.catch === 'function') r.catch(function () { /* noop */ });
 		} catch (e) { /* ブリッジが壊れていたら未送信扱い */ return false; }
 		return true;
+	}
+
+	// ---- WebSocket (ws://<scheadless>/api/hlui)
+	var ws = null;
+	var wsOpen = false;
+	var wsReconnectTimer = null;
+	var wsApiSeq = 0;
+	var wsApiWaiters = new Map(); // id -> {resolve, reject, timer}
+	function wsUrl() {
+		var b = baseUrl();
+		return b.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:') + '/api/hlui';
+	}
+	function wsSend(payload) {
+		if (!ws || !wsOpen) return false;
+		try { ws.send(JSON.stringify(payload)); return true; } catch (e) { return false; }
+	}
+	// WS → ブリッジの順で送る。届けば true。
+	function sendToServer(payload) {
+		if (wsSend(payload)) return true;
+		return sendViaBridge(payload);
+	}
+	function ensureWs() {
+		if (ws) return;
+		var WS = W.WebSocket || (typeof WebSocket !== 'undefined' ? WebSocket : null);
+		if (!WS) return;
+		try { ws = new WS(wsUrl()); } catch (e) { ws = null; scheduleWsReconnect(); return; }
+		ws.onopen = function () {
+			wsOpen = true;
+			// (再) 接続時は開いているタブの内容を送り直して同期する
+			tabs.forEach(function (tab) { if (!tab.closed) tab._syncContent(); });
+		};
+		ws.onmessage = function (ev) {
+			var msg;
+			try { msg = JSON.parse(ev.data); } catch (e) { return; }
+			if (!msg || typeof msg !== 'object') return;
+			// api 呼び出し (shot / cmd / eval) の応答
+			if ((msg.kind === 'shotResult' || msg.kind === 'cmdResult' || msg.kind === 'evalResult')
+				&& msg.id != null && wsApiWaiters.has(msg.id)) {
+				var w = wsApiWaiters.get(msg.id);
+				wsApiWaiters.delete(msg.id);
+				clearTimeout(w.timer);
+				if (msg.error) w.reject(new Error(String(msg.error)));
+				else w.resolve(msg);
+				return;
+			}
+			// HLUI 配送 (state / value / close)
+			if (typeof msg.name === 'string' && W.__scHLUI) W.__scHLUI._deliver(msg);
+		};
+		var onDown = function () {
+			wsOpen = false;
+			ws = null;
+			wsApiWaiters.forEach(function (w) { clearTimeout(w.timer); w.reject(new Error('ws closed')); });
+			wsApiWaiters.clear();
+			scheduleWsReconnect();
+		};
+		ws.onclose = onDown;
+		ws.onerror = onDown;
+	}
+	function scheduleWsReconnect() {
+		if (wsReconnectTimer) return;
+		wsReconnectTimer = setTimeout(function () { wsReconnectTimer = null; ensureWs(); }, 3000);
+	}
+	// WS 経由の API 呼び出し (shot / cmd / eval 共通)
+	function wsApiCall(payload, timeoutMs) {
+		ensureWs();
+		if (!ws || !wsOpen) return Promise.reject(new Error('ws not connected'));
+		var id = 'api' + (++wsApiSeq);
+		return new Promise(function (resolve, reject) {
+			var timer = setTimeout(function () {
+				wsApiWaiters.delete(id);
+				reject(new Error('ws api timeout: ' + payload.kind));
+			}, timeoutMs || 30000);
+			wsApiWaiters.set(id, { resolve: resolve, reject: reject, timer: timer });
+			if (!wsSend(Object.assign({}, payload, { id: id }))) {
+				wsApiWaiters.delete(id);
+				clearTimeout(timer);
+				reject(new Error('ws send failed'));
+			}
+		});
 	}
 	function baseUrl() {
 		return W.__scHLUI_BASE || W.__scHLUI.base || 'http://127.0.0.1:8080';
@@ -87,6 +169,14 @@
 				var hit = findNode(n.section, id);
 				if (hit) return hit;
 			}
+			if (Array.isArray(n.table)) {
+				for (var r = 0; r < n.table.length; r++) {
+					var row = n.table[r];
+					if (!Array.isArray(row)) continue;
+					var thit = findNode(row, id);
+					if (thit) return thit;
+				}
+			}
 		}
 		return null;
 	}
@@ -114,7 +204,7 @@
 			var self = this;
 			var content = clone(this.content);
 			this._putChain = this._putChain.then(function () {
-				if (sendViaBridge({ kind: 'put', name: self.name, content: content })) {
+				if (sendToServer({ kind: 'put', name: self.name, content: content })) {
 					self._synced = true;
 					return null;
 				}
@@ -126,7 +216,7 @@
 		}
 		_postValue(id, value) {
 			var self = this;
-			if (sendViaBridge({ kind: 'value', name: this.name, id: id, value: value })) {
+			if (sendToServer({ kind: 'value', name: this.name, id: id, value: value })) {
 				this._synced = true;
 				return Promise.resolve();
 			}
@@ -144,8 +234,8 @@
 		}
 		_poll() {
 			if (this.closed) { this._stopPoll(); return; }
-			// ブリッジ時は状態要求だけ送り、応答は _deliver 経由で受ける
-			if (sendViaBridge({ kind: 'get', name: this.name })) return;
+			// WS / ブリッジ時は状態要求だけ送り、応答は _deliver 経由で受ける
+			if (sendToServer({ kind: 'get', name: this.name })) return;
 			var self = this;
 			api('GET', this._path()).then(function (r) {
 				if (r.status === 404) { self._receiveState({ exists: false }); return; }
@@ -196,9 +286,10 @@
 		// { exists, content, values, closed } か、応答が無ければ null。
 		_requestState() {
 			var self = this;
-			if (bridgeFn()) {
+			if (bridgeFn() || (typeof WebSocket !== 'undefined') || W.WebSocket) {
 				return new Promise(function (resolve) {
 					var done = false;
+					var sent = false;
 					var timer = setTimeout(function () {
 						if (done) return;
 						done = true;
@@ -210,11 +301,13 @@
 						clearTimeout(timer);
 						resolve(msg || null);
 					});
-					if (!sendViaBridge({ kind: 'get', name: self.name })) {
-						clearTimeout(timer);
-						done = true;
-						resolve(null);
-					}
+					// WS が接続途中の場合は開くまで少し待ってから送る
+					var trySend = function () {
+						if (done || sent) return;
+						sent = sendToServer({ kind: 'get', name: self.name });
+						if (!sent && !done) setTimeout(trySend, 50);
+					};
+					trySend();
 				});
 			}
 			return api('GET', this._path()).then(function (r) {
@@ -305,7 +398,7 @@
 			this.closed = true;
 			this._stopPoll();
 			tabs.delete(this.name);
-			if (!sendViaBridge({ kind: 'close', name: this.name })) {
+			if (!sendToServer({ kind: 'close', name: this.name })) {
 				api('DELETE', this._path()).catch(function () { /* noop */ });
 			}
 		}
@@ -360,6 +453,29 @@
 		base: 'http://127.0.0.1:8080',
 		Tab: Tab,
 		HLUITab: HLUITab,
+		/** WS が接続中か */
+		wsConnected: function () { return wsOpen; },
+		/**
+		 * WS 経由のサーバー API (enza-session で行っていた操作の移行先)。
+		 * WS 未接続時は reject する (HLUI 本体のフォールバックとは別)。
+		 */
+		api: {
+			/** ファイルに書かないスクリーンショット → {data, dataUrl, mime} */
+			shot: function (opts) {
+				return wsApiCall({ kind: 'shot', settleMs: opts && opts.settleMs }, 60000)
+					.then(function (m) { return { data: m.data, dataUrl: m.dataUrl, mime: m.mime }; });
+			},
+			/** ドライバコマンドを直接実行 → ドライバ応答 */
+			cmd: function (command, timeoutMs) {
+				return wsApiCall({ kind: 'cmd', command: command }, timeoutMs || 120000)
+					.then(function (m) { return m.result; });
+			},
+			/** JS を直接実行 (server → enza-session の eval) → 評価結果 */
+			eval: function (js, timeoutMs) {
+				return wsApiCall({ kind: 'eval', js: String(js) }, timeoutMs || 30000)
+					.then(function (m) { return m.result; });
+			},
+		},
 		/** @returns {string[]} 開いているタブ名の一覧 */
 		tabs: function () { return Array.from(tabs.keys()); },
 		/**
@@ -382,5 +498,6 @@
 			return false;
 		},
 	};
+	ensureWs();
 })();
 

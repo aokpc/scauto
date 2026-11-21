@@ -424,6 +424,31 @@ function App() {
           </fieldset>
         );
       }
+      if (Array.isArray(n.table)) {
+        // table: HLUiTabContent の二次元配列。セルは text のみ扱う
+        return (
+          <table class="hlui-table" key={key}>
+            <tbody>
+              {n.table.map((row: any, ri: number) => (
+                <tr key={ri}>
+                  {(Array.isArray(row) ? row : []).map((cell: any, ci: number) => (
+                    <td key={ci}>
+                      {cell && typeof cell.text === 'string' ? (
+                        <span class="hlui-text">
+                          {typeof cell.icon === 'string' && cell.icon
+                            ? <img class="hlui-icon" src={cell.icon} alt="" />
+                            : null}
+                          {cell.text}
+                        </span>
+                      ) : null}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        );
+      }
       if (typeof n.text === 'string') {
         const Tag = (['p', 'h1', 'h2', 'h3'].includes(n.tag) ? n.tag : 'span') as any;
         return (

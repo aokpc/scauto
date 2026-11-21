@@ -9,6 +9,7 @@
 // セッションと set-cookies は同じプロファイルを掴むため同時には動かせない
 // (cookies の実行はセッション停止中のみ)。
 import http from 'node:http';
+import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -181,26 +182,32 @@ const session = new Session();
 
 // ---------------------------------------------------------------- hlui
 // __scHLUI (ゲームページ側の IIFE, sc-hlui.js) と WebUI の中継。
-// ゲーム側とのデータ受け渡しは HTTP ではなく enza-session 経由で行う:
+// ゲーム側とのデータ受け渡しは WebSocket (ws://127.0.0.1:8080/api/hlui)
+// が主経路 (下の websocket 節)。enza-session 経由はフォールバック:
 //   ゲーム → server: ページが __scHluiSend(payload) を呼ぶと
 //     enza-session が stdout に {event:'hlui', payload} を流し、
 //     Session.onHlui → handleHluiFromGame がストアへ取り込む。
-//   server → ゲーム: WebUI 由来の変更 (値・閉じる) は
-//     {cmd:'hluiDeliver'} で enza-session に送り、ページ側の
-//     __scHLUI._deliver(payload) を evaluate してもらう。
+//   server → ゲーム: WebUI 由来の変更 (値・閉じる) は WS 配送を試し、
+//     WS クライアントが居なければ {cmd:'hluiDeliver'} で enza-session
+//     に送り、ページ側の __scHLUI._deliver(payload) を evaluate する。
 // /api/hlui/* の HTTP は WebUI ↔ server 間でのみ使う。
 // 状態はメモリ上のみ (サーバー再起動で消える)。
 const hluiTabs = new Map(); // name -> { name, content, values, closed, updatedAt }
 
-// server → ゲームへの配送 (セッション未起動時は黙って捨てる)
+// server → ゲームへの配送。主経路は WebSocket (/api/hlui) で、
+// WS クライアントが居なければ enza-session 経由をフォールバックとして
+// 使う (セッション未起動時 / WS 未接続時は黙って捨てる)。
 function hluiDeliverToGame(payload) {
+  if (hluiWsBroadcast(payload)) return;
   if (session.state !== 'ready') return;
   session.cmd({ cmd: 'hluiDeliver', payload }).catch(() => {});
 }
 
-// ゲーム側 __scHLUI からのイベントを取り込む
-function handleHluiFromGame(p) {
+// ゲーム側 __scHLUI からのイベントを取り込む。
+// reply は 'get' への状態応答の配送先 (省略時は hluiDeliverToGame)。
+function handleHluiFromGame(p, reply) {
   if (!p || typeof p.name !== 'string' || !p.name) return;
+  const deliver = typeof reply === 'function' ? reply : hluiDeliverToGame;
   const name = p.name;
   if (p.kind === 'put') {
     const cur = hluiTabs.get(name);
@@ -220,7 +227,7 @@ function handleHluiFromGame(p) {
     hluiTabs.delete(name);
   } else if (p.kind === 'get') {
     const cur = hluiTabs.get(name);
-    hluiDeliverToGame(cur
+    deliver(cur
       ? { kind: 'state', name, exists: true, content: cur.content, values: cur.values, closed: !!cur.closed }
       : { kind: 'state', name, exists: false });
   }
@@ -239,6 +246,157 @@ function hluiGetOrCreate(name) {
   return t;
 }
 function hluiTouch(t) { t.updatedAt = new Date().toISOString(); }
+
+// ---------------------------------------------------------------- websocket
+// ws://127.0.0.1:8080/api/hlui — sc-hlui.js との主経路 (Node 標準のみで
+// RFC 6455 の最小実装)。enza-session ブリッジはフォールバック。
+// 受け付けるメッセージ (JSON テキストフレーム):
+//   HLUI:      {kind:'put'|'value'|'close'|'get', name, ...}  従来と同じ
+//   スクショ:  {kind:'shot', id?, settleMs?}
+//              → {kind:'shotResult', id, mime, data(base64), dataUrl}
+//              ファイルには書かない (ドライバの shotData コマンド使用)
+//   直接コマンド: {kind:'cmd', id?, command:{cmd:'status', ...}}
+//              → {kind:'cmdResult', id, result}
+//   直接 JS:   {kind:'eval', id?, js:'...', timeout?}
+//              → {kind:'evalResult', id, result, error?}
+//   {kind:'ping'} → {kind:'pong'}
+// server → クライアントの HLUI 配送 (state / value / close) も同経路。
+const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+const hluiWsClients = new Set(); // { send(obj): boolean }
+
+function wsAccept(key) {
+  return crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
+}
+function wsEncode(payload, opcode = 1) {
+  const data = Buffer.isBuffer(payload) ? payload : Buffer.from(String(payload), 'utf8');
+  const len = data.length;
+  let head;
+  if (len < 126) { head = Buffer.alloc(2); head[1] = len; }
+  else if (len < 65536) { head = Buffer.alloc(4); head[1] = 126; head.writeUInt16BE(len, 2); }
+  else { head = Buffer.alloc(10); head[1] = 127; head.writeBigUInt64BE(BigInt(len), 2); }
+  head[0] = 0x80 | opcode;
+  return Buffer.concat([head, data]);
+}
+// 接続中の全 WS クライアントへ送る。1 件でも届けば true。
+function hluiWsBroadcast(obj) {
+  let sent = false;
+  for (const c of [...hluiWsClients]) {
+    try { if (c.send(obj)) sent = true; } catch { /* 切断済みは掃除側で除去 */ }
+  }
+  return sent;
+}
+
+async function handleWsApiMessage(client, msg) {
+  const reply = (obj) => client.send(obj);
+  if (!msg || typeof msg !== 'object') return;
+  // HLUI タブ系はそのままストア処理へ ('get' の応答は送信元へ返す)
+  if (msg.kind === 'put' || msg.kind === 'value' || msg.kind === 'close' || msg.kind === 'get') {
+    handleHluiFromGame(msg, reply);
+    return;
+  }
+  if (msg.kind === 'ping') { reply({ kind: 'pong', id: msg.id ?? null }); return; }
+  if (msg.kind === 'shot') {
+    const id = msg.id ?? null;
+    try {
+      const r = await session.cmd({ cmd: 'shotData', settleMs: msg.settleMs });
+      if (r && r.shotData) {
+        reply({ kind: 'shotResult', id, mime: r.mime || 'image/png', data: r.shotData, dataUrl: 'data:' + (r.mime || 'image/png') + ';base64,' + r.shotData });
+      } else {
+        reply({ kind: 'shotResult', id, error: (r && r.error) || 'shotData unsupported' });
+      }
+    } catch (e) { reply({ kind: 'shotResult', id, error: String(e && e.message || e) }); }
+    return;
+  }
+  if (msg.kind === 'cmd') {
+    const id = msg.id ?? null;
+    const command = (msg.command && typeof msg.command === 'object') ? msg.command : null;
+    if (!command || !command.cmd) { reply({ kind: 'cmdResult', id, error: 'command.cmd is required' }); return; }
+    try {
+      const result = await session.cmd(command);
+      reply({ kind: 'cmdResult', id, result });
+    } catch (e) { reply({ kind: 'cmdResult', id, error: String(e && e.message || e) }); }
+    return;
+  }
+  if (msg.kind === 'eval' || msg.kind === 'js') {
+    const id = msg.id ?? null;
+    if (typeof msg.js !== 'string' || !msg.js) { reply({ kind: 'evalResult', id, error: 'js is required' }); return; }
+    try {
+      const r = await session.cmd({ cmd: 'eval', js: msg.js, timeout: msg.timeout });
+      reply({ kind: 'evalResult', id, result: r && 'result' in r ? r.result : null, ...(r && r.error ? { error: r.error } : {}) });
+    } catch (e) { reply({ kind: 'evalResult', id, error: String(e && e.message || e) }); }
+    return;
+  }
+  reply({ kind: 'error', id: msg.id ?? null, error: 'unknown kind: ' + String(msg.kind) });
+}
+
+function handleWsUpgrade(req, socket, head) {
+  const url = new URL(req.url, `http://${HOST}:${PORT}`);
+  if (url.pathname !== '/api/hlui') { socket.destroy(); return; }
+  const key = req.headers['sec-websocket-key'];
+  if (!key) { socket.destroy(); return; }
+  socket.write(
+    'HTTP/1.1 101 Switching Protocols\r\n'
+    + 'Upgrade: websocket\r\n'
+    + 'Connection: Upgrade\r\n'
+    + `Sec-WebSocket-Accept: ${wsAccept(key)}\r\n\r\n`);
+  if (head && head.length) socket.unshift(head);
+
+  const client = {
+    send(obj) {
+      if (socket.destroyed) return false;
+      const frame = typeof obj === 'string' ? wsEncode(obj) : wsEncode(JSON.stringify(obj));
+      socket.write(frame);
+      return true;
+    },
+  };
+  hluiWsClients.add(client);
+
+  let buf = Buffer.alloc(0);
+  let fragOpcode = 0;
+  let fragParts = [];
+  const cleanup = () => hluiWsClients.delete(client);
+  socket.on('data', (chunk) => {
+    buf = Buffer.concat([buf, chunk]);
+    for (;;) {
+      if (buf.length < 2) return;
+      const fin = (buf[0] & 0x80) !== 0;
+      const opcode = buf[0] & 0x0f;
+      const masked = (buf[1] & 0x80) !== 0;
+      let len = buf[1] & 0x7f;
+      let off = 2;
+      if (len === 126) { if (buf.length < off + 2) return; len = buf.readUInt16BE(off); off += 2; }
+      else if (len === 127) { if (buf.length < off + 8) return; len = Number(buf.readBigUInt64BE(off)); off += 8; }
+      let maskKey = null;
+      if (masked) { if (buf.length < off + 4) return; maskKey = buf.subarray(off, off + 4); off += 4; }
+      if (buf.length < off + len) return;
+      const payload = Buffer.from(buf.subarray(off, off + len));
+      buf = buf.subarray(off + len);
+      if (maskKey) for (let i = 0; i < payload.length; i++) payload[i] ^= maskKey[i % 4];
+      if (opcode === 8) { // close
+        try { socket.write(wsEncode(Buffer.alloc(0), 8)); } catch { /* noop */ }
+        socket.end();
+        cleanup();
+        return;
+      }
+      if (opcode === 9) { try { socket.write(wsEncode(payload, 10)); } catch { /* noop */ } continue; }
+      if (opcode === 10) continue; // pong
+      if (opcode === 0) { fragParts.push(payload); if (!fin) continue; }
+      else if (opcode === 1 || opcode === 2) {
+        if (fin) { fragParts = [payload]; fragOpcode = opcode; }
+        else { fragParts = [payload]; fragOpcode = opcode; continue; }
+      } else continue;
+      const full = Buffer.concat(fragParts);
+      const op = fragOpcode;
+      fragParts = []; fragOpcode = 0;
+      if (op !== 1) continue; // テキスト以外は扱わない
+      let msg;
+      try { msg = JSON.parse(full.toString('utf8')); } catch { client.send({ kind: 'error', error: 'bad json' }); continue; }
+      handleWsApiMessage(client, msg).catch(() => {});
+    }
+  });
+  socket.on('close', cleanup);
+  socket.on('error', cleanup);
+}
 
 // /api/hlui/* は WebUI ↔ server 間が主用途だが、ブリッジが無い環境の
 // __scHLUI が fetch でフォールバックしてくる場合に備え、CORS ヘッダを
@@ -418,6 +576,8 @@ const server = http.createServer(async (req, res) => {
     return send(res, 500, { ok: false, error: String(e && e.message || e) });
   }
 });
+
+server.on('upgrade', handleWsUpgrade);
 
 server.listen(PORT, HOST, () => {
   console.log(`scheadless server on http://${HOST}:${PORT}`);
