@@ -19,8 +19,9 @@ console.log('backup:', backupPath, 'cookies:', before.map(c => c.name).join(',')
 await ctx.addCookies(input.cookies.map(c => ({
   name: c.name,
   value: c.value,
-  url,
   httpOnly: !!c.httpOnly,
+  domain: ".enza.fun",
+  path: "/",
   secure: true,
 })));
 
