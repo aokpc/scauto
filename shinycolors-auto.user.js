@@ -18,7 +18,7 @@
 	if (typeof unsafeWindow === "object") {
 		var window = unsafeWindow;
 	} else {
-		var window = window;
+		var window = globalThis.window;
 	}
 	__scProbe.contexts = [
 		{

@@ -17,7 +17,7 @@ export const DATA_DIR = process.env.BROWSER_TEST_DIR
   : path.join(os.homedir(), 'workspace', 'browser-test');
 
 export const PROFILE_DIR = path.join(DATA_DIR, 'profile');
-export const CHROME_BIN = path.join(DATA_DIR, 'chrome', 'chrome');
+export const CHROME_BIN = process.env.CHROME_BIN || path.join(DATA_DIR, 'chrome', 'chrome');
 export const SNAP_PATH = path.join(DATA_DIR, 'snap.json');
 export const SHOT_PATH = path.join(DATA_DIR, 'session-shot.png');
 export const cookieBackupPath = (stamp) => path.join(DATA_DIR, `cookies-backup-${stamp}.json`);
