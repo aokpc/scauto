@@ -3,9 +3,11 @@
 //   B. ゲート失敗直後 1 秒は、条件が揃っても動かない (クールダウン)
 //   C. 条件が揃えば skill 経路でアイコン→judge[mode] をタップする
 //   D. icon_heart_100 があれば mskill 経路 (tapImage→judge→roulette→閉じタップ)。memory='now' で検証
-//   E. memory='la' (デフォルト) では全員在席の序盤は思い出を温存し通常スキルを撃つ
-//   F. memory='la' で審査員の HP が残りわずかなら、その審査員を LA で仕留める
-//   W. memory='la' で審査員が退場していても、残りの HP が十分なら撃たない
+//   E. memory='la' (デフォルト) では増加幅でゲージ満杯になる審査員がいなければ温存し通常スキルを撃つ
+//   F. memory='la' で増加幅が審査員のゲージを満杯にするなら、その審査員を LA で仕留める
+//   W. memory='la' で満杯になるのが退場した審査員だけなら撃たない
+//   AC. memory='la' で満杯になる審査員が複数なら、旧計算 (自属性 P ステ) 最大の審査員を狙う
+//   AB. スキル選択: 増加幅でゲージ満杯にできる札があれば、旧計算最大の札でその審査員を仕留める
 //   G. trend + plan='auto': 特化が流3位なら流1審査員を狙う
 //   H. plan='spec' なら trend があっても従来どおり judge[mode]
 //   I. 予測アピール: 特化ステが高いと特化札が不一致でも同属性札に勝つ
@@ -161,46 +163,80 @@ assert.ok(taps.some((p) => p.x === 140 && p.y === 220), 'D: judge[mode] をタ�
 assert.ok(taps.some((p) => p.x === 100 && p.y === 100), 'D: 最後に閉じタップ');
 console.log('ok D: mskill 経路');
 
-// E. 思い出 'la': 全員在席の序盤は温存して通常スキルを撃つ
-//    (memoryLaThreshold は残り HP の実数判定なので、全体値 40000 を入れておく:
-//     ゲージ 50% → 残り 20000 > 5000 で温存)
+// 増加幅プレビュー付きスナップショット (Z の gaugeTreeZ と同じ構造)。
+// inc[j] = 審査員 j の増加幅 (現在値 10 固定なので preview = 10 + inc)
+const gaugeLayerT = (alpha, w) => ({
+  texture: { textureCacheIds: ['interesting_gauge.png'] },
+  alpha: alpha, children: [{ bounds: { x: 0, y: 0, width: w, height: 16 } }],
+});
+const gaugeSnapOf = (inc) => {
+  const judgeNode = (j) => {
+    const cur = 10;
+    const container = { children: [gaugeLayerT(0.49, cur + inc[j]), gaugeLayerT(1, cur)] };
+    return { children: [{ children: [{}, {}, container] }] };
+  };
+  return {
+    images: [{ file: 'skill_detail_base.png' }],
+    tree: { children: [{ children: [{ children: [{}, {}, {}, {}, { children: [judgeNode(0), judgeNode(1), judgeNode(2)] }] }] }] },
+    coordinate: { logical: { width: 1136, height: 640 } },
+  };
+};
+const keepTreeE = sandbox.__scProbe.snapshotWithTree;
+
+// E. 思い出 'la': ハートを選択して増加幅を見るが、ゲージ満杯になる
+//    審査員がいなければ温存して通常スキルを撃つ
 sandbox.__scBattle.config.memory = 'la';
-util.judgeInfo = [
-  { cur: 0, max: 40000, attr: 1 },
-  { cur: 0, max: 40000, attr: 2 },
-  { cur: 0, max: 40000, attr: 3 },
-];
+util.judgeInfo = null;
+sandbox.__scProbe.snapshotWithTree = () => gaugeSnapOf([5, 5, 5]);
 taps.length = 0; runCalls.length = 0;
 util.lastfail = Date.now() - 2000;
 await drive(util.run1turn(heartSnap));
-assert.ok(!runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'),
-  'E: 温存中はハートを使わない');
-assert.deepEqual(taps[0], { x: 423.45, y: 584.93 }, 'E: 通常スキルのアイコンをタップ');
+assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'),
+  'E: 増加幅確認のためハートは選択する');
+assert.deepEqual(taps[0], { x: 423.45, y: 584.93 }, 'E: 温存して通常スキルのアイコンをタップ');
 assert.deepEqual(taps[1], { x: 140, y: 220 }, 'E: judge[mode] をタップ');
+assert.ok(!taps.some((p) => p.x === 100 && p.y === 100), 'E: 思い出は撃たない (閉じタップなし)');
 console.log('ok E: 思い出は温存 (la)');
 
-// F. 思い出 'la': 審査員の HP が残りわずか (ゲージ 90%) なら、その審査員を
-//    LA で仕留める (狙いはプラン対象ではなく瀕死の審査員)
+// F. 思い出 'la': 増加幅で judge3 のゲージが満杯になるなら、その審査員を
+//    LA で仕留める (狙いはプラン対象ではなく満杯になる審査員)
+sandbox.__scProbe.snapshotWithTree = () => gaugeSnapOf([5, 5, 90]);
 taps.length = 0; runCalls.length = 0;
 util.lastfail = Date.now() - 2000;
-const lowTree = buildTree(true);
-lowTree.children[0].children[0].children[4].children[2].children[0].children[2].bounds.width = 90;
-await drive(util.run1turn({ images: heartSnap.images, tree: lowTree }));
+await drive(util.run1turn(heartSnap));
 assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'),
-  'F: HP が残りわずかなら思い出を撃つ');
-assert.ok(taps.some((p) => p.x === 240 && p.y === 220), 'F: 瀕死の judge3 をタップ (LA 狙い)');
+  'F: 満杯になる審査員がいれば思い出を撃つ');
+assert.ok(taps.some((p) => p.x === 240 && p.y === 220), 'F: 満杯になる judge3 をタップ (LA 狙い)');
 assert.ok(taps.some((p) => p.x === 100 && p.y === 100), 'F: 最後に閉じタップ');
+assert.ok(!taps.some((p) => p.x === 423.45 && p.y === 584.93), 'F: 通常スキルは撃たない');
 console.log('ok F: 思い出は LA 用に発動 (la)');
 
-// W. 思い出 'la': 審査員が退場していても、残りの HP が十分なら撃たない
+// AC. 思い出 'la': 満杯になる審査員が複数 (judge2 と judge3) なら、
+//     旧計算最大 (自属性 P ステが大きい方 = Vi 200 > Da 50) の judge3 を狙う
+sandbox.__scProbe.snapshotWithTree = () => gaugeSnapOf([5, 90, 90]);
+sandbox.__scBattle.config.stats = { vo: 100, da: 50, vi: 200 };
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn(heartSnap));
+assert.ok(taps.some((p) => p.x === 240 && p.y === 220), 'AC: 自属性ステ最大の judge3 をタップ');
+assert.ok(!taps.some((p) => p.x === 140 && p.y === 220), 'AC: judge2 は狙わない');
+sandbox.__scBattle.config.stats = null;
+console.log('ok AC: 思い出 LA の審査員選択 (旧計算最大)');
+
+// W. 思い出 'la': 増加幅で満杯になるのが退場した審査員 (judge3) だけなら
+//    撃たずに温存し、通常スキルを撃つ
+sandbox.__scProbe.snapshotWithTree = () => gaugeSnapOf([5, 5, 90]);
 taps.length = 0; runCalls.length = 0;
 util.lastfail = Date.now() - 2000;
 const leftTree = buildTree(true);
 leftTree.children[0].children[0].children[4].children[2].children[0].children[2].bounds.x = 0;
 await drive(util.run1turn({ images: heartSnap.images, tree: leftTree }));
-assert.ok(!runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'),
-  'W: 退場だけでは思い出を撃たない');
-console.log('ok W: 退場のみでは温存 (la)');
+assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'),
+  'W: 増加幅確認のためハートは選択する');
+assert.deepEqual(taps[0], { x: 423.45, y: 584.93 }, 'W: 温存して通常スキルのアイコンをタップ');
+assert.ok(!taps.some((p) => p.x === 100 && p.y === 100), 'W: 思い出は撃たない (閉じタップなし)');
+sandbox.__scProbe.snapshotWithTree = keepTreeE;
+console.log('ok W: 満杯が退場審査員のみなら温存 (la)');
 
 // G. trend + plan auto: 特化 (Da) が流3位なら流1 (Vi = judge3) を狙う
 sandbox.__scBattle.config.trend = ['vi', 'vo', 'da'];
@@ -604,29 +640,6 @@ console.log('ok U: 審査員詳細の実数読み取り');
   console.log('ok V: 審査員詳細パース (実機 fixture)');
 }
 
-// X. memoryLaThreshold は残り HP の実数判定: 現在値 = ゲージ割合 × 全体値
-//    (judgeInfo.max) で推定し、残りが 5000 以下なら仕留める。
-//    judge2 は 85% でも残り 10800 で対象外、judge3 は 90% で残り 4000 になり対象
-taps.length = 0; runCalls.length = 0;
-util.lastfail = Date.now() - 2000;
-util.judgeInfo = [
-  { cur: 0, max: 40000, attr: 1 },
-  { cur: 0, max: 72000, attr: 2 },
-  { cur: 0, max: 40000, attr: 3 },
-];
-const hpTree = buildTree(true);
-hpTree.children[0].children[0].children[4].children[1].children[0].children[2].bounds.width = 85;
-hpTree.children[0].children[0].children[4].children[2].children[0].children[2].bounds.width = 90;
-await drive(util.run1turn({ images: heartSnap.images, tree: hpTree }));
-assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'),
-  'X: 残り HP が閾値以下なら思い出を撃つ');
-assert.ok(taps.some((p) => p.x === 240 && p.y === 220),
-  'X: 残り 4000 の judge3 を仕留める');
-assert.ok(!taps.some((p) => p.x === 140 && p.y === 220),
-  'X: 残り 10800 の judge2 は狙わない');
-util.judgeInfo = null;
-console.log('ok X: LA 判定は残り HP の実数ベース');
-
 // Y. trendFromSnap: 各審査員のサブツリーにある trend_order_N から流行順を読む。
 //    trend_order の相対位置はモードで違う (オーディション .../5/0、フェス .../9/0)
 //    ため、judge_image のパスから決めた審査員ルートのプレフィックスで対応付ける
@@ -757,6 +770,27 @@ assert.deepEqual(taps, [
 assert.equal(util.cardReads[0].attr, 1, 'Z3: cardReads 先頭は Vo 札');
 assert.equal(util.cardReads[0].score, 300, 'Z3: score は計算式の値');
 console.log('ok Z3: 増加幅が全一致なら計算式に戻す');
+
+// AB. スキル選択の LA 判定: Vo 札の増加幅が judge1 のゲージを満杯にする
+//     (preview 10+90=100) なら、対象 (Da) の増加幅が最大の Da 札ではなく、
+//     旧計算最大の Vo 札 (100×3倍×Excellent2=600) で judge1 を仕留める
+previewIncZ[0] = { 0: 90, 1: 5, 2: 4 };
+previewIncZ[1] = { 0: 6, 1: 12, 2: 5 };
+previewIncZ[2] = { 0: 4, 1: 3, 2: 9 };
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn({
+  images: ICONS,
+  tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+}));
+assert.deepEqual(taps, [
+  { x: 423.45, y: 584.93 }, { x: 523.45, y: 584.93 }, { x: 623.45, y: 584.93 },
+  { x: 423.45, y: 584.93 }, // 勝ち札 (Vo) の打ち直し
+  { x: 40, y: 220 },        // judge1 (LA 対象)
+], 'AB: 満杯にできる Vo 札で judge1 を仕留める');
+assert.equal(util.cardReads[0].attr, 1, 'AB: cardReads 先頭は Vo 札');
+assert.equal(util.cardReads[0].score, 600, 'AB: score は旧計算 (対 judge1)');
+console.log('ok AB: スキル選択の LA 判定');
 sandbox.__scBattle.config.cardDetail = false;
 sandbox.__scProbe.snapshot = keepSnap;
 sandbox.__scProbe.snapshotWithTree = keepSnapTree;

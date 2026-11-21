@@ -21,10 +21,8 @@ interface ScBattleConfig {
   trend: string[] | null;
   /** P 本人のステータス。札の予測アピール計算用。null なら特化札優先 (従来動作) */
   stats: { vo: number; da: number; vi: number } | null;
-  /** 思い出アピール: la = LA のとどめ用に温存 / now = 溜まったら即撃ち (従来) */
+  /** 思い出アピール: la = 増加幅でゲージ満杯になる時だけ撃つ / now = 溜まったら即撃ち (従来) */
   memory: 'la' | 'now';
-  /** memory='la': 残り HP (実数) がこれ以下になった審査員を LA で仕留める */
-  memoryLaThreshold: number;
   /** 手札を1枚ずつタップして詳細 (実倍率・基礎能力・バフ%) を読み、予測アピールに使う */
   cardDetail: boolean;
   /** 開始時に審査員詳細ダイアログから興味値の実数 (現在/最大) を読む */
@@ -140,11 +138,12 @@ declare class BattleUtil {
   cardReads: ScBattleCardRead[] | null;
 
   run1turn(snap: ScSnapshotWithTree): Promise<void>;
-  shouldMemory(): boolean;
-  /** 審査員の実体力の推定。judgeInfo が無い場合は null */
-  judgeHp(j: number): { cur: number; max: number; remain: number } | null;
-  /** LA で仕留める対象の審査員番号。いなければ null */
-  memoryTarget(): number | null;
+  /**
+   * 思い出の増加幅 (gaugePreviews の戻り) から LA で仕留める対象を選ぶ。
+   * ゲージが満杯になる在席中の審査員のうち、旧計算方式でのダメージが
+   * 最大になる者 (自属性の P ステで近似)。いなければ null
+   */
+  memoryLaJudge(pv: (ScBattleGaugePreview | null)[]): number | null;
   /** スナップショットの trend_order から流行順 (1位→3位の属性コード) を読む。3つ揃わなければ null */
   trendFromSnap(snap: ScSnapshot): string[] | null;
   /** 流行順を読んで config.trend に反映する。読めなければ既存値を残す */
@@ -163,7 +162,8 @@ declare class BattleUtil {
   selectionShown(snap: ScSnapshot): boolean;
   waitSelected(): Promise<boolean>;
   closeJudgeDetail(): Promise<boolean>;
-  mskill(snap: ScSnapshotWithTree): Promise<void>;
+  /** 思い出アピール。撃ったら true、'la' で温存したら false */
+  mskill(snap: ScSnapshotWithTree): Promise<boolean>;
   fetchDeck(): Promise<ScBattleDeckInfo | null>;
   /** fetchDeck の1試行分。last=false の失敗は再試行ログになる */
   fetchDeckAttempt(last: boolean): Promise<ScBattleDeckInfo | null>;

@@ -39,7 +39,7 @@
 		pollMs: 700,     // snapshot を取る間隔
 		maxMinutes: 30,  // ハードリミット (分)。過ぎたら自動停止
 		gamemode: 0,     // 0 = オーディション / 1 = フェス。ツリー path は内部で切り替える
-		// ---- 戦略 (攻略Wikiの定石を反映。詳細は planTarget / shouldMemory)
+		// ---- 戦略 (攻略Wikiの定石を反映。詳細は planTarget / memoryLaJudge)
 		plan: 'auto',    // 審査員の狙い方: 'auto' | 'spec' (従来どおり特化) | 'trend1' | 'trend2'
 		trend: null,     // 流行順 (1位→3位の属性コード。例 ['da','vo','vi'])。
 		// プロデュース中は sc-auto が produceState の流行を渡す。
@@ -47,9 +47,8 @@
 		stats: null,     // P 本人のステータス {vo, da, vi}。札の予測アピール計算用。
 		// プロデュース中は sc-auto が produceState の status を渡す。
 		// null の間は特化札優先 (従来動作)
-		memory: 'la',    // 思い出アピール: 'la' = 審査員の HP が残りわずかな時に撃つ (LA 用) / 'now' = 溜まったら即撃ち (従来)
-		memoryLaThreshold: 8000, // 'la': 仕留め判定の残り体力 (実数)。残り HP がこれ以下に
-		// なった審査員がいたら、その審査員を LA で仕留める
+		memory: 'la',    // 思い出アピール: 'la' = 増加幅で審査員のゲージが満杯になる
+		// 時だけ撃つ (LA 用) / 'now' = 溜まったら即撃ち (従来)
 		cardDetail: true,  // 手札を1枚ずつタップし、詳細 (実倍率・基礎能力・バフ%) を
 		// 読んで予測アピールに使う。アイコンは属性しか表さないため、
 		// 同倍率仮定 (フォールバック) より正確になる
@@ -308,9 +307,9 @@
 			}
 			this.state.turn++;
 			if (!!snap.images.find(e => e.file === "icon_heart_100.png")) {
-				if (this.shouldMemory()) {
+				if (config.memory === 'now') {
 					await this.mskill(snap)
-				} else {
+				} else if (!await this.mskill(snap)) {
 					// 思い出は LA のとどめ用に温存し、このターンは通常スキルで削る
 					await this.skill(snap)
 				}
@@ -321,47 +320,28 @@
 			this.run1turn.locked = false;
 		}
 		/**
-		 * 思い出アピールを撃つべきか。'la' (デフォルト) では LA 用に温存し、
-		 * 審査員の実体力が残りわずかになったら撃つ (memoryTarget 参照)。
-		 * config.memory = 'now' なら従来どおり溜まったら即撃ち。
-		 */
-		shouldMemory() {
-			if (config.memory === 'now') return true;
-			return this.memoryTarget() !== null;
-		}
-		/**
-		 * 審査員の実体力の推定 {cur, max, remain}。全体値 (max) は審査員詳細
-		 * 読みの実数 (judgeInfo) を使い、現在値 (cur) はライブな興味ゲージの
-		 * 割合 (state.judge の幅プロキシ。100 = 満タン) × 全体値で計算する。
-		 * judgeInfo が無い (実体力が分からない) 場合は null を返す。
-		 * @param {number} j 審査員番号 1〜3
-		 */
-		judgeHp(j) {
-			var info = this.judgeInfo && this.judgeInfo[j - 1];
-			if (!info || !(info.max > 0)) return null;
-			var max = info.max;
-			var fill = this.state.judge[j].interesting;
-			var ratio = Math.max(0, Math.min(100, fill)) / 100;
-			var cur = ratio * max;
-			return { cur: cur, max: max, remain: max - cur };
-		}
-		/**
-		 * LA で仕留める対象: 在席中の審査員のうち、残り HP が
-		 * memoryLaThreshold (実数) 以下で、残り HP が最も少ない者。
+		 * 思い出アピールの増加幅 (選択中プレビュー) から、LA で仕留める
+		 * 対象を選ぶ。ゲージが満杯になる (preview がほぼ 100) 在席中の
+		 * 審査員のうち、旧計算方式でのダメージが最大になる者。旧計算では
+		 * 自属性成分が Excellent で二重になるため、自属性の P ステータスが
+		 * 大きい審査員ほどダメージが大きい (サポ分は不明なため P ステで
+		 * 近似する)。stats が無ければ現在値が大きい方を優先する。
 		 * いなければ null。
+		 * @param {({cur: number, preview: number, increase: number}|null)[]} pv
+		 *   gaugePreviews の戻り (審査員順)
 		 * @returns {number|null} 審査員番号 1〜3
 		 */
-		memoryTarget() {
+		memoryLaJudge(pv) {
 			var best = null;
-			var bestRemain = Infinity;
+			var bestVal = -Infinity;
 			for (var j = 1; j <= 3; j++) {
+				var e = pv[j - 1];
+				if (!e || e.preview < 99.9) continue;
 				if (!this.judgePresent(j)) continue;
-				var hp = this.judgeHp(j);
-				if (hp && hp.remain <= config.memoryLaThreshold &&
-					hp.remain < bestRemain) {
-					best = j;
-					bestRemain = hp.remain;
-				}
+				var val = config.stats
+					? [config.stats.vo, config.stats.da, config.stats.vi][j - 1]
+					: e.cur;
+				if (val != null && val > bestVal) { bestVal = val; best = j; }
 			}
 			return best;
 		}
@@ -508,6 +488,7 @@
 			};
 			let skill = null;
 			let tapped = false;
+			let laJudge = null; // LA 判定で決まった審査員 (通常は null = プラン対象)
 			// 札の詳細読み: 手札アイコン (10001〜10003) は属性しか表さず、
 			// 実倍率はタップ後の詳細でしか読めない。各札をタップして詳細
 			// (名前 / 効果文の倍率 / 基礎能力値 / バフ%) を読み、
@@ -552,25 +533,54 @@
 							r.score = r.previews[target - 1].increase;
 						});
 					}
-					reads.sort((x, y) => (y.score - x.score) ||
-						((y.attr === this.mode ? 1 : 0) - (x.attr === this.mode ? 1 : 0)) ||
-						(x.attr - y.attr));
-					skill = reads[0].e;
-					this.cardReads = reads;
-					if (byPreview) {
-						const inc = function (r, j) {
-							return r.previews && r.previews[j] ? r.previews[j].increase : '-';
-						};
-						blog('札詳細(増加幅): ' + reads.map(function (r) {
-							return (r.detail.name || '?') + ' Vo' + inc(r, 0) +
-								'/Da' + inc(r, 1) + '/Vi' + inc(r, 2);
-						}).join(' | '));
+					// LA 判定: 増加幅でいずれかの審査員のゲージが満杯になる
+					// 札があれば、その (札, 審査員) の組の中から旧計算
+					// (基礎×バフ×倍率×Excellent) が最大のものを打つ
+					let laPick = null;
+					for (const r of reads) {
+						if (!r.previews) continue;
+						for (let j = 1; j <= 3; j++) {
+							const pvj = r.previews[j - 1];
+							if (!pvj || pvj.preview < 99.9) continue;
+							if (!this.judgePresent(j)) continue;
+							const s = r.detail.base * (1 + r.detail.buff / 100) *
+								r.detail.multiplier * (r.attr === j ? 2 : 1);
+							if (!laPick || s > laPick.score) {
+								laPick = { r: r, judge: j, score: s };
+							}
+						}
+					}
+					if (laPick) {
+						laPick.r.score = laPick.score;
+						skill = laPick.r.e;
+						laJudge = laPick.judge;
+						this.cardReads = [laPick.r].concat(reads.filter(function (r) {
+							return r !== laPick.r;
+						}));
+						blog('LA: 審査員' + laPick.judge + ' を ' +
+							(laPick.r.detail.name || '?') + ' で仕留める (旧計算 ' +
+							Math.round(laPick.score) + ')');
 					} else {
-						blog('札詳細: ' + reads.map(function (r) {
-							return (r.detail.name || '?') + ' ' + r.detail.multiplier + '倍/' +
-								r.detail.base + (r.detail.buff ? '+' + r.detail.buff + '%' : '') +
-								'=' + Math.round(r.score);
-						}).join(' | '));
+						reads.sort((x, y) => (y.score - x.score) ||
+							((y.attr === this.mode ? 1 : 0) - (x.attr === this.mode ? 1 : 0)) ||
+							(x.attr - y.attr));
+						skill = reads[0].e;
+						this.cardReads = reads;
+						if (byPreview) {
+							const inc = function (r, j) {
+								return r.previews && r.previews[j] ? r.previews[j].increase : '-';
+							};
+							blog('札詳細(増加幅): ' + reads.map(function (r) {
+								return (r.detail.name || '?') + ' Vo' + inc(r, 0) +
+									'/Da' + inc(r, 1) + '/Vi' + inc(r, 2);
+							}).join(' | '));
+						} else {
+							blog('札詳細: ' + reads.map(function (r) {
+								return (r.detail.name || '?') + ' ' + r.detail.multiplier + '倍/' +
+									r.detail.base + (r.detail.buff ? '+' + r.detail.buff + '%' : '') +
+									'=' + Math.round(r.score);
+							}).join(' | '));
+						}
 					}
 					// 読み終わった時点で最後の札が選択中。勝ち札が別なら打ち直す
 					if (skill !== skills[skills.length - 1]) {
@@ -623,7 +633,7 @@
 					return;
 				}
 			}
-			await this.tapJudge(snap)
+			await this.tapJudge(snap, laJudge || undefined)
 			await sleep(700);
 			await this.timingGauge();
 			await sleep(3000);
@@ -862,6 +872,15 @@
 			await sleep(300);
 			return true;
 		}
+		/**
+		 * 思い出アピールを撃つ。'now' では即撃ち。'la' (デフォルト) では
+		 * ハートを選択して増加幅 (プレビュー) を読み、ゲージが満杯になる
+		 * 審査員がいる時だけその審査員を狙って撃つ。いなければ撃たずに
+		 * false を返し、呼び出し側が通常スキルに切り替える (思い出ゲージ
+		 * は消費されない)。
+		 * @param {ScSnapshotWithTree} snap
+		 * @returns {Promise<boolean>} 撃ったら true、温存したら false
+		 */
 		async mskill(snap) {
 			await __scProbe.run([{ tapImage: "icon_heart_100.png" }])
 			// スキル札と同じ対策: ハートのタップが処理されず未選択のまま
@@ -875,15 +894,18 @@
 					await this.closeJudgeDetail();
 					this.lastfail = Date.now();
 					blog('思い出アピールの選択が確認できないため、見送る');
-					return;
+					return true;
 				}
 			}
-			// LA 用に撃つ場合は、HP が残りわずかな審査員を直接仕留めにいく
-			var laTarget = this.memoryTarget();
-			if (laTarget !== null) {
-				var hp = this.judgeHp(laTarget);
-				blog('LA 狙い: 審査員' + laTarget + ' (残り HP 約 ' +
-					Math.round(hp.remain) + ' / ' + hp.max + ')');
+			var laTarget = null;
+			if (config.memory !== 'now') {
+				var pv = this.gaugePreviews(snapNow());
+				laTarget = pv ? this.memoryLaJudge(pv) : null;
+				if (laTarget === null) {
+					blog('思い出は温存 (増加幅でゲージ満杯になる審査員なし)');
+					return false;
+				}
+				blog('LA 狙い: 審査員' + laTarget + ' (増加幅でゲージ満杯)');
 			}
 			await this.tapJudge(snap, laTarget || undefined)
 			await sleep(500);
@@ -891,7 +913,7 @@
 			await sleep(2000);
 			await __scProbe.tap({ x: 100, y: 100 });
 			await sleep(3000);
-
+			return true;
 		}
 		/**
 		 * 使用中のキャラとデッキを、一時停止 > スキルタブから取得する。
