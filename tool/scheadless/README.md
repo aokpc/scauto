@@ -24,6 +24,17 @@ BAAS 風のタスク実行も備える:
   ログはタスクログ欄に流れ、結果 JSON が完了行に出る。キュー停止は
   次のタスクへ進まないだけ (実行中のツール自体は止まらない)。
   `scripts/` にツールを足すと一覧に自動で並ぶ。
+- **ツール引数 (args)**: ツール関数に `.args` プロパティ (キー → 型記法
+  文字列) があると、その入力フォームがツールの下に表示され、実行時に
+  解決済みの値が `ctx.args` で渡る。記法は `"bool"` / `"bool[true]"` /
+  `"number"` / `"number[0,slider,0,1,10]"` ([規定値, slider, min, step,
+  max]) / `"string"` / `"string[A,select,A,B,C]"` ([規定値, select,
+  候補...]) で、`[...]` の先頭が規定値。キーを `SECTION_NAME` の形に
+  すると SECTION ごとの枠 (fieldset) に分かれる ("_" 無しは無名枠)。
+  bool はトグルボタン、slider はスライダー、select はセレクトで表示する。
+  入力値はブラウザの localStorage (`scheadless.toolArgs.v1`) にツール
+  ごとに保存され、規定値を上書きする。「規定値に戻す」で保存分を消す。
+  例: `claimAllTool.args = { mission: 'bool[true]', present: 'bool[true]' }`。
 - **自動化 (sc-auto)**: 開始/停止ボタンと状態表示 (実行中、ticks、
   シーズン/残り週/fans、最新ログ)。状態は 5 秒ごとに取得する。
 - **画面の自動更新**: チェックすると 5 秒ごとに shot を取り直す

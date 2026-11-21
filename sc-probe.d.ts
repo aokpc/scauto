@@ -279,8 +279,28 @@ interface ScToolContext {
   log: (msg: string) => void;
 }
 
-/** __scProbe.tools に登録するユーザー定義関数。Promise を返せば完了まで待つ */
-type ScToolFn = (ctx: ScToolContext) => unknown;
+/**
+ * ツール関数の引数宣言 (関数の .args プロパティ)。キー → 型記法文字列。
+ * キーを SECTION_NAME の形 (最初の "_" までが SECTION) にすると、
+ * scheadless WebUI では SECTION ごとの枠に分かれて表示される。
+ * 型記法: "TYPE" または "TYPE[規定値,...]" ([...] の先頭が規定値で、
+ * WebUI の入力値は localStorage に保存され規定値を上書きする)。
+ *   "bool" / "bool[true]" / "number" / "number[5]" /
+ *   "number[0,slider,0,1,10]" ([規定値, slider, min, step, max]) /
+ *   "string" / "string[abc]" /
+ *   "string[A,select,A,B,C]" ([規定値, select, 候補...])
+ */
+type ScToolArgsSpec = Record<string, string>;
+
+/**
+ * __scProbe.tools に登録するユーザー定義関数。Promise を返せば完了まで待つ。
+ * .args プロパティに引数宣言 (ScToolArgsSpec) を付けると、scheadless
+ * WebUI が入力フォームを生成し、解決済みの値を ctx.args で渡す。
+ */
+interface ScToolFn {
+  (ctx: ScToolContext): unknown;
+  args?: ScToolArgsSpec;
+}
 
 interface ScToolStep extends ScStepBase {
   /** __scProbe.tools に登録した関数の名前 */

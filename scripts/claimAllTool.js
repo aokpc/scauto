@@ -21,10 +21,17 @@
 /**
  * プレゼント + ミッションの一括受取。
  * fes ミッションは仕様上受け取れないため対象外。
+ * 引数は claimAllTool.args で宣言する (型記法は sc-tools.d.ts 参照)。
+ * ctx.args の値が入る: { mission?: boolean, present?: boolean }。
+ * 省略された項目は args の規定値 (どちらも true) で補う。
  * @param {ScToolContext} ctx
  * @returns {Promise<ScClaimAllResult>}
  */
 async function claimAllTool(ctx) {
+	/** @type {{ mission?: boolean, present?: boolean }} */
+	var args = (ctx && ctx.args) || {};
+	var doMission = args.mission !== false;
+	var doPresent = args.present !== false;
 	function sleepMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 	var log = (ctx && ctx.log) || function (m) {
 		var c = null;
@@ -75,24 +82,28 @@ async function claimAllTool(ctx) {
 	}
 
 	var result = { presents: 0, missions: {} };
-	// ---- プレゼント
-	var presentBtn = claimFindBtn(__scProbe.snapshot(), claimBtnIs('presentButton'));
-	if (!presentBtn) { log('claimAll: presentButton がない (ホームから開始してください)'); return result; }
-	await __scProbe.tap(presentBtn.center);
-	await claimWaitBtn(claimBtnIs('btnAllReceive'), 20);
-	for (var i = 0; i < 5; i++) {
-		var s = __scProbe.snapshot();
-		if (!claimFindBtn(s, claimBtnIs('btnReceive'))) break;
-		var all = claimFindBtn(s, claimBtnIs('btnAllReceive'));
-		if (!all) break;
-		await __scProbe.tap(all.center);
-		result.presents++;
-		await sleepMs(2500);
-		await claimCloseDialog();
-		await sleepMs(1000);
+	log('claimAll: 開始 present=' + doPresent + ' mission=' + doMission);
+	// ---- プレゼント (args.present が false のときは丸ごとスキップ)
+	if (doPresent) {
+		var presentBtn = claimFindBtn(__scProbe.snapshot(), claimBtnIs('presentButton'));
+		if (!presentBtn) { log('claimAll: presentButton がない (ホームから開始してください)'); return result; }
+		await __scProbe.tap(presentBtn.center);
+		await claimWaitBtn(claimBtnIs('btnAllReceive'), 20);
+		for (var i = 0; i < 5; i++) {
+			var s = __scProbe.snapshot();
+			if (!claimFindBtn(s, claimBtnIs('btnReceive'))) break;
+			var all = claimFindBtn(s, claimBtnIs('btnAllReceive'));
+			if (!all) break;
+			await __scProbe.tap(all.center);
+			result.presents++;
+			await sleepMs(2500);
+			await claimCloseDialog();
+			await sleepMs(1000);
+		}
+		await claimBackToHome();
 	}
-	await claimBackToHome();
-	// ---- ミッション
+	// ---- ミッション (args.mission が false のときは丸ごとスキップ)
+	if (!doMission) { log('claimAll: 完了 ' + JSON.stringify(result)); return result; }
 	var missionBtn = claimFindBtn(__scProbe.snapshot(), claimBtnIs('missionButton'));
 	if (!missionBtn) { log('claimAll: missionButton がない'); return result; }
 	await __scProbe.tap(missionBtn.center);
@@ -125,3 +136,12 @@ async function claimAllTool(ctx) {
 	log('claimAll: 完了 ' + JSON.stringify(result));
 	return result;
 }
+
+// 引数宣言 (scheadless WebUI が読み取り、入力フォームを生成する)。
+// 記法: "TYPE" または "TYPE[規定値,...]" (詳細は sc-tools.d.ts の
+// ScToolArgsSpec のコメント参照)。キーを SECTION_NAME の形にすると
+// WebUI では SECTION ごとの枠に分かれて表示される。
+claimAllTool.args = {
+	mission: 'bool[true]',
+	present: 'bool[true]',
+};

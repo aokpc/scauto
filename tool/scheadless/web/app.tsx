@@ -14,6 +14,83 @@ interface SessionInfo {
 const LOGICAL_W = 1136;
 const LOGICAL_H = 640;
 
+// ---- ツール引数 (tools 関数の .args プロパティ) ---------------------------
+// 宣言はキー → 型記法文字列: "bool" / "bool[true]" / "number" /
+// "number[0,slider,0,1,10]" ([規定値, slider, min, step, max]) /
+// "string" / "string[A,select,A,B,C]" ([規定値, select, 候補...])。
+// キーが SECTION_NAME の形なら SECTION ごとに枠で表示する。
+// 入力値は localStorage に保存し、宣言側の規定値を上書きする。
+type ArgValue = boolean | number | string;
+
+interface ArgSpec {
+  key: string;
+  section: string; // '' = 無名セクション
+  name: string;
+  type: 'bool' | 'number' | 'string';
+  def: ArgValue;
+  control?: 'slider' | 'select';
+  min?: number;
+  step?: number;
+  max?: number;
+  options?: string[];
+}
+
+interface ToolInfo {
+  name: string;
+  args: ArgSpec[] | null; // null = 引数宣言なし
+}
+
+const LS_ARGS_KEY = 'scheadless.toolArgs.v1';
+
+function parseArgSpec(key: string, raw: string): ArgSpec {
+  const us = key.indexOf('_');
+  const section = us > 0 ? key.slice(0, us) : '';
+  const name = us > 0 ? key.slice(us + 1) : key;
+  const m = /^\s*(\w+)\s*(?:\[([\s\S]*)\])?\s*$/.exec(String(raw));
+  const typeName = (m ? m[1] : 'string').toLowerCase();
+  const tokens = m && m[2] !== undefined ? m[2].split(',').map((s) => s.trim()) : [];
+  const spec: ArgSpec = { key, section, name, type: 'string', def: '' };
+  if (typeName === 'bool') {
+    spec.type = 'bool';
+    spec.def = tokens.length ? tokens[0] === 'true' || tokens[0] === '1' : false;
+  } else if (typeName === 'number') {
+    spec.type = 'number';
+    spec.def = tokens.length && tokens[0] !== '' ? Number(tokens[0]) : 0;
+    if (tokens[1] === 'slider') {
+      spec.control = 'slider';
+      if (tokens[2] !== undefined && tokens[2] !== '') spec.min = Number(tokens[2]);
+      if (tokens[3] !== undefined && tokens[3] !== '') spec.step = Number(tokens[3]);
+      if (tokens[4] !== undefined && tokens[4] !== '') spec.max = Number(tokens[4]);
+    }
+  } else {
+    spec.type = 'string';
+    spec.def = tokens.length ? tokens[0] : '';
+    if (tokens[1] === 'select') {
+      spec.control = 'select';
+      spec.options = tokens.slice(2);
+    }
+  }
+  return spec;
+}
+
+function parseToolArgs(args: Record<string, string> | null | undefined): ArgSpec[] | null {
+  if (!args || typeof args !== 'object') return null;
+  const keys = Object.keys(args);
+  if (!keys.length) return null;
+  return keys.map((k) => parseArgSpec(k, args[k]));
+}
+
+// localStorage の保存値 (tool名 → { キー: 値 }) を読む
+function loadStoredArgs(): Record<string, Record<string, ArgValue>> {
+  try {
+    const v = JSON.parse(localStorage.getItem(LS_ARGS_KEY) || '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch { return {}; }
+}
+function saveStoredArgs(all: Record<string, Record<string, ArgValue>>) {
+  try { localStorage.setItem(LS_ARGS_KEY, JSON.stringify(all)); } catch { /* 保存できなくても動く */ }
+}
+
 async function api(method: string, path: string, body?: unknown): Promise<any> {
   const res = await fetch(path, {
     method,
@@ -34,13 +111,14 @@ function App() {
   const [busy, setBusy] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
   // ---- タスク (BAAS 風: tools を選んで順次実行、ログを流す)
-  const [tools, setTools] = useState<string[]>([]);
+  const [tools, setTools] = useState<ToolInfo[]>([]);
   const [selected, setSelected] = useState<string[]>(['claimAll']);
   const [queue, setQueue] = useState<{ name: string; state: string }[]>([]);
   const [taskRunning, setTaskRunning] = useState(false);
   const [taskLog, setTaskLog] = useState<string[]>([]);
   const [autoStatus, setAutoStatus] = useState<any>(null);
   const [autoShot, setAutoShot] = useState(false);
+  const [storedArgs, setStoredArgs] = useState<Record<string, Record<string, ArgValue>>>(loadStoredArgs);
   const runTokenRef = useRef(0);
 
   const ready = session?.state === 'ready';
@@ -107,8 +185,12 @@ function App() {
     setTaskLog((prev) => [...prev.slice(-299), new Date().toTimeString().slice(0, 8) + ' ' + line]);
 
   const loadTools = async () => {
-    const names = await cmdEval('Object.keys((window.__scProbe && __scProbe.tools) || {})');
-    if (Array.isArray(names)) setTools(names);
+    const list = await cmdEval(
+      '(function(){ var t = (window.__scProbe && __scProbe.tools) || {};' +
+      ' return Object.keys(t).map(function(k){ return { name: k, args: (t[k] && t[k].args) || null }; }); })()');
+    if (Array.isArray(list)) {
+      setTools(list.map((t: any) => ({ name: String(t.name), args: parseToolArgs(t.args) })));
+    }
   };
   useEffect(() => { if (ready) loadTools(); else { setTools([]); setAutoStatus(null); } }, [ready]);
   // 画面の自動更新 (ライブビュー)
@@ -130,16 +212,44 @@ function App() {
     return () => { alive = false; clearInterval(t); };
   }, [ready]);
 
-  const taskStartJs = (name: string) =>
-    '(function(){ var name = ' + JSON.stringify(name) + ';' +
-    ' var t = window.__scTask = { name: name, state: "running", log: [], startedAt: Date.now() };' +
-    ' Promise.resolve().then(function(){ return __scProbe.tools[name]({ log: function(m){ t.log.push(String(m)); } }); })' +
+  // ---- 引数の解決 (規定値 → localStorage 保存値で上書き)
+  const argValue = (tool: ToolInfo, spec: ArgSpec): ArgValue => {
+    const stored = storedArgs[tool.name];
+    return stored && spec.key in stored ? stored[spec.key] : spec.def;
+  };
+  const resolvedArgs = (tool: ToolInfo): Record<string, ArgValue> => {
+    const outArg: Record<string, ArgValue> = {};
+    (tool.args || []).forEach((s) => { outArg[s.key] = argValue(tool, s); });
+    return outArg;
+  };
+  const setArgValue = (tool: ToolInfo, spec: ArgSpec, value: ArgValue) => {
+    setStoredArgs((prev) => {
+      const next = { ...prev, [tool.name]: { ...(prev[tool.name] || {}), [spec.key]: value } };
+      saveStoredArgs(next);
+      return next;
+    });
+  };
+  const resetArgs = (tool: ToolInfo) => {
+    setStoredArgs((prev) => {
+      const next = { ...prev };
+      delete next[tool.name];
+      saveStoredArgs(next);
+      return next;
+    });
+  };
+  const hasOverride = (tool: ToolInfo) =>
+    !!storedArgs[tool.name] && Object.keys(storedArgs[tool.name]).length > 0;
+
+  const taskStartJs = (name: string, args: Record<string, ArgValue>) =>
+    '(function(){ var name = ' + JSON.stringify(name) + '; var args = ' + JSON.stringify(args) + ';' +
+    ' var t = window.__scTask = { name: name, args: args, state: "running", log: [], startedAt: Date.now() };' +
+    ' Promise.resolve().then(function(){ return __scProbe.tools[name]({ args: args, log: function(m){ t.log.push(String(m)); } }); })' +
     ' .then(function(r){ t.state = "done"; t.result = (r === undefined ? null : r); },' +
     ' function(e){ t.state = "error"; t.error = String(e && e.message || e); });' +
     ' return "started"; })()';
 
   const runQueue = async () => {
-    const names = tools.filter((t) => selected.includes(t));
+    const names = tools.map((t) => t.name).filter((t) => selected.includes(t));
     if (!names.length || taskRunning) return;
     const token = ++runTokenRef.current;
     setTaskRunning(true);
@@ -147,11 +257,13 @@ function App() {
     for (let i = 0; i < names.length; i++) {
       if (runTokenRef.current !== token) break;
       const name = names[i];
+      const tool = tools.find((t) => t.name === name)!;
+      const args = resolvedArgs(tool);
       setQueue((q) => q.map((e, j) => (j === i ? { ...e, state: '実行中' } : e)));
-      pushLog('--- タスク開始: ' + name);
+      pushLog('--- タスク開始: ' + name + (tool.args ? ' args=' + JSON.stringify(args) : ''));
       let finalState = 'エラー';
       try {
-        const started = await cmdEval(taskStartJs(name));
+        const started = await cmdEval(taskStartJs(name, args));
         if (started !== 'started') throw new Error('開始できませんでした: ' + String(started));
         let lastLog = 0;
         const deadline = Date.now() + 10 * 60 * 1000;
@@ -203,6 +315,90 @@ function App() {
     });
   };
 
+  // ---- 引数フォーム (SECTION ごとに枠、型ごとにコントロール)
+  const renderArgField = (tool: ToolInfo, spec: ArgSpec) => {
+    const v = argValue(tool, spec);
+    const disabled = taskRunning;
+    if (spec.type === 'bool') {
+      const on = v === true;
+      return (
+        <div class="arg-row" key={spec.key}>
+          <span class="arg-name">{spec.name}</span>
+          <button type="button" class={`toggle ${on ? 'on' : 'off'}`} disabled={disabled}
+            onClick={() => setArgValue(tool, spec, !on)}>{on ? 'ON' : 'OFF'}</button>
+          <span class="meta">規定値 {spec.def === true ? 'ON' : 'OFF'}</span>
+        </div>
+      );
+    }
+    if (spec.type === 'number' && spec.control === 'slider') {
+      return (
+        <div class="arg-row" key={spec.key}>
+          <span class="arg-name">{spec.name}</span>
+          <input type="range" min={spec.min} max={spec.max} step={spec.step} disabled={disabled}
+            value={Number(v)}
+            onInput={(e) => setArgValue(tool, spec, Number((e.target as HTMLInputElement).value))} />
+          <span class="arg-val">{String(v)}</span>
+          <span class="meta">規定値 {String(spec.def)}</span>
+        </div>
+      );
+    }
+    if (spec.type === 'number') {
+      return (
+        <div class="arg-row" key={spec.key}>
+          <span class="arg-name">{spec.name}</span>
+          <input type="number" disabled={disabled} value={Number(v)}
+            onInput={(e) => setArgValue(tool, spec, Number((e.target as HTMLInputElement).value))} />
+          <span class="meta">規定値 {String(spec.def)}</span>
+        </div>
+      );
+    }
+    if (spec.control === 'select') {
+      return (
+        <div class="arg-row" key={spec.key}>
+          <span class="arg-name">{spec.name}</span>
+          <select disabled={disabled} value={String(v)}
+            onChange={(e) => setArgValue(tool, spec, (e.target as HTMLSelectElement).value)}>
+            {(spec.options || []).map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+          <span class="meta">規定値 {String(spec.def)}</span>
+        </div>
+      );
+    }
+    return (
+      <div class="arg-row" key={spec.key}>
+        <span class="arg-name">{spec.name}</span>
+        <input type="text" disabled={disabled} value={String(v)}
+          onInput={(e) => setArgValue(tool, spec, (e.target as HTMLInputElement).value)} />
+        <span class="meta">規定値 {String(spec.def)}</span>
+      </div>
+    );
+  };
+
+  const renderToolArgs = (tool: ToolInfo) => {
+    if (!tool.args) return null;
+    const sections: { section: string; specs: ArgSpec[] }[] = [];
+    tool.args.forEach((s) => {
+      let g = sections.find((x) => x.section === s.section);
+      if (!g) { g = { section: s.section, specs: [] }; sections.push(g); }
+      g.specs.push(s);
+    });
+    return (
+      <div class="tool-args">
+        {sections.map((g) => (
+          <fieldset class="arg-section" key={g.section || '(none)'}>
+            {g.section ? <legend>{g.section}</legend> : null}
+            {g.specs.map((s) => renderArgField(tool, s))}
+          </fieldset>
+        ))}
+        <div class="row">
+          <button type="button" disabled={taskRunning || !hasOverride(tool)}
+            onClick={() => resetArgs(tool)}>規定値に戻す</button>
+          <span class="meta">入力値はこのブラウザの localStorage に保存され、規定値を上書きします</span>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <main>
       <header>
@@ -243,18 +439,21 @@ function App() {
         <h2>タスク (__scProbe.tools から選択して順次実行)</h2>
         {tools.length
           ? <div>
-              {tools.map((name) => (
-                <label key={name} style="display:block;margin:2px 0">
-                  <input type="checkbox" checked={selected.includes(name)} disabled={taskRunning}
-                    onChange={() => toggleSelect(name)} /> {name}
-                  {queue.find((q) => q.name === name) &&
-                    <span class="meta"> — {queue.find((q) => q.name === name)!.state}</span>}
-                </label>
+              {tools.map((tool) => (
+                <div key={tool.name} class="tool-item">
+                  <label style="display:block;margin:2px 0">
+                    <input type="checkbox" checked={selected.includes(tool.name)} disabled={taskRunning}
+                      onChange={() => toggleSelect(tool.name)} /> {tool.name}
+                    {queue.find((q) => q.name === tool.name) &&
+                      <span class="meta"> — {queue.find((q) => q.name === tool.name)!.state}</span>}
+                  </label>
+                  {renderToolArgs(tool)}
+                </div>
               ))}
             </div>
           : <p class="meta">{ready ? 'ツールが登録されていません' : 'セッションが起動していません'}</p>}
         <div class="row" style="margin-top:8px">
-          <button onClick={runQueue} disabled={!ready || taskRunning || !tools.some((t) => selected.includes(t))}>選択タスクを実行</button>
+          <button onClick={runQueue} disabled={!ready || taskRunning || !tools.some((t) => selected.includes(t.name))}>選択タスクを実行</button>
           <button onClick={stopQueue} disabled={!taskRunning}>キュー停止</button>
           <button onClick={loadTools} disabled={!ready || taskRunning}>一覧を更新</button>
           <span class="meta">scripts/ にツールを足すと、ここに自動で並びます</span>

@@ -92,6 +92,11 @@ vm.runInContext(src, sandbox);
 assert.equal(typeof sandbox.__scProbe.tools.claimAllTool, 'function', 'tools.claimAllTool が登録されている');
 assert.equal(sandbox.__scProbe.tools.claimAll, sandbox.__scProbe.tools.claimAllTool,
   'tools.claimAll は claimAllTool の別名');
+// args プロパティ (引数宣言): WebUI がフォーム生成に使う
+assert.equal(sandbox.__scProbe.tools.claimAllTool.args.mission, 'bool[true]', 'args.mission は bool[true]');
+assert.equal(sandbox.__scProbe.tools.claimAllTool.args.present, 'bool[true]', 'args.present は bool[true]');
+assert.equal(sandbox.__scProbe.tools.claimAll.args, sandbox.__scProbe.tools.claimAllTool.args,
+  '別名からも同じ args が見える');
 const result = await sandbox.__scProbe.tools.claimAll({ log: () => {} });
 
 assert.equal(result.presents, 1, 'プレゼントは 1 バッチ受け取る');
@@ -100,4 +105,31 @@ assert.deepEqual(result.missions, { daily: 1, weekly: 0, normal: 1, special: 0, 
 assert.ok(!tapCalls.some((p) => p.x === 90 && p.y === 262), 'fes タブ (90,262) は開かない');
 assert.equal(screen, 'home', '最後はホームに戻る');
 console.log('ok: claimAll (presents / missions / fes スキップ / ホーム復帰)');
+
+// args.present=false: プレゼントを丸ごとスキップしてミッションだけ実行
+screen = 'home'; tapCalls.length = 0;
+const r2 = await sandbox.__scProbe.tools.claimAll({ log: () => {}, args: { present: false } });
+assert.equal(r2.presents, 0, 'present=false でプレゼント 0');
+assert.deepEqual(r2.missions, { daily: 1, weekly: 0, normal: 1, special: 0, event: 0 }, 'present=false でもミッションは実行');
+assert.ok(!tapCalls.some((p) => p.x === 57 && p.y === 161), 'present=false で presentButton を押さない');
+assert.equal(screen, 'home', 'present=false でも最後はホームに戻る');
+console.log('ok: claimAll args present=false');
+
+// args.mission=false: ミッションを丸ごとスキップしてプレゼントだけ実行
+screen = 'home'; tapCalls.length = 0;
+const r3 = await sandbox.__scProbe.tools.claimAll({ log: () => {}, args: { mission: false } });
+assert.equal(r3.presents, 1, 'mission=false でプレゼントは実行');
+assert.deepEqual(r3.missions, {}, 'mission=false でミッション結果は空');
+assert.ok(!tapCalls.some((p) => p.x === 57 && p.y === 374), 'mission=false で missionButton を押さない');
+assert.ok(!tapCalls.some((p) => p.x === 90), 'mission=false でミッションタブを開かない');
+assert.equal(screen, 'home', 'mission=false でも最後はホームに戻る');
+console.log('ok: claimAll args mission=false');
+
+// 両方 false: 何もしない
+screen = 'home'; tapCalls.length = 0;
+const r4 = await sandbox.__scProbe.tools.claimAll({ log: () => {}, args: { mission: false, present: false } });
+assert.equal(r4.presents, 0, '両方 false でプレゼント 0');
+assert.deepEqual(r4.missions, {}, '両方 false でミッション空');
+assert.equal(tapCalls.length, 0, '両方 false でタップしない');
+console.log('ok: claimAll args 両方 false');
 console.log('CLAIM-ALL TESTS PASSED');
