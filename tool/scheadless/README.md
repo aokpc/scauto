@@ -140,6 +140,11 @@ node client.mjs stop
 
 ## 注意
 
+- enza-session はイベントログを `DATA_DIR/session.log` に追記する
+  (ページの console、ネットワーク失敗/エラー応答、pageerror、
+  コマンドエラー、セッション開始/終了マーカー。各行 JSON + 時刻)。
+  同じイベントは従来通り stdout にも流れ、server の logTail にも入る。
+  コマンド応答そのもの (shotData の base64 等) は記録しない。
 - 認証なし・127.0.0.1 のみ。外部に公開しないこと。
 - セッションは単一。同時に2つは起動しない。
 - /cookies はプロファイルロックのためセッション停止中のみ実行可 (409 を返す)。

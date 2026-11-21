@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import readline from 'node:readline';
 import {
-  PROFILE_DIR, CHROME_BIN, SNAP_PATH, SHOT_PATH,
+  PROFILE_DIR, CHROME_BIN, SNAP_PATH, SHOT_PATH, LOG_PATH,
   PROBE_PATH, BATTLE_PATH, AUTO_PATH, TOOLS_PATH, NODRAW_PATH, HLUI_PATH, DB_PATH
 } from './paths.mjs';
 
@@ -23,6 +23,22 @@ function withTimeout(p, ms, label) {
     p,
     new Promise((_, rej) => setTimeout(() => rej(new Error('timeout: ' + label)), ms)),
   ]);
+}
+
+// ---- イベントログのファイル出力 (DATA_DIR/session.log へ追記)
+// ページの console / ネットワーク失敗 / pageerror 等の「イベント行」を
+// stdout (scheadless の logTail 用) とファイルの両方へ流す。
+// コマンド応答 (shotData の base64 等) は対象外 — 肥大化を避ける。
+const logStream = fs.createWriteStream(LOG_PATH, { flags: 'a' });
+logStream.on('error', () => { /* ログが書けなくてもドライバは止めない */ });
+function logToFile(obj) {
+  try {
+    logStream.write(JSON.stringify({ at: new Date().toISOString(), ...obj }) + '\n');
+  } catch { /* noop */ }
+}
+function emit(obj) {
+  console.log(JSON.stringify(obj));
+  logToFile(obj);
 }
 
 // プロキシ経由では 127.0.0.1:8080 (scheadless / __scHLUI の中継先) に
@@ -85,13 +101,16 @@ try {
 } catch (e) {
   process.stderr.write('hlui bridge expose failed: ' + String(e) + '\n');
 }
-// ネットワーク診断ログ: 失敗/エラー応答とページエラーのみ stdout に流す (開始ログは量が多すぎるため落とした)
-page.on('requestfailed', (r) => console.log(JSON.stringify({ net: 'failed', err: r.failure()?.errorText, url: r.url().slice(0, 130) })));
-page.on('response', (r) => { if (r.status() >= 400) console.log(JSON.stringify({ net: 'bad', status: r.status(), url: r.url().slice(0, 130) })); });
-page.on('pageerror', (e) => console.log(JSON.stringify({ net: 'pageerror', msg: String(e).slice(0, 200) })));
+// 診断ログ: ページの console、ネットワーク失敗/エラー応答、ページエラーを
+// stdout と session.log の両方へ流す (リクエスト開始ログは量が多すぎるため落とした)
+page.on('console', (m) => emit({ console: m.type(), text: m.text().slice(0, 500) }));
+page.on('requestfailed', (r) => emit({ net: 'failed', err: r.failure()?.errorText, url: r.url().slice(0, 130) }));
+page.on('response', (r) => { if (r.status() >= 400) emit({ net: 'bad', status: r.status(), url: r.url().slice(0, 130) }); });
+page.on('pageerror', (e) => emit({ net: 'pageerror', msg: String(e).slice(0, 200) }));
 if (!page.url().includes('shinycolors')) {
   await page.goto('https://shinycolors.enza.fun/home', { waitUntil: 'domcontentloaded', timeout: 60000 });
 }
+logToFile({ session: 'start', url: page.url() });
 console.log(JSON.stringify({ ready: true, url: page.url() }));
 
 async function canvasBox() {
@@ -285,8 +304,10 @@ for await (const line of rl) {
     const r = await handle(c);
     console.log(JSON.stringify({ id: c.id ?? null, ...r }));
   } catch (e) {
+    logToFile({ cmdError: c.cmd, error: String(e).slice(0, 300) });
     console.log(JSON.stringify({ id: c.id ?? null, error: String(e).slice(0, 300) }));
   }
 }
+logToFile({ session: 'end' });
 await ctx.close();
 console.log(JSON.stringify({ bye: true }));
