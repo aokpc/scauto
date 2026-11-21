@@ -23,6 +23,7 @@ export const SHOT_PATH = path.join(DATA_DIR, 'session-shot.png');
 export const cookieBackupPath = (stamp) => path.join(DATA_DIR, `cookies-backup-${stamp}.json`);
 
 export const PROBE_PATH = path.join(REPO_ROOT, 'shinycolors-pixi-probe.user.js');
+export const PROBE_PATH = path.join(REPO_ROOT, 'shinycolors-db.user.js');
 export const BATTLE_PATH = path.join(REPO_ROOT, 'shinycolors-battle.user.js');
 export const AUTO_PATH = path.join(REPO_ROOT, 'shinycolors-auto.user.js');
 export const TOOLS_PATH = path.join(REPO_ROOT, 'shinycolors-tools.user.js');

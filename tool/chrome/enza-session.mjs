@@ -6,12 +6,13 @@ import fs from 'node:fs';
 import readline from 'node:readline';
 import {
   PROFILE_DIR, CHROME_BIN, SNAP_PATH, SHOT_PATH,
-  PROBE_PATH, BATTLE_PATH, AUTO_PATH, TOOLS_PATH, NODRAW_PATH, HLUI_PATH,
+  PROBE_PATH, BATTLE_PATH, AUTO_PATH, TOOLS_PATH, NODRAW_PATH, HLUI_PATH, DB_PATH
 } from './paths.mjs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36';
 const probeSrc = fs.readFileSync(PROBE_PATH, 'utf8');
 const nodrawSrc = fs.readFileSync(NODRAW_PATH, 'utf8');
+const dbSrc = fs.readFileSync(DB_PATH, 'utf8');
 let battleSrc = fs.readFileSync(BATTLE_PATH, 'utf8');
 let autoSrc = fs.readFileSync(AUTO_PATH, 'utf8');
 let toolsSrc = fs.readFileSync(TOOLS_PATH, 'utf8');
