@@ -21,7 +21,10 @@ const flush = async () => {
 
 function makeWorld() {
   const world = {
-    active: new Set(),
+    // フィクスチャは全てプロデュース画面なので produce 文脈は既定で有効。
+    // バトル中は実ゲームでは produce 文脈が外れるが、tick のバトル分岐は
+    // ゲートより前で処理されるため、ここでは有効のままでよい
+    active: new Set(['ctx:produce']),
     taps: [],
     runs: [],
     currentSnap: { images: [], texts: [], buttons: [] },

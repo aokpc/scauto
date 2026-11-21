@@ -1278,19 +1278,22 @@
 		 * @returns {Promise<void>}
 		 */
 		async tick(snap) {
-			// プロデュースでない
-			if (!__scProbe.evalConditions([{ hasContext: 'produce' }], snap)) return;
-
-			// コミュ・バトル中はセミオート側に任せる
-			if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) return;
+			// バトル中は決勝期間の振り返り済みフラグのリセットだけ行う。
+			// バトル中は produce 文脈 (パス判定) が外れるため、この処理は
+			// produce ゲートより前に置かないとリセットが走らず、準決勝で
+			// 振り返った分が残って決勝前に再度振り返れなくなる。
+			// リセットをバトル開始に置くのは、準決勝→決勝は必ずバトルを
+			// 挟むため。ステージ名をキーにすると、準決勝のタグ画像が
+			// 決勝と同じ (tag_final) だった場合に決勝分が消費されてしまう。
 			if (__scProbe.evalConditions([{ hasContext: 'battle' }], snap)) {
-				// 決勝期間の振り返り済みフラグはバトル開始でリセットする。
-				// 準決勝→決勝は必ずバトルを挟むので、次のステージでも再度
-				// 振り返れる。ステージ名をキーにすると、準決勝のタグ画像が
-				// 決勝と同じ (tag_final) だった場合に決勝分が消費されてしまう。
 				this.finalsReflected = false;
 				return;
 			}
+			// プロデュースでない
+			if (!__scProbe.evalConditions([{ hasContext: 'produce' }], snap)) return;
+
+			// コミュ中はセミオート側に任せる
+			if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) return;
 			// 立ち寄った画面の snap を保持し、マージして state を更新する
 			var cur = this.classifyScreen(this.produceState(snap));
 			if (cur) this.snaps[cur] = snap;
