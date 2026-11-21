@@ -4,12 +4,14 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import readline from 'node:readline';
+import {
+  PROFILE_DIR, CHROME_BIN, SNAP_PATH, SHOT_PATH,
+  PROBE_PATH, BATTLE_PATH, AUTO_PATH, NODRAW_PATH,
+} from './paths.mjs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36';
-const probeSrc = fs.readFileSync('/home/hatch/workspace/shinycolors-probe/shinycolors-pixi-probe.user.js', 'utf8');
-const nodrawSrc = fs.readFileSync('/home/hatch/workspace/shinycolors-probe/tool/chrome/nodraw.js', 'utf8');
-const BATTLE_PATH = '/home/hatch/workspace/shinycolors-probe/shinycolors-battle.user.js';
-const AUTO_PATH = '/home/hatch/workspace/shinycolors-probe/shinycolors-auto.user.js';
+const probeSrc = fs.readFileSync(PROBE_PATH, 'utf8');
+const nodrawSrc = fs.readFileSync(NODRAW_PATH, 'utf8');
 let battleSrc = fs.readFileSync(BATTLE_PATH, 'utf8');
 let autoSrc = fs.readFileSync(AUTO_PATH, 'utf8');
 
@@ -20,8 +22,8 @@ function withTimeout(p, ms, label) {
   ]);
 }
 
-const ctx = await chromium.launchPersistentContext('/home/hatch/workspace/browser-test/profile', {
-  executablePath: '/home/hatch/workspace/browser-test/chrome/chrome',
+const ctx = await chromium.launchPersistentContext(PROFILE_DIR, {
+  executablePath: CHROME_BIN,
   proxy: { server: 'http://127.0.0.1:18080' },
   ignoreHTTPSErrors: true,
   userAgent: UA,
@@ -81,7 +83,7 @@ async function handle(c) {
     case 'snapshot': {
       const snap = await snapshot();
       if (!snap) return { error: 'no probe' };
-      fs.writeFileSync('/home/hatch/workspace/browser-test/snap.json', JSON.stringify(snap));
+      fs.writeFileSync(SNAP_PATH, JSON.stringify(snap));
       return {
         texts: (snap.texts || []).map((t) => t.text).filter(Boolean).slice(0, 40),
         buttons: (snap.buttons || []).map((b) => b.name || b.id).slice(0, 40),
@@ -116,7 +118,7 @@ async function handle(c) {
       await page.mouse.click(c.x, c.y);
       return { clicked: [c.x, c.y] };
     case 'shot': {
-      const p = c.path || '/home/hatch/workspace/browser-test/session-shot.png';
+      const p = c.path || SHOT_PATH;
       // CPU 節減: 普段は no-draw で回し、撮影時だけ描画を戻して撮り、終わったら再び止める
       const wasNoDraw = await withTimeout(page.evaluate(() => !!window.__noDraw), 15000, 'shot-state').catch(() => false);
       try {
