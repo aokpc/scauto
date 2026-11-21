@@ -47,6 +47,7 @@ const ctx = await chromium.launchPersistentContext(PROFILE_DIR, {
 });
 await ctx.addInitScript({ content: nodrawSrc });
 await ctx.addInitScript({ content: probeSrc });
+await ctx.addInitScript({ content: dbSrc });
 // battle/auto は @match 相当のホストガード付き (OOPIF 等の別オリジンでは動かさない)
 // 返り値の Disposable を保持し、reloadScripts で前の init script を消して差し替えられるようにする
 const hostGuard = (src) => "if (location.hostname === 'shinycolors.enza.fun') {\n" + src + '\n}';
