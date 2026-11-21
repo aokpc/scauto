@@ -25,11 +25,17 @@ const domainFor = (c) => c.domain
 for (const c of input.cookies) {
   try { await ctx.clearCookies({ name: c.name }); } catch (e) { /* フィルタ未対応なら続行 */ }
 }
+// expires が無いとセッション cookie になり、プロセス終了時に破棄されて
+// 次回起動で消える (2026-11-21 Mac で実証: 2回目の backup に残らない。
+// expires を持つ OptanonConsent は保持された)。入力にあれば尊重し、
+// 無ければ既定で 30 日先を付ける。
+const defaultExpires = Math.floor(Date.now() / 1000) + 30 * 24 * 3600;
 await ctx.addCookies(input.cookies.map(c => ({
   name: c.name,
   value: c.value,
   domain: domainFor(c),
   path: '/',
+  expires: (c.expires && c.expires > 0) ? c.expires : defaultExpires,
   httpOnly: !!c.httpOnly,
   secure: true,
 })));
