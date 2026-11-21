@@ -42,14 +42,14 @@ interface ToolInfo {
 
 const LS_ARGS_KEY = 'scheadless.toolArgs.v1';
 
-function parseArgSpec(key: string, raw: string): ArgSpec {
-  const us = key.indexOf('_');
-  const section = us > 0 ? key.slice(0, us) : '';
-  const name = us > 0 ? key.slice(us + 1) : key;
+// 型記法文字列だけを解析する (HLUI の input ノードでも共用)
+type SpecCore = Pick<ArgSpec, 'type' | 'def' | 'control' | 'min' | 'step' | 'max' | 'options'>;
+
+function parseSpecString(raw: string): SpecCore {
   const m = /^\s*(\w+)\s*(?:\[([\s\S]*)\])?\s*$/.exec(String(raw));
   const typeName = (m ? m[1] : 'string').toLowerCase();
   const tokens = m && m[2] !== undefined ? m[2].split(',').map((s) => s.trim()) : [];
-  const spec: ArgSpec = { key, section, name, type: 'string', def: '' };
+  const spec: SpecCore = { type: 'string', def: '' };
   if (typeName === 'bool') {
     spec.type = 'bool';
     spec.def = tokens.length ? tokens[0] === 'true' || tokens[0] === '1' : false;
@@ -71,6 +71,21 @@ function parseArgSpec(key: string, raw: string): ArgSpec {
     }
   }
   return spec;
+}
+
+function parseArgSpec(key: string, raw: string): ArgSpec {
+  const us = key.indexOf('_');
+  const section = us > 0 ? key.slice(0, us) : '';
+  const name = us > 0 ? key.slice(us + 1) : key;
+  return { key, section, name, ...parseSpecString(raw) };
+}
+
+// ---- HLUI タブ (ゲーム側 __scHLUI がサーバー経由で出すタブ)
+interface HluiTabData {
+  name: string;
+  content: any[];
+  values: Record<string, ArgValue>;
+  updatedAt: string;
 }
 
 function parseToolArgs(args: Record<string, string> | null | undefined): ArgSpec[] | null {
@@ -119,7 +134,30 @@ function App() {
   const [autoStatus, setAutoStatus] = useState<any>(null);
   const [autoShot, setAutoShot] = useState(false);
   const [storedArgs, setStoredArgs] = useState<Record<string, Record<string, ArgValue>>>(loadStoredArgs);
+  // ---- 左タブ (home は固定で閉じられない。HLUI タブは動的)
+  const [hluiTabs, setHluiTabs] = useState<HluiTabData[]>([]);
+  const [activeTab, setActiveTab] = useState('home');
   const runTokenRef = useRef(0);
+
+  const loadHluiTabs = async () => {
+    const r = await api('GET', '/api/hlui/tabs');
+    if (r.ok && Array.isArray(r.tabs)) setHluiTabs(r.tabs);
+  };
+  useEffect(() => {
+    loadHluiTabs();
+    const t = setInterval(loadHluiTabs, 3000);
+    return () => clearInterval(t);
+  }, []);
+  const closeHluiTab = async (name: string) => {
+    await api('POST', '/api/hlui/tabs/' + encodeURIComponent(name) + '/close');
+    if (activeTab === name) setActiveTab('home');
+    loadHluiTabs();
+  };
+  const hluiSetValue = (tabName: string, id: string, value: ArgValue) => {
+    setHluiTabs((prev) => prev.map((t) =>
+      t.name === tabName ? { ...t, values: { ...t.values, [id]: value } } : t));
+    api('POST', '/api/hlui/tabs/' + encodeURIComponent(tabName) + '/values', { id, value });
+  };
 
   const ready = session?.state === 'ready';
 
@@ -399,7 +437,110 @@ function App() {
     );
   };
 
+  // ---- HLUI タブのコンテンツ描画 (ツリーを再帰)
+  const renderHluiNodes = (tab: HluiTabData, nodes: any[]): any[] =>
+    (nodes || []).map((n, i) => {
+      if (!n || typeof n !== 'object') return null;
+      const key = (typeof n.id === 'string' && n.id) || ('i' + i);
+      if (Array.isArray(n.section)) {
+        return (
+          <fieldset class="arg-section" key={key}>
+            {renderHluiNodes(tab, n.section)}
+          </fieldset>
+        );
+      }
+      if (typeof n.text === 'string') {
+        const Tag = (['p', 'h1', 'h2', 'h3'].includes(n.tag) ? n.tag : 'span') as any;
+        return (
+          <Tag key={key} class="hlui-text">
+            {typeof n.icon === 'string' && n.icon
+              ? <img class="hlui-icon" src={n.icon} alt="" />
+              : null}
+            {n.text}
+          </Tag>
+        );
+      }
+      if (typeof n.input === 'string') {
+        const spec = parseSpecString(n.spec || 'string');
+        const v: ArgValue = tab.values[n.id] !== undefined ? tab.values[n.id] : spec.def;
+        const disabled = !!n.disable;
+        let control: any = null;
+        if (spec.type === 'bool') {
+          const on = v === true;
+          control = (
+            <button type="button" class={`toggle ${on ? 'on' : 'off'}`} disabled={disabled}
+              onClick={() => hluiSetValue(tab.name, n.id, !on)}>{on ? 'ON' : 'OFF'}</button>
+          );
+        } else if (spec.type === 'number' && spec.control === 'slider') {
+          control = (
+            <span class="row">
+              <input type="range" min={spec.min} max={spec.max} step={spec.step} disabled={disabled}
+                value={Number(v)}
+                onInput={(e) => hluiSetValue(tab.name, n.id, Number((e.target as HTMLInputElement).value))} />
+              <span class="arg-val">{String(v)}</span>
+            </span>
+          );
+        } else if (spec.type === 'number') {
+          control = (
+            <input type="number" disabled={disabled} value={Number(v)}
+              onInput={(e) => hluiSetValue(tab.name, n.id, Number((e.target as HTMLInputElement).value))} />
+          );
+        } else if (spec.control === 'select') {
+          control = (
+            <select disabled={disabled} value={String(v)}
+              onChange={(e) => hluiSetValue(tab.name, n.id, (e.target as HTMLSelectElement).value)}>
+              {(spec.options || []).map((o) => <option key={o} value={o}>{o}</option>)}
+            </select>
+          );
+        } else {
+          control = (
+            <input type="text" disabled={disabled} value={String(v)}
+              onInput={(e) => hluiSetValue(tab.name, n.id, (e.target as HTMLInputElement).value)} />
+          );
+        }
+        return (
+          <div class="arg-row" key={key}>
+            <span class="arg-name">{n.input}</span>
+            {control}
+          </div>
+        );
+      }
+      if (typeof n.unsafehtml === 'string') {
+        return <div key={key} dangerouslySetInnerHTML={{ __html: n.unsafehtml }} />;
+      }
+      return null;
+    });
+
+  const activeHlui = activeTab !== 'home' ? hluiTabs.find((t) => t.name === activeTab) : undefined;
+
   return (
+    <div class="layout">
+      <nav class="tabbar">
+        <button type="button" class={`tab-btn ${activeTab === 'home' || (activeTab !== 'home' && !activeHlui) ? 'active' : ''}`}
+          onClick={() => setActiveTab('home')}>home</button>
+        {hluiTabs.map((t) => (
+          <div key={t.name} class={`tab-item-row ${activeHlui && activeHlui.name === t.name ? 'active' : ''}`}>
+            <button type="button" class="tab-btn"
+              onClick={() => setActiveTab(t.name)}>{t.name}</button>
+            <button type="button" class="tab-close" title="タブを閉じる"
+              onClick={() => closeHluiTab(t.name)}>×</button>
+          </div>
+        ))}
+        <p class="meta">HLUI タブはゲーム側の __scHLUI から追加されます</p>
+      </nav>
+      {activeHlui ? (
+        <main>
+          <header>
+            <h1>{activeHlui.name}</h1>
+            <span class="meta">更新 {activeHlui.updatedAt ?? ''}</span>
+          </header>
+          <section>
+            {activeHlui.content && activeHlui.content.length
+              ? renderHluiNodes(activeHlui, activeHlui.content)
+              : <p class="meta">(コンテンツがありません)</p>}
+          </section>
+        </main>
+      ) : (
     <main>
       <header>
         <h1>scheadless</h1>
@@ -521,6 +662,8 @@ function App() {
         <pre>{out || '(まだありません)'}</pre>
       </section>
     </main>
+      )}
+    </div>
   );
 }
 

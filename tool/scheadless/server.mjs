@@ -174,6 +174,39 @@ class Session {
 
 const session = new Session();
 
+// ---------------------------------------------------------------- hlui
+// __scHLUI (ゲームページ側の IIFE, sc-hlui.js) と WebUI の中継。
+// ゲーム側がタブの内容 (content ツリー) を PUT し、入力値 (values) は
+// ゲーム側・WebUI のどちらからも単キー POST で更新する。WebUI がタブを
+// 閉じると closed フラグが立ち、ゲーム側はポーリングでそれを知る。
+// ゲーム側が close() した場合はタブ自体を削除する。
+// 状態はメモリ上のみ (サーバー再起動で消える)。
+const hluiTabs = new Map(); // name -> { name, content, values, closed, updatedAt }
+
+function hluiTabView(t) {
+  return { name: t.name, content: t.content, values: t.values, closed: t.closed, updatedAt: t.updatedAt };
+}
+function hluiGetOrCreate(name) {
+  let t = hluiTabs.get(name);
+  if (!t) {
+    t = { name, content: [], values: {}, closed: false, updatedAt: new Date().toISOString() };
+    hluiTabs.set(name, t);
+  }
+  return t;
+}
+function hluiTouch(t) { t.updatedAt = new Date().toISOString(); }
+
+// ゲームページ (https://shinycolors.enza.fun) から fetch できるよう、
+// /api/hlui/* には CORS ヘッダを付ける (バインドは 127.0.0.1 のみ)。
+// 公開サイト → 127.0.0.1 は Private Network Access のプリフライト対象に
+// なるため、allow-private-network も必須 (無いと Failed to fetch になる)。
+function hluiCors(res) {
+  res.setHeader('access-control-allow-origin', '*');
+  res.setHeader('access-control-allow-methods', 'GET, PUT, POST, DELETE, OPTIONS');
+  res.setHeader('access-control-allow-headers', 'content-type');
+  res.setHeader('access-control-allow-private-network', 'true');
+}
+
 // ---------------------------------------------------------------- cookies
 function runCookies(input) {
   return new Promise((resolve, reject) => {
@@ -266,6 +299,61 @@ const server = http.createServer(async (req, res) => {
       if (!body.cmd) return send(res, 400, { ok: false, error: 'cmd is required' });
       const result = await session.cmd(body);
       return send(res, 200, { ok: !result.error, result });
+    }
+    // ---- HLUI タブ API (ゲーム側 __scHLUI と WebUI の中継)
+    if (url.pathname.startsWith('/api/hlui')) {
+      hluiCors(res);
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204);
+        return res.end();
+      }
+      const m = url.pathname.match(/^\/api\/hlui\/tabs(?:\/([^/]+)(?:\/(values|close))?)?$/);
+      if (!m) return send(res, 404, { ok: false, error: 'not found: ' + url.pathname });
+      const name = m[1] ? decodeURIComponent(m[1]) : null;
+      const sub = m[2] || null;
+      if (!name) {
+        if (req.method === 'GET') {
+          const tabs = [...hluiTabs.values()].filter((t) => !t.closed).map(hluiTabView);
+          return send(res, 200, { ok: true, tabs });
+        }
+        return send(res, 405, { ok: false, error: 'method not allowed' });
+      }
+      if (!sub && req.method === 'GET') {
+        const t = hluiTabs.get(name);
+        if (!t) return send(res, 404, { ok: false, error: 'no such tab: ' + name });
+        return send(res, 200, { ok: true, tab: hluiTabView(t) });
+      }
+      if (!sub && req.method === 'PUT') {
+        const body = await readBody(req);
+        const t = hluiGetOrCreate(name);
+        if (Array.isArray(body.content)) t.content = body.content;
+        if (body.values && typeof body.values === 'object') Object.assign(t.values, body.values);
+        t.closed = false; // ゲーム側が (再) 作成したら開いた状態に戻す
+        hluiTouch(t);
+        return send(res, 200, { ok: true, tab: hluiTabView(t) });
+      }
+      if (!sub && req.method === 'DELETE') {
+        hluiTabs.delete(name);
+        return send(res, 200, { ok: true });
+      }
+      if (sub === 'values' && req.method === 'POST') {
+        const body = await readBody(req);
+        if (typeof body.id !== 'string' || !body.id) {
+          return send(res, 400, { ok: false, error: 'id is required' });
+        }
+        const t = hluiGetOrCreate(name);
+        t.values[body.id] = body.value;
+        hluiTouch(t);
+        return send(res, 200, { ok: true, tab: hluiTabView(t) });
+      }
+      if (sub === 'close' && req.method === 'POST') {
+        const t = hluiTabs.get(name);
+        if (!t) return send(res, 404, { ok: false, error: 'no such tab: ' + name });
+        t.closed = true;
+        hluiTouch(t);
+        return send(res, 200, { ok: true, tab: hluiTabView(t) });
+      }
+      return send(res, 405, { ok: false, error: 'method not allowed' });
     }
     if (req.method === 'POST' && url.pathname === '/cookies') {
       if (session.state !== 'stopped') {

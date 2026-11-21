@@ -1,0 +1,90 @@
+/**
+ * sc-hlui (sc-hlui.js) の型定義。__scHLUI は userscript ではなく素の
+ * IIFE で、enza-session が probe の後・battle/auto/tools の前に自動注入
+ * する。scheadless サーバー (既定 http://127.0.0.1:8080) の
+ * /api/hlui/* を中継して、WebUI にタブを表示する。
+ *
+ * 使い方 (VSCode):
+ *   /// <reference path="./sc-hlui.d.ts" />
+ */
+
+/** テキストノード。tag 省略時は span。icon はテキストの前に img で入る */
+interface ScHluiTextContent {
+  text: string;
+  /** 表示タグ (省略時 'span') */
+  tag?: 'span' | 'p' | 'h1' | 'h2' | 'h3';
+  /** アイコン画像 URL (前に inline-block で表示、大きさは文字サイズと同じ) */
+  icon?: string;
+  /** 論理 ID (HTML の id 属性ではない。setText / section 指定に使う) */
+  id?: string;
+}
+
+/** 入力ノード。spec は ScToolArgsSpec と同じ型記法 (例 'bool[true]') */
+interface ScHluiInputContent {
+  /** ラベル文字列 */
+  input: string;
+  /** 論理 ID (getValue / setValue に使う) */
+  id: string;
+  /** 型記法 (例 'bool[true]' / 'number[0,slider,0,1,10]' / 'string[A,select,A,B,C]') */
+  spec: string;
+  /** true で無効化 (省略時 false) */
+  disable?: boolean;
+}
+
+/** セクションノード。中身は writeUi / pushUi の id 指定で差し替えられる */
+interface ScHluiSectionContent {
+  section: ScHluiTabContent[];
+  id?: string;
+}
+
+/** 生 HTML ノード (そのまま描画される。自己責任) */
+interface ScHluiUnsafeHtmlContent {
+  unsafehtml: string;
+}
+
+type ScHluiTabContent =
+  | ScHluiTextContent
+  | ScHluiInputContent
+  | ScHluiSectionContent
+  | ScHluiUnsafeHtmlContent;
+
+/** scheadless WebUI の 1 タブ。name で一意 */
+declare class HLUITab {
+  readonly name: string;
+  content: ScHluiTabContent[];
+  values: Record<string, unknown>;
+  readonly closed: boolean;
+  /**
+   * コンテンツを書き換える。id 省略 ('root') はタブ全体、
+   * id 指定はその section の中身を置き換える
+   */
+  writeUi(contents: ScHluiTabContent[], id?: string): boolean;
+  /** コンテンツを後ろに追加する (writeUi の append 版) */
+  pushUi(contents: ScHluiTabContent[], id?: string): boolean;
+  /** id のノードのテキスト (input ならラベル) を差し替える */
+  setText(id: string, str: string): boolean;
+  /** input の現在値を返す (未設定なら spec の規定値) */
+  getValue(id: string): unknown;
+  /** input の値を設定する (WebUI にも即反映される) */
+  setValue(id: string, val: unknown): void;
+  /** タブを閉じる (WebUI から消える) */
+  close(): void;
+  /** タブが閉じているかを返す */
+  state(): boolean;
+}
+
+interface ScHlui {
+  version: string;
+  /** scheadless サーバーの URL (既定 'http://127.0.0.1:8080') */
+  base: string;
+  /**
+   * name のタブを開く。同じ name のタブが既にあれば (ローカルでも
+   * サーバー側でも) 新しく開かず、その HLUITab を返す
+   */
+  Tab(name: string): HLUITab | null;
+  HLUITab: typeof HLUITab;
+  /** 開いているタブ名の一覧 */
+  tabs(): string[];
+}
+
+declare var __scHLUI: ScHlui | undefined;

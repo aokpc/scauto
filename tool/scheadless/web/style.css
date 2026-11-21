@@ -70,3 +70,26 @@ pre {
 button.toggle { min-width: 64px; font-weight: 600; }
 button.toggle.on { background: #14532d; border-color: #22c55e; color: #86efac; }
 button.toggle.off { background: #2a2e37; color: #9aa3b2; }
+.layout { display: flex; gap: 16px; align-items: flex-start; max-width: 1280px; margin: 0 auto; }
+.layout main { flex: 1; min-width: 0; margin: 0; }
+.tabbar {
+  width: 180px; flex: 0 0 180px; position: sticky; top: 16px;
+  display: flex; flex-direction: column; gap: 4px;
+  background: #1e2128; border: 1px solid #2c3038; border-radius: 8px; padding: 8px;
+}
+.tab-btn {
+  flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; background: transparent; border-color: transparent;
+}
+.tab-btn:hover:not(:disabled) { background: #2a2e37; }
+.tab-item-row { display: flex; gap: 4px; align-items: stretch; border-radius: 6px; }
+.tab-item-row.active, .tabbar > .tab-btn.active { background: #2a2e37; border-radius: 6px; }
+.tab-close {
+  padding: 6px 8px; background: transparent; border-color: transparent; color: #9aa3b2;
+}
+.tab-close:hover:not(:disabled) { background: #3a3f4a; color: #fca5a5; }
+.hlui-text { margin: 4px 0; }
+.hlui-icon {
+  height: 1em; width: 1em; object-fit: contain; display: inline-block;
+  vertical-align: -0.12em; margin-right: 4px;
+}

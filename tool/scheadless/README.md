@@ -48,6 +48,31 @@ npm run build -- --watch # 監視ビルド (build.mjs に --watch を渡す)
 追加の HTTP ルート: GET /api/info (サービス情報 JSON)、
 GET /shot.png (その場で撮影したスクリーンショット。セッション ready 時のみ)。
 
+## HLUI タブ (左タブ)
+
+WebUI の左側はタブバーで、最初のタブが home (従来画面、閉じられない)。
+ゲーム側の `__scHLUI` (sc-hlui.js、userscript ではなく IIFE で
+enza-session が自動注入する) がタブを追加すると、ここに並ぶ。
+
+- ゲーム側: `var tab = __scHLUI.Tab('name')` (一意な名前、既存なら
+  そのインスタンスを返す)。`tab.writeUi(contents, id?)` /
+  `tab.pushUi(contents, id?)` でコンテンツツリーを出し、
+  `tab.getValue(id)` / `setValue(id, val)` / `setText(id, str)` /
+  `tab.close()` / `tab.state()` (閉じているか) を使う。
+- コンテンツ: `{text, tag?, icon?, id?}` / `{input: ラベル, id, spec, disable?}`
+  (spec はツール引数と同じ型記法) / `{section: [...], id?}` /
+  `{unsafehtml}`。id は HTML の id ではなくツリー内の論理 ID で、
+  section を id 指定で書き換えられる。
+- 中継はサーバーの `/api/hlui/*` (タブ状態はメモリ保持、CORS +
+  Private Network Access ヘッダ付き)。WebUI は 3 秒ポーリングで
+  タブ一覧を取り、入力変更を POST する。WebUI でタブを閉じると
+  ゲーム側の `state()` が true になる。
+- sc-auto / sc-battle は `__scHLUI` がある時だけ、start で
+  `sc-auto` / `sc-battle` タブを開き、5 tick おきに状態を出す。
+- 注意: ゲームページから 127.0.0.1:8080 への fetch は、Chrome の
+  プロキシ設定でループバックをバイパスしないと届かない
+  (enza-session は bypass 指定済み)。
+
 ## 起動
 
 プロファイルと Chrome バイナリの解決は ../chrome/paths.mjs が env で行うため、

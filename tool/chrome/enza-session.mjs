@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import readline from 'node:readline';
 import {
   PROFILE_DIR, CHROME_BIN, SNAP_PATH, SHOT_PATH,
-  PROBE_PATH, BATTLE_PATH, AUTO_PATH, TOOLS_PATH, NODRAW_PATH,
+  PROBE_PATH, BATTLE_PATH, AUTO_PATH, TOOLS_PATH, NODRAW_PATH, HLUI_PATH,
 } from './paths.mjs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36';
@@ -15,6 +15,7 @@ const nodrawSrc = fs.readFileSync(NODRAW_PATH, 'utf8');
 let battleSrc = fs.readFileSync(BATTLE_PATH, 'utf8');
 let autoSrc = fs.readFileSync(AUTO_PATH, 'utf8');
 let toolsSrc = fs.readFileSync(TOOLS_PATH, 'utf8');
+let hluiSrc = fs.readFileSync(HLUI_PATH, 'utf8');
 
 function withTimeout(p, ms, label) {
   return Promise.race([
@@ -23,7 +24,10 @@ function withTimeout(p, ms, label) {
   ]);
 }
 
-const proxy = !!(process.env.https_proxy || process.env.HTTPS_PROXY) ? { proxy: { server: 'http://127.0.0.1:18080' } } : {};
+// プロキシ経由では 127.0.0.1:8080 (scheadless / __scHLUI の中継先) に
+// 届かない (ERR_EMPTY_RESPONSE になる) ため、ループバックはバイパスする
+const proxy = !!(process.env.https_proxy || process.env.HTTPS_PROXY)
+  ? { proxy: { server: 'http://127.0.0.1:18080', bypass: '127.0.0.1,localhost' } } : {};
 
 // GL バックエンド: Mac は GPU (ANGLE/Metal)、VM は GPU が無いので SwiftShader
 const glArgs = process.platform === 'darwin'
@@ -45,6 +49,7 @@ await ctx.addInitScript({ content: probeSrc });
 // battle/auto は @match 相当のホストガード付き (OOPIF 等の別オリジンでは動かさない)
 // 返り値の Disposable を保持し、reloadScripts で前の init script を消して差し替えられるようにする
 const hostGuard = (src) => "if (location.hostname === 'shinycolors.enza.fun') {\n" + src + '\n}';
+let hluiInit = await ctx.addInitScript({ content: hostGuard(hluiSrc) });
 let battleInit = await ctx.addInitScript({ content: hostGuard(battleSrc) });
 let autoInit = await ctx.addInitScript({ content: hostGuard(autoSrc) });
 let toolsInit = await ctx.addInitScript({ content: hostGuard(toolsSrc) });
@@ -82,6 +87,7 @@ async function handle(c) {
         url: location.href,
         probe: typeof window.__scProbe !== 'undefined',
         probeVersion: window.__scProbe?.version ?? null,
+        hlui: typeof window.__scHLUI !== 'undefined',
         battle: typeof window.__scBattle !== 'undefined',
         auto: typeof window.__scAuto !== 'undefined',
         tools: typeof window.__scProbe !== 'undefined' ? Object.keys(window.__scProbe.tools || {}) : [],
@@ -185,20 +191,24 @@ async function handle(c) {
       battleSrc = fs.readFileSync(BATTLE_PATH, 'utf8');
       autoSrc = fs.readFileSync(AUTO_PATH, 'utf8');
       toolsSrc = fs.readFileSync(TOOLS_PATH, 'utf8');
+      hluiSrc = fs.readFileSync(HLUI_PATH, 'utf8');
+      try { await hluiInit?.dispose(); } catch (e) { }
       try { await battleInit?.dispose(); } catch (e) { }
       try { await autoInit?.dispose(); } catch (e) { }
       try { await toolsInit?.dispose(); } catch (e) { }
+      hluiInit = await ctx.addInitScript({ content: hostGuard(hluiSrc) });
       battleInit = await ctx.addInitScript({ content: hostGuard(battleSrc) });
       autoInit = await ctx.addInitScript({ content: hostGuard(autoSrc) });
       toolsInit = await ctx.addInitScript({ content: hostGuard(toolsSrc) });
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
       const now = await withTimeout(page.evaluate(() => ({
         probe: typeof window.__scProbe !== 'undefined',
+        hlui: typeof window.__scHLUI !== 'undefined',
         battle: typeof window.__scBattle !== 'undefined',
         auto: typeof window.__scAuto !== 'undefined',
         tools: typeof window.__scProbe !== 'undefined' ? Object.keys(window.__scProbe.tools || {}) : [],
-      })), 15000, 'reloadScripts-check').catch(() => ({ probe: false, battle: false, auto: false, tools: [] }));
-      return { scriptsReloaded: true, battleBytes: battleSrc.length, autoBytes: autoSrc.length, toolsBytes: toolsSrc.length, ...now };
+      })), 15000, 'reloadScripts-check').catch(() => ({ probe: false, hlui: false, battle: false, auto: false, tools: [] }));
+      return { scriptsReloaded: true, hluiBytes: hluiSrc.length, battleBytes: battleSrc.length, autoBytes: autoSrc.length, toolsBytes: toolsSrc.length, ...now };
     }
     case 'wait':
       await page.waitForTimeout(c.ms || 3000);

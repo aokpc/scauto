@@ -1232,10 +1232,49 @@
 			if (!snap) return;
 			S.ticks++;
 			tick(snap);
+			hluiPublish(false);
 		} finally {
 			S.busy = false;
 			renderBadge();
 		}
+	}
+
+	// ------------------------------------------------------------ HLUI 連携
+	// __scHLUI がある時だけ: start で sc-battle タブを開き、5 tick おきに
+	// 現在の状態を writeUi で出す。無い環境では何もしない。
+	var hluiTab = null;
+	function hluiApi() {
+		try {
+			if (typeof __scHLUI !== 'undefined' && __scHLUI) return __scHLUI;
+			return window.__scHLUI || null;
+		} catch (e) { return null; }
+	}
+	function hluiInit() {
+		var h = hluiApi();
+		if (!h) return;
+		try {
+			hluiTab = h.Tab('sc-battle');
+			hluiPublish(true);
+		} catch (e) { /* HLUI が無くても動く */ }
+	}
+	function hluiPublish(force) {
+		if (!hluiTab) return;
+		if (!force && S.ticks % 5 !== 0) return;
+		try {
+			if (hluiTab.state()) { hluiTab = null; return; }
+			var bs = battleUtil.state || {};
+			var lines = [
+				{ text: 'sc-battle', tag: 'h2' },
+				{ text: '状態: ' + (S.running ? '実行中' : '停止') + ' / ticks: ' + S.ticks + ' / turn: ' + (bs.turn != null ? bs.turn : '?'), id: 'battle-status' },
+				{ text: 'gamemode: ' + config.gamemode + ' / mode: ' + config.mode + ' / plan: ' + config.plan + ' / trend: ' + ((config.trend || []).join(',') || '未取得'), id: 'battle-config' },
+			];
+			if (bs.judge) {
+				lines.push({ text: '審査員ゲージ: ' + [1, 2, 3].map(function (j) { var g = bs.judge[j]; return j + ':' + (g ? Math.round(g.interesting) : '-'); }).join(' / '), id: 'battle-judges' });
+			}
+			var last = S.log.length ? S.log[S.log.length - 1] : null;
+			lines.push({ text: '最新ログ: ' + (last ? last.at + ' ' + last.msg : 'なし'), id: 'battle-log' });
+			hluiTab.writeUi(lines);
+		} catch (e) { /* noop */ }
 	}
 
 	// ------------------------------------------------------------ 開始 / 停止
@@ -1255,6 +1294,7 @@
 		S.ticks = 0;
 		S.stopReason = null;
 		S.timer = setInterval(loop, config.pollMs);
+		hluiInit();
 		blog('開始');
 		// オーディションでは使用中キャラとデッキを1回だけ取得する
 		battleUtil.deckInfo = null;
@@ -1278,6 +1318,7 @@
 		battleUtil.judgeInfo = null; // 審査員詳細も stop でクリアする
 		S.stopReason = reason || '手動停止';
 		blog('停止: ' + S.stopReason + ' (ticks ' + S.ticks + ')');
+		hluiPublish(true);
 		renderBadge();
 		return status();
 	}

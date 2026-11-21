@@ -431,6 +431,7 @@
 				S.ticks++;
 				await tick(snap);
 				await runTickFns(snap);
+				hluiPublish(false);
 			} finally {
 				S.busy = false;
 				renderBadge();
@@ -1626,6 +1627,47 @@
 		}
 	}
 
+	// ------------------------------------------------------------ HLUI 連携
+	// __scHLUI がある時だけ: start で sc-auto タブを開き、5 tick おきに
+	// 現在の状態を writeUi で出す。無い環境では何もしない。
+	var hluiTab = null;
+	function hluiApi() {
+		try {
+			if (typeof __scHLUI !== 'undefined' && __scHLUI) return __scHLUI;
+			return window.__scHLUI || null;
+		} catch (e) { return null; }
+	}
+	function hluiInit() {
+		var h = hluiApi();
+		if (!h) return;
+		try {
+			hluiTab = h.Tab('sc-auto');
+			hluiPublish(true);
+		} catch (e) { /* HLUI が無くても動く */ }
+	}
+	function hluiPublish(force) {
+		if (!hluiTab) return;
+		if (!force && S.ticks % 5 !== 0) return;
+		try {
+			if (hluiTab.state()) { hluiTab = null; return; }
+			var st = produce.state;
+			var lines = [
+				{ text: 'sc-auto', tag: 'h2' },
+				{ text: '状態: ' + (S.running ? '実行中' : '停止') + ' / ticks: ' + S.ticks, id: 'auto-status' },
+			];
+			if (st) {
+				lines.push({ text: 'シーズン: ' + (st.season != null ? st.season : '?') + ' / 残り ' + (st.weeksLeft != null ? st.weeksLeft : '?') + '週 / fans: ' + (st.fans != null ? st.fans : '?'), id: 'auto-produce' });
+				if (st.status) lines.push({ text: 'Vo ' + st.status.vo + ' / Da ' + st.status.da + ' / Vi ' + st.status.vi + ' / Me ' + st.status.me + ' / SP ' + st.status.sp, id: 'auto-params' });
+				lines.push({ text: 'トラブル率: ' + (st.troubleRate != null ? st.troubleRate : '?') + '%', id: 'auto-trouble' });
+			} else {
+				lines.push({ text: 'produceState: 未取得', id: 'auto-produce' });
+			}
+			var last = S.log.length ? S.log[S.log.length - 1] : null;
+			lines.push({ text: '最新ログ: ' + (last ? last.at + ' ' + last.msg : 'なし'), id: 'auto-log' });
+			hluiTab.writeUi(lines);
+		} catch (e) { /* noop */ }
+	}
+
 	// ------------------------------------------------------------ 開始 / 停止
 	/**
 	 * @param {Partial<ScAutoConfig>} [opts]
@@ -1652,6 +1694,7 @@
 		produce.boardZoomed = false; // 再開時はボードの縮小状態が不明なため押し直す
 		S.stopReason = null;
 		S.timer = setInterval(loop, config.pollMs);
+		hluiInit();
 		blog('開始 (雛形: 戦略は tick() に書いてください)');
 		renderBadge();
 		return status();
@@ -1666,6 +1709,7 @@
 		if (S.timer) { clearInterval(S.timer); S.timer = null; }
 		S.stopReason = reason || '手動停止';
 		blog('停止: ' + S.stopReason + ' (ticks ' + S.ticks + ')');
+		hluiPublish(true);
 		renderBadge();
 		return status();
 	}
