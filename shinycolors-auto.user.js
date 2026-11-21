@@ -710,7 +710,7 @@
 				// ---- プロデュースホーム ----
 				// シーズン/週/ヘッダーは全プロデュース画面共通のヘッダー領域に出る。
 				// 画面種別の判定はホーム固有の要素 (流行画像 / produceButton) で行う。
-				if (findImage(/^produce_top_trend_[a-z_]+\.png$/) ||
+				if (findImage(/^produce_top_trend_[a-z_]+\.png$/) &&
 					buttons.some(function (b) { return b.name === 'produceButton'; })) {
 					markScreen('home');
 				}
