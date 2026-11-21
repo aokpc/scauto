@@ -5,7 +5,24 @@
 起動し、その stdin/stdout (JSON Lines) と HTTP の間を仲介する。
 cookie の設定は `../chrome/set-cookies.mjs` を子プロセスで実行する。
 
-依存パッケージなし (Node 標準機能のみ)。playwright 等は ../chrome 側が解決する。
+サーバー/クライアントは Node 標準機能のみ (playwright 等は ../chrome 側が
+解決する)。WebUI のビルドにだけ preact / esbuild を使う (`npm install`)。
+
+## WebUI
+
+ブラウザで http://127.0.0.1:8080/ を開くと操作画面が出る
+(セッション状態、start/stop、スクリーンショット表示とクリックタップ、
+eval、set-cookies)。UI のソースは web/ (Preact TSX) で、ビルド成果物が
+static/ に入る。サーバーは / に static/index.html を、/static/ 以下に
+成果物を返す。
+
+```
+npm run build            # web/ → static/
+npm run build -- --watch # 監視ビルド (build.mjs に --watch を渡す)
+```
+
+追加の HTTP ルート: GET /api/info (サービス情報 JSON)、
+GET /shot.png (その場で撮影したスクリーンショット。セッション ready 時のみ)。
 
 ## 起動
 

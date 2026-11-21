@@ -10,6 +10,7 @@
 // (cookies の実行はセッション停止中のみ)。
 import http from 'node:http';
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,6 +20,28 @@ const SESSION_SCRIPT = path.join(CHROME_DIR, 'enza-session.mjs');
 const COOKIES_SCRIPT = path.join(CHROME_DIR, 'set-cookies.mjs');
 const PORT = Number(process.env.SCHEADLESS_PORT || 8080);
 const HOST = '127.0.0.1';
+const STATIC_DIR = path.join(HERE, 'static');
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+};
+
+function serveFile(res, filePath) {
+  fs.readFile(filePath, (err, data) => {
+    if (err) return send(res, 404, { ok: false, error: 'not found: ' + path.basename(filePath) });
+    res.writeHead(200, {
+      'content-type': MIME[path.extname(filePath)] || 'application/octet-stream',
+      'cache-control': 'no-store',
+    });
+    res.end(data);
+  });
+}
 const BOOT_TIMEOUT_MS = 180_000;
 const CMD_TIMEOUT_MS = 120_000;
 
@@ -204,7 +227,28 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${HOST}:${PORT}`);
   try {
     if (req.method === 'GET' && url.pathname === '/') {
+      return serveFile(res, path.join(STATIC_DIR, 'index.html'));
+    }
+    if (req.method === 'GET' && url.pathname.startsWith('/static/')) {
+      const rel = path.normalize(url.pathname.slice('/static/'.length));
+      const filePath = path.join(STATIC_DIR, rel);
+      if (!filePath.startsWith(STATIC_DIR + path.sep)) {
+        return send(res, 400, { ok: false, error: 'bad path' });
+      }
+      return serveFile(res, filePath);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/info') {
       return send(res, 200, { name: 'scheadless', version: '0.1.0', session: session.status() });
+    }
+    if (req.method === 'GET' && url.pathname === '/shot.png') {
+      if (session.state !== 'ready') {
+        return send(res, 409, { ok: false, error: 'session is not ready: ' + session.state });
+      }
+      const result = await session.cmd({ cmd: 'shot' });
+      if (result.error || !result.shot) {
+        return send(res, 502, { ok: false, error: 'shot failed', result });
+      }
+      return serveFile(res, result.shot);
     }
     if (req.method === 'GET' && url.pathname === '/status') {
       return send(res, 200, { ok: true, session: session.status(), logTail: session.log.slice(-10) });
