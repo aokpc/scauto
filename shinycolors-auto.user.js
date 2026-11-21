@@ -471,7 +471,7 @@
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-perfect3" }])) await __scProbe.run([{ tapImage: "icon_nav_perfect.png" }])
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-tension3" }])) await __scProbe.run([{ tapImage: "icon_tension_5.png" }])
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-select3" }]) && config.talkDb) await talkDb.choose(snap); // アイコンなし (秘密のメモ帳未使用) は DB 照合
-			await __scProbe.tap({ x: 1, y: 500 });
+			await __scProbe.tap({ x: 1100, y: 30 });
 		}
 		if (__scProbe.evalConditions([{ hasContext: "okneed" }], snap) && !__scProbe.evalConditions([{ hasContext: "produceReady" }], snap)) {
 			await __scProbe.run([{ tapImage: "ok_button.png" }])
