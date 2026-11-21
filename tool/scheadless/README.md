@@ -11,10 +11,23 @@ cookie の設定は `../chrome/set-cookies.mjs` を子プロセスで実行す�
 ## WebUI
 
 ブラウザで http://127.0.0.1:8080/ を開くと操作画面が出る
-(セッション状態、start/stop、スクリーンショット表示とクリックタップ、
-eval、set-cookies)。UI のソースは web/ (Preact TSX) で、ビルド成果物が
-static/ に入る。サーバーは / に static/index.html を、/static/ 以下に
-成果物を返す。
+(セッション状態、start/stop、描画 ON/OFF、スクリーンショット表示と
+クリックタップ、eval、set-cookies)。UI のソースは web/ (Preact TSX) で、
+ビルド成果物が static/ に入る。サーバーは / に static/index.html を、
+/static/ 以下に成果物を返す。
+
+BAAS 風のタスク実行も備える:
+
+- **タスク**: `__scProbe.tools` に登録されたツールをチェックボックスで
+  選び、「選択タスクを実行」で順次実行する。実行はページ側の
+  `window.__scTask` (状態 + ログ) を WebUI がポーリングする方式で、
+  ログはタスクログ欄に流れ、結果 JSON が完了行に出る。キュー停止は
+  次のタスクへ進まないだけ (実行中のツール自体は止まらない)。
+  `scripts/` にツールを足すと一覧に自動で並ぶ。
+- **自動化 (sc-auto)**: 開始/停止ボタンと状態表示 (実行中、ticks、
+  シーズン/残り週/fans、最新ログ)。状態は 5 秒ごとに取得する。
+- **画面の自動更新**: チェックすると 5 秒ごとに shot を取り直す
+  (ライブビュー)。
 
 ```
 npm run build            # web/ → static/
