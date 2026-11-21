@@ -131,7 +131,6 @@ function App() {
   const [queue, setQueue] = useState<{ name: string; state: string }[]>([]);
   const [taskRunning, setTaskRunning] = useState(false);
   const [taskLog, setTaskLog] = useState<string[]>([]);
-  const [autoStatus, setAutoStatus] = useState<any>(null);
   const [autoShot, setAutoShot] = useState(false);
   const [storedArgs, setStoredArgs] = useState<Record<string, Record<string, ArgValue>>>(loadStoredArgs);
   // ---- 左タブ (home は固定で閉じられない。HLUI タブは動的)
@@ -230,26 +229,13 @@ function App() {
       setTools(list.map((t: any) => ({ name: String(t.name), args: parseToolArgs(t.args) })));
     }
   };
-  useEffect(() => { if (ready) loadTools(); else { setTools([]); setAutoStatus(null); } }, [ready]);
+  useEffect(() => { if (ready) loadTools(); else setTools([]); }, [ready]);
   // 画面の自動更新 (ライブビュー)
   useEffect(() => {
     if (!ready || !autoShot) return;
     const t = setInterval(() => setShotKey(Date.now()), 5000);
     return () => clearInterval(t);
   }, [ready, autoShot]);
-  // sc-auto の状態を定期取得する
-  useEffect(() => {
-    if (!ready) return;
-    let alive = true;
-    const poll = async () => {
-      const st = await cmdEval('window.__scAuto ? __scAuto.status() : null').catch(() => null);
-      if (alive && st) setAutoStatus(st);
-    };
-    poll();
-    const t = setInterval(poll, 5000);
-    return () => { alive = false; clearInterval(t); };
-  }, [ready]);
-
   // ---- 引数の解決 (規定値 → localStorage 保存値で上書き)
   const argValue = (tool: ToolInfo, spec: ArgSpec): ArgValue => {
     const stored = storedArgs[tool.name];
@@ -327,17 +313,6 @@ function App() {
   const stopQueue = () => { runTokenRef.current++; pushLog('--- キュー停止 (実行中のツール自体は止まりません)'); };
   const toggleSelect = (name: string) =>
     setSelected((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]));
-
-  const autoStart = () => act(async () => {
-    const r = await api('POST', '/session/cmd', { cmd: 'eval', js: '__scAuto.start()' });
-    if (r.result && r.result.result) setAutoStatus(r.result.result);
-    return r;
-  });
-  const autoStop = () => act(async () => {
-    const r = await api('POST', '/session/cmd', { cmd: 'eval', js: '__scAuto.stop()' });
-    if (r.result && r.result.result) setAutoStatus(r.result.result);
-    return r;
-  });
 
   // スクリーンショット上のクリックを論理座標タップに変換する
   const onScreenClick = (e: MouseEvent) => {
@@ -511,13 +486,15 @@ function App() {
       return null;
     });
 
-  const activeHlui = activeTab !== 'home' ? hluiTabs.find((t) => t.name === activeTab) : undefined;
+  const activeHlui = (activeTab !== 'home' && activeTab !== 'task') ? hluiTabs.find((t) => t.name === activeTab) : undefined;
 
   return (
     <div class="layout">
       <nav class="tabbar">
-        <button type="button" class={`tab-btn ${activeTab === 'home' || (activeTab !== 'home' && !activeHlui) ? 'active' : ''}`}
+        <button type="button" class={`tab-btn ${activeTab === 'home' && !activeHlui ? 'active' : ''}`}
           onClick={() => setActiveTab('home')}>home</button>
+        <button type="button" class={`tab-btn ${activeTab === 'task' ? 'active' : ''}`}
+          onClick={() => setActiveTab('task')}>タスク</button>
         {hluiTabs.map((t) => (
           <div key={t.name} class={`tab-item-row ${activeHlui && activeHlui.name === t.name ? 'active' : ''}`}>
             <button type="button" class="tab-btn"
@@ -540,6 +517,42 @@ function App() {
               : <p class="meta">(コンテンツがありません)</p>}
           </section>
         </main>
+      ) : activeTab === 'task' ? (
+    <main>
+      <header>
+        <h1>タスク</h1>
+      </header>
+
+      <section>
+        <h2>タスク (__scProbe.tools から選択して順次実行)</h2>
+        {tools.length
+          ? <div>
+              {tools.map((tool) => (
+                <div key={tool.name} class="tool-item">
+                  <label style="display:block;margin:2px 0">
+                    <input type="checkbox" checked={selected.includes(tool.name)} disabled={taskRunning}
+                      onChange={() => toggleSelect(tool.name)} /> {tool.name}
+                    {queue.find((q) => q.name === tool.name) &&
+                      <span class="meta"> — {queue.find((q) => q.name === tool.name)!.state}</span>}
+                  </label>
+                  {renderToolArgs(tool)}
+                </div>
+              ))}
+            </div>
+          : <p class="meta">{ready ? 'ツールが登録されていません' : 'セッションが起動していません'}</p>}
+        <div class="row" style="margin-top:8px">
+          <button onClick={runQueue} disabled={!ready || taskRunning || !tools.some((t) => selected.includes(t.name))}>選択タスクを実行</button>
+          <button onClick={stopQueue} disabled={!taskRunning}>キュー停止</button>
+          <button onClick={loadTools} disabled={!ready || taskRunning}>一覧を更新</button>
+          <span class="meta">scripts/ にツールを足すと、ここに自動で並びます</span>
+        </div>
+      </section>
+
+      <section>
+        <h2>タスクログ</h2>
+        <pre>{taskLog.length ? taskLog.join('\n') : '(まだありません)'}</pre>
+      </section>
+    </main>
       ) : (
     <main>
       <header>
@@ -576,52 +589,7 @@ function App() {
         )}
       </section>
 
-      <section>
-        <h2>タスク (__scProbe.tools から選択して順次実行)</h2>
-        {tools.length
-          ? <div>
-              {tools.map((tool) => (
-                <div key={tool.name} class="tool-item">
-                  <label style="display:block;margin:2px 0">
-                    <input type="checkbox" checked={selected.includes(tool.name)} disabled={taskRunning}
-                      onChange={() => toggleSelect(tool.name)} /> {tool.name}
-                    {queue.find((q) => q.name === tool.name) &&
-                      <span class="meta"> — {queue.find((q) => q.name === tool.name)!.state}</span>}
-                  </label>
-                  {renderToolArgs(tool)}
-                </div>
-              ))}
-            </div>
-          : <p class="meta">{ready ? 'ツールが登録されていません' : 'セッションが起動していません'}</p>}
-        <div class="row" style="margin-top:8px">
-          <button onClick={runQueue} disabled={!ready || taskRunning || !tools.some((t) => selected.includes(t.name))}>選択タスクを実行</button>
-          <button onClick={stopQueue} disabled={!taskRunning}>キュー停止</button>
-          <button onClick={loadTools} disabled={!ready || taskRunning}>一覧を更新</button>
-          <span class="meta">scripts/ にツールを足すと、ここに自動で並びます</span>
-        </div>
-      </section>
 
-      <section>
-        <h2>自動化 (sc-auto)</h2>
-        <div class="row">
-          <button onClick={autoStart} disabled={busy || !ready || !!autoStatus?.running}>開始</button>
-          <button onClick={autoStop} disabled={busy || !ready || !autoStatus?.running}>停止</button>
-          <span class="meta">
-            {autoStatus
-              ? (autoStatus.running ? `実行中 ticks=${autoStatus.ticks}` : '停止中') +
-                (autoStatus.produceState
-                  ? ` / S${autoStatus.produceState.season ?? '?'} 残り${autoStatus.produceState.weeksLeft ?? '?'}週` +
-                    ` fans ${autoStatus.produceState.fans ?? '?'}`
-                  : '')
-              : '状態不明'}
-          </span>
-        </div>
-        {autoStatus?.log?.length > 0 && (
-          <p class="meta" style="margin-top:8px">
-            最新ログ: {autoStatus.log[autoStatus.log.length - 1].msg}
-          </p>
-        )}
-      </section>
 
       <section>
         <h2>画面 (クリックでタップ)</h2>
@@ -636,10 +604,6 @@ function App() {
           : <div class="placeholder">セッションが起動していません</div>}
       </section>
 
-      <section>
-        <h2>タスクログ</h2>
-        <pre>{taskLog.length ? taskLog.join('\n') : '(まだありません)'}</pre>
-      </section>
 
       <section>
         <h2>eval</h2>
