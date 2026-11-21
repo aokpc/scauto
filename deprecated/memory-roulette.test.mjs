@@ -6,7 +6,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const src = fs.readFileSync(new URL('../memory-roulette.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('./memory-roulette.js', import.meta.url), 'utf8');
 
 const PANEL_W = 234, PANEL_Y = 231, PANEL_H = 178;
 const GOOD = 'images/content/characters/memory_roulette_good/026.png';

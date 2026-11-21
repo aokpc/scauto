@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert';
 
-const src = readFileSync(new URL('../roulette-watch.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('./roulette-watch.js', import.meta.url), 'utf8');
 
 // 実スナップショット (2026-11-14 09:59:40 fes) の値
 const PATTERN = 'bGGbGbGGbGbGbbbbbbGb'; // fes, good 8/20

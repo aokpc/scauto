@@ -553,7 +553,3 @@ interface Window {
   __scProbe: ScProbe;
   __scTime: ScTimeControl;
 }
-
-export {
-  ScBounds, ScClockOptions, ScCondition, ScContextDef, ScExcludedNode, ScFlow, ScFrameState, ScIfStep, ScImageUnderEntry, ScLogStep, ScLooseObject, ScMediaInfo, ScPoint, ScProbe, ScRepeatStep, ScRunOptions, ScRunResult, ScSemanticEventNode, ScSeqLogEntry, ScSleepStep, ScSnapBackground, ScSnapButton, ScSnapImage, ScSnapText, ScSnapshot, ScSnapshotWithTree, ScStep, ScStepBase, ScTapAtStep, ScTapImageStep, ScTapOptions, ScTapPathStep, ScTapReport, ScTapSeq, ScTapStep, ScTapTextStep, ScTextUnderEntry, ScTimeControl, ScToolContext, ScToolFn, ScToolStep, ScTreeNode, ScWaitButtonStep, ScWaitContextStep, ScWaitGoneStep, ScWaitImageUnderStep, ScWaitPathStep, ScWaitTextStep, ScWaitTextUnderStep, ScWatchPosReport, ScWatchPosSample, ScWatchTreeReport
-};

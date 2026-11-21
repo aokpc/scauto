@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert';
 
-const src = readFileSync(new URL('../gauge-watch.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('./gauge-watch.js', import.meta.url), 'utf8');
 
 // gauge.txt の値
 const WIDTHS = {
