@@ -8,6 +8,11 @@
 // @grant        none
 // ==/UserScript==
 
+/// <reference path="./sc-probe.d.ts" />
+/// <reference path="./sc-battle.d.ts" />
+/// <reference path="./sc-db.d.ts" />
+/// <reference path="./sc-auto.d.ts" />
+
 (function () {
 	'use strict';
 	if (typeof unsafeWindow === "object") {
@@ -150,6 +155,7 @@
 
 	var VERSION = '0.1.0';
 
+	/** @type {ScAutoConfig} */
 	var config = {
 		pollMs: 1000,     // snapshot を取る間隔
 		maxMinutes: 30,  // ハードリミット (分)。過ぎたら自動停止
@@ -182,6 +188,7 @@
 		talkDb: true,    // 秘密のメモ帳なし: __scDB を引いて選択肢を自動選択する
 	};
 
+	/** @type {ScAutoState} */
 	var S = {
 		running: false,
 		timer: null,
@@ -218,19 +225,30 @@
 	// 正規化: 空白除去 / 全角英数→半角 / －→ー (ゲーム表記と wiki 表記の差を吸収)。
 	// 既知の限界: 同じ選択肢テキスト集合で効果だけ違うイベントが 1 組だけあり
 	// (恋鐘の vovida3)、そこはテキストだけでは判別できない。
+	/** 秘密のメモ帳なしで選択肢を選ぶための DB 引き (型は sc-auto.d.ts) */
 	class TalkDb {
 		constructor() {
+			/** @type {Map<string, ScDBEvent> | null} */
 			this.index = null; // 正規化キー -> イベント (初回利用時に構築)
 		}
+		/**
+		 * @param {string} s
+		 * @returns {string}
+		 */
 		norm(s) {
 			return String(s || '')
 				.replace(/\s+/g, '')
 				.replace(/－/g, 'ー')
 				.replace(/[！-～]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
 		}
+		/**
+		 * @param {string[]} texts
+		 * @returns {string}
+		 */
 		key(texts) {
 			return texts.map((t) => this.norm(t)).sort().join('\n');
 		}
+		/** @returns {Map<string, ScDBEvent> | null} */
 		events() {
 			var db = window.__scDB;
 			if (!db || !Array.isArray(db.events)) return null;
@@ -244,6 +262,10 @@
 			return this.index;
 		}
 		// 画面スナップショットから選択肢を取り出す (select_frame のボタン)
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {ScTalkChoice[]}
+		 */
 		choices(snap) {
 			var out = [];
 			var btns = (snap && snap.buttons) || [];
@@ -260,6 +282,11 @@
 		//   perfect3: パーフェクト > グッド > ノーマル
 		//   tension3: + > 0 > -
 		//   vovida3: 特化 (config.mode) の伸びを最優先、同点なら 5 項目の合計
+		/**
+		 * @param {ScDBEvent} ev
+		 * @param {ScTalkChoice[]} choices
+		 * @returns {number} 選ぶ選択肢のインデックス。選べなければ -1
+		 */
 		pick(ev, choices) {
 			var scored = choices.map((c, i) => {
 				var hit = null;
@@ -280,6 +307,10 @@
 			return scored[0].i;
 		}
 		// DB 照合で選択肢をタップする。タップしたら true
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<boolean>}
+		 */
 		async choose(snap) {
 			var index = this.events();
 			if (!index) return false;
@@ -297,6 +328,7 @@
 			return true;
 		}
 	}
+	/** @type {TalkDb} */
 	var talkDb = new TalkDb();
 
 	// ------------------------------------------------------------ claimAll ツール
@@ -354,6 +386,12 @@
 		if (back) await __scProbe.tap(back.center);
 		await claimWaitBtn(function (b) { return b.name === 'presentButton'; }, 15);
 	}
+	/**
+	 * プレゼント + ミッションの一括受取 (__scProbe.tools.claimAll)。
+	 * fes ミッションは仕様上受け取れないため対象外。
+	 * @param {ScToolContext} ctx
+	 * @returns {Promise<ScClaimAllResult>}
+	 */
 	async function claimAllTool(ctx) {
 		var log = (ctx && ctx.log) || blog;
 		var result = { presents: 0, missions: {} };
@@ -385,6 +423,7 @@
 			var close = claimFindBtn(__scProbe.snapshot(), claimBtnIs('closeButton'));
 			if (close) { await __scProbe.tap(close.center); await sleepMs(800); }
 		}
+		/** @type {[string, number][]} */
 		var tabs = [['daily', 110], ['weekly', 186], ['normal', 338], ['special', 414], ['event', 490]]; // fes 262 は対象外
 		for (var t = 0; t < tabs.length; t++) {
 			await __scProbe.tap({ x: 90, y: tabs[t][1] });
@@ -556,6 +595,7 @@
 	// 例: トラブル率はスケジュールで、流行はホーム/オデで、SP はボードで読む。
 	// プロデュース関連の実装クラス。生成したインスタンスを produce として
 	// 公開する (__scAuto.produce / __scAuto.produceState)。
+	/** W.I.N.G. プロデュース自動化の実装クラス (型は sc-auto.d.ts) */
 	class Produce {
 		static FAN_QUOTA = { 1: 1000, 2: 10000, 3: 50000, 4: 100000 };
 		static FACILITY_BY_TEXTURE = {
@@ -566,6 +606,7 @@
 		constructor() {
 			// 立ち寄った4画面の最新 snap を保持し、produceState にマージして state 更新する
 			this.snaps = { home: null, schedule: null, audition: null, skillboard: null };
+			/** @type {ScProduceState | null} */
 			this.state = null;          // 直近のマージ済み produceState
 			this.lastActTick = -99;     // 最後にプロデュース操作をした tick (連続タップ防止)
 			this.restPending = false;   // トラブル率 > 8 を見たのでホームで休む
@@ -574,6 +615,7 @@
 			this.skillWeekKey = null;   // 振り返り訪問済みの週
 			this.finalsReflected = false;   // 決勝期間で振り返り済みか (バトル開始でリセット)
 			this.auditionSkillWeek = null;   // オデ前の振り返りを実施した週
+			/** @type {ScSkillTree | null} */
 			this.skillTree = null;      // スキルボードの依存グラフ (buildSkillTree が保存)
 			this.boardZoomed = false;   // このボード訪問で縮小ボタンを押したか
 		}
@@ -591,6 +633,10 @@
 		//  - 体力ゲージは読まない: トラブル率で判断し、8% を超えたら休む
 		//    (stamina フィールドは意図的に無い)
 		//  - 増加量表示 (+2000 等のダミー) は使わない。現在値のみ。
+		/**
+		 * @param {ScSnapshot | ScSnapshot[] | null} [snapOrSnaps]
+		 * @returns {ScProduceState}
+		 */
 		produceState(snapOrSnaps) {
 			if (snapOrSnaps === undefined) {
 				var p = probe();
@@ -969,6 +1015,10 @@
 			return out;
 		}
 
+		/**
+		 * @param {ScProduceState} single produceState の結果
+		 * @returns {string | null}
+		 */
 		classifyScreen(single) {
 			if (!single) return null;
 			if (single.skillBoard) return 'skillboard';
@@ -978,24 +1028,40 @@
 			return null;
 		}
 
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {string}
+		 */
 		weekKeyOf(st) {
 			return (st.season == null ? '?' : st.season) + ':' +
 				(st.weeksLeft == null ? '?' : st.weeksLeft);
 		}
 
 		// シーズン内の週番号 (1..8)。weeksLeft は残り週数なので 9 - weeksLeft。
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {number | null}
+		 */
 		weekInSeason(st) {
 			if (!st || st.season == null || st.weeksLeft == null) return null;
 			return 9 - st.weeksLeft;
 		}
 
 		// 通算週 (1..32)。不明なら null。
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {number | null}
+		 */
 		absWeek(st) {
 			var w = this.weekInSeason(st);
 			return w == null ? null : (st.season - 1) * 8 + w;
 		}
 
 		// 今週が auditionPlan の週か (trueEnd 有効時のみ)
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {boolean}
+		 */
 		isPlanWeek(st) {
 			if (!config.trueEnd || !Array.isArray(config.auditionPlan)) return false;
 			var w = this.weekInSeason(st || {});
@@ -1003,6 +1069,11 @@
 			return config.auditionPlan.some(function (p) { return p.season === st.season && p.week === w; });
 		}
 
+		/**
+		 * @param {ScSnapshot} snap
+		 * @param {string} substr
+		 * @returns {ScSnapButton | null}
+		 */
 		findButtonByTex(snap, substr) {
 			var found = null;
 			(snap.buttons || []).forEach(function (b) {
@@ -1013,6 +1084,11 @@
 			return found;
 		}
 
+		/**
+		 * @param {string[] | null} trend
+		 * @param {number} mode
+		 * @returns {number | null}
+		 */
 		trendRankOf(trend, mode) {
 			if (!trend) return null;
 			var code = { 1: 'vo', 2: 'da', 3: 'vi' }[mode];
@@ -1025,6 +1101,10 @@
 		// サポートが配置されている施設を優先する (攻略情報の方針)。
 		// サポートがどこにもいなければ必要度が最優先の候補を選ぶ。
 		// 雑誌には行かない (ファンはオーディションで稼ぐ方針)
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {string | null}
+		 */
 		decideFacilityName(st) {
 			var byName = {};
 			(st.facilities || []).forEach(function (f) { byName[f.name] = f; });
@@ -1069,6 +1149,10 @@
 		// トラブル率 > 0% なら約束を断り、0% (または不明) なら受ける。
 		// 率は Produce の保持状態 (直近に訪れたスケジュール画面) から読む。
 		// 約束を断る: 「いいよ」を含まない方の選択肢をタップする。断れたら true。
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<boolean>}
+		 */
 		async declinePromise(snap) {
 			var choices = talkDb.choices(snap);
 			var no = null;
@@ -1083,6 +1167,10 @@
 		// 提案コミュのテキストから「○週間後」を読む。ゲーム内表記は漢数字で、
 		// 変換対象は 1〜5 のみ。読めなければ null。
 		// 「来週」は 1 週間後として扱う。
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {number | null}
+		 */
 		promiseWeeksAhead(snap) {
 			var KANJI = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5 };
 			var texts = (snap && snap.texts) || [];
@@ -1095,6 +1183,10 @@
 			return null;
 		}
 
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<boolean>}
+		 */
 		async promiseAction(snap) {
 			// True End 計画: 履行週が auditionPlan の週と被る約束は断る
 			if (config.trueEnd && Array.isArray(config.auditionPlan) && config.auditionPlan.length) {
@@ -1131,6 +1223,10 @@
 			return true;
 		}
 
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {number | null}
+		 */
 		knownSp(st) {
 			// ステータスパネル (毎週スケジュールで更新される) を優先する。
 			// ボードの SP は最後にボードを訪れた時点の値で固定されるため、
@@ -1141,6 +1237,10 @@
 			return null;
 		}
 
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<void>}
+		 */
 		async tick(snap) {
 			// コミュ・バトル中はセミオート側に任せる
 			if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) return;
@@ -1187,6 +1287,10 @@
 			if (acted) this.lastActTick = S.ticks;
 		}
 
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {Promise<boolean>} 操作したら true
+		 */
 		async homeAction(st) {
 			// 決勝/準決勝期間: 入る前に振り返りでスキル取得する (ユーザーの方針)。
 			// 休みの分岐は使わない。振り返り済みは finalsReflected で管理し、
@@ -1238,6 +1342,11 @@
 			return true;
 		}
 
+		/**
+		 * @param {ScProduceState} st
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<boolean>} 操作したら true
+		 */
 		async scheduleAction(st, snap) {
 			// トラブル率 > 8% なら休む (率はこの画面でだけ読める)。
 			// ただし約束がある週は約束を優先し、休まない (履行が先)。
@@ -1286,6 +1395,11 @@
 			return true;
 		}
 
+		/**
+		 * @param {ScProduceState} st
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<boolean>} 操作したら true
+		 */
 		async auditionAction(st, snap) {
 			if (this.auditionWeekKey === this.weekKeyOf(st)) return false; // 今週は出場/見送り済み
 			// 出場前に、このタブにある振り返りボタンでスキル取得する
@@ -1347,6 +1461,10 @@
 		// 前提を満たしているか自体はゲームが white/gray で示すので、
 		// ノードには state (acquired / ready / blocked) と locked も持たせる。
 		// 戻り値は this.skillTree = { sp, nodes: [...], edges: {id: [id, ...]} }。
+		/**
+		 * @param {ScSkillBoard} board
+		 * @returns {ScSkillTree | null}
+		 */
 		buildSkillTree(board) {
 			if (!board || !board.panels) return this.skillTree;
 			var nodes = board.panels.map(function (p) {
@@ -1379,6 +1497,7 @@
 				return (dx >= 70 && dx <= 76 && dy >= 40 && dy <= 44) || // 斜め
 					(dx <= 4 && dy >= 82 && dy <= 86); // 縦
 			}
+			/** @type {Record<string, string[]>} */
 			var edges = {};
 			nodes.forEach(function (n) { edges[n.id] = []; });
 			for (var i = 0; i < nodes.length; i++) {
@@ -1393,6 +1512,10 @@
 			return this.skillTree;
 		}
 
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {ScForgetRow[] | null}
+		 */
 		forgetSkillRows(snap) {
 			var has = (snap.texts || []).some(function (t) {
 				return typeof t.text === 'string' && t.text.indexOf('忘れるスキルを選択') !== -1;
@@ -1417,6 +1540,11 @@
 			return rows;
 		}
 
+		/**
+		 * @param {ScProduceState} st
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<boolean>} 操作したら true
+		 */
 		async skillboardAction(st, snap) {
 			var board = st.skillBoard;
 			if (!board) return false;
@@ -1499,10 +1627,15 @@
 			return true;
 		}
 	}
+	/** @type {Produce} */
 	var produce = new Produce();
 
 
 	// ------------------------------------------------------------ 開始 / 停止
+	/**
+	 * @param {Partial<ScAutoConfig>} [opts]
+	 * @returns {ScAutoStatus}
+	 */
 	function start(opts) {
 		if (S.running) { blog('既に実行中です'); return status(); }
 		if (opts) {
@@ -1528,6 +1661,10 @@
 		renderBadge();
 		return status();
 	}
+	/**
+	 * @param {string} [reason]
+	 * @returns {ScAutoStatus}
+	 */
 	function stop(reason) {
 		if (!S.running) return status();
 		S.running = false;
@@ -1537,6 +1674,7 @@
 		renderBadge();
 		return status();
 	}
+	/** @returns {ScAutoStatus} */
 	function status() {
 		return {
 			version: VERSION,
@@ -1588,6 +1726,7 @@
 		}
 	});
 
+	/** @type {ScAutoApi} */
 	window.__scAuto = {
 		version: VERSION,
 		config: config,

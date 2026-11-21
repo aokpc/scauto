@@ -1,4 +1,6 @@
 /// <reference path="../sc-probe.d.ts" />
+/// <reference path="../sc-db.d.ts" />
+/// <reference path="../sc-auto.d.ts" />
 // sc-probe.d.ts の利用サンプル兼型検証 (tsc --noEmit で確認する)
 
 __scProbe.contexts = [
@@ -93,3 +95,24 @@ const badTap: ScStep = { tap: 123 };
 __scProbe.setContexts([{ name: 'x', conditions: [{ unknown: 1 }] }]);
 
 void main;
+
+// ---- sc-auto.d.ts の利用サンプル ----
+const autoStatus: ScAutoStatus = __scAuto.status();
+const pst: ScProduceState = __scAuto.produceState();
+const fansLeft: number | null = pst.fansToQuota;
+const panelState: 'acquired' | 'ready' | 'blocked' | undefined =
+  pst.skillBoard?.panels[0]?.state;
+__scAuto.config.auditionPlan = [{ season: 3, week: 1 }];
+const tree: ScSkillTree | null = __scAuto.produce.skillTree;
+const snapForPromise = __scProbe.snapshot();
+const weeks: number | null = snapForPromise
+  ? __scAuto.produce.promiseWeeksAhead(snapForPromise)
+  : null;
+const forgetRows: ScForgetRow[] | null = snapForPromise
+  ? __scAuto.produce.forgetSkillRows(snapForPromise)
+  : null;
+void autoStatus; void fansLeft; void panelState; void tree; void weeks;
+void forgetRows;
+// @ts-expect-error finals は 'semifinal' | 'final' | null
+const badFinals: ScProduceState['finals'] = 'quarterfinal';
+void badFinals;
