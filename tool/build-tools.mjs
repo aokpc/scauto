@@ -83,7 +83,7 @@ lines.push('\t\tvar window = unsafeWindow;');
 lines.push('\t} else {');
 lines.push('\t\tvar window = globalThis.window;');
 lines.push('\t}');
-lines.push("\tvar probe = (typeof __scProbe !== 'undefined') ? __scProbe : window.__scProbe;");
+lines.push("\tconst probe = (typeof __scProbe !== 'undefined') ? __scProbe : window.__scProbe;");
 lines.push('\tif (!probe || !probe.tools) return;');
 for (const t of tools) {
 	lines.push('');
