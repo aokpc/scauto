@@ -835,7 +835,31 @@ console.log('ok AK: スキル LA は流行順位を優先');
 // 統合 LA 判定用: ハート選択中 (札タップ前) は思い出の増加幅スナップを、
 // 札タップ後はその札の詳細スナップを返す
 let memInc = [5, 5, 5];
+// 実機の詳細パネル切替を再現するトラッカー: ハートを tapImage したら
+// 思い出パネル、札をタップしたら札詳細が表示される。selectMemory が
+// 思い出詳細テキストを確認するようになったため、「直前のタップ位置」
+// だけでは AO/FC の2回目の選択 (札詳細表示中のハート選択) を再現できない
+const makePanelTracker = (cardY, xMin, xMax) => {
+  let seenTaps = taps.length, seenRuns = runCalls.length, lastAction = null;
+  return () => {
+    if (taps.length < seenTaps) seenTaps = taps.length;
+    if (runCalls.length < seenRuns) seenRuns = runCalls.length;
+    if (taps.length > seenTaps) {
+      seenTaps = taps.length;
+      const pt = taps[taps.length - 1];
+      if (pt && Math.abs(pt.y - cardY) < 1 && pt.x >= xMin && pt.x <= xMax) lastAction = 'card';
+    }
+    if (runCalls.length > seenRuns) {
+      seenRuns = runCalls.length;
+      const f = runCalls[runCalls.length - 1];
+      if (f[0] && f[0].tapImage === 'icon_heart_100.png') lastAction = 'memory';
+    }
+    return lastAction;
+  };
+};
+const trackUnion = makePanelTracker(584.93, 400, 650);
 const snapUnion = () => {
+  if (trackUnion() === 'memory') return gaugeSnapOf(memInc);
   const last = taps[taps.length - 1];
   const onCard = last && Math.abs(last.y - 584.93) < 1 && last.x >= 400 && last.x <= 650;
   return onCard ? detailSnapZ() : gaugeSnapOf(memInc);
@@ -902,6 +926,282 @@ sandbox.__scBattle.config.cardDetail = false;
 sandbox.__scProbe.snapshot = keepSnap;
 sandbox.__scProbe.snapshotWithTree = keepSnapTree;
 console.log('ok Z2: 増加幅で札を選ぶ');
+
+// FA. フェス実機 fixture のパース: fesInfoFromSnap (ターン/思い出ゲージ/
+//     スター倍率/ユニット一覧)、parseFesJudgeDetail (ボーナス類)、
+//     parseJudgeDetail (興味値)、gaugePreviews (札選択中は増加幅が読める)
+{
+  const loadFixture = (name) =>
+    JSON.parse(fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8'));
+  sandbox.__scBattle.config.gamemode = 1;
+  const fi = util.fesInfoFromSnap(loadFixture('fes-concert-t1.json'));
+  assert.equal(fi.turn, 1, 'FA: 現在ターン');
+  assert.equal(fi.turnLimit, 10, 'FA: ターン上限');
+  assert.equal(fi.memoryPct, 30, 'FA: 思い出ゲージ (テンション黄=30%)');
+  assert.deepEqual(fi.starMult, [1.5, 1, 2], 'FA: スター倍率 Vo1.5/Da1/Vi2');
+  assert.equal(fi.units.length, 6, 'FA: ユニット6組');
+  assert.equal(fi.myStars, 0, 'FA: 自ユニットのスター');
+  assert.deepEqual(fi.myMental, { cur: 565, max: 565 }, 'FA: 自ユニットのメンタル');
+  assert.deepEqual(util.parseFesJudgeDetail(loadFixture('fes-judge-detail.json')), {
+    reaction: '一定間隔でメンタルに2倍ダメージ/Vocal10％DOWN[2ターン]',
+    evalRule: 'この審査員にジャンル一致のアピールを行うと高評価',
+    appealBonus: 'Vocal10％UP[3ターン]',
+    satisfactionBonus: 'アピールエンハンス10％UP[10ターン]',
+  }, 'FA: フェス審査員詳細');
+  assert.deepEqual(util.parseJudgeDetail(loadFixture('fes-judge-detail.json')),
+    { cur: 0, max: 9000, attr: 1 }, 'FA: フェスでも興味値が読める');
+  assert.deepEqual(util.gaugePreviews(loadFixture('fes-card-selected.json')), [
+    { cur: 0, preview: 13.53, increase: 13.53 },
+    { cur: 0, preview: 6.77, increase: 6.77 },
+    { cur: 0, preview: 6.77, increase: 6.77 },
+  ], 'FA: フェス札選択中の増加幅');
+  // 思い出選択中は増加幅が一切出ない (幅 0) — フェスの思い出が
+  // 'la' の増加幅判定で撃てないことの実機根拠
+  assert.deepEqual(util.gaugePreviews(loadFixture('fes-memory-selected.json')), [
+    { cur: 0, preview: 0, increase: 0 },
+    { cur: 0, preview: 0, increase: 0 },
+    { cur: 0, preview: 0, increase: 0 },
+  ], 'FA: フェス思い出選択中は増加幅ゼロ');
+  sandbox.__scBattle.config.gamemode = 0;
+  console.log('ok FA: フェス実機 fixture パース');
+}
+
+// フェス用スナップ工場: ゲージツリー (審査員 /0/0/5/{i}/0/3) と札詳細
+const gaugeTreeFes = (inc) => {
+  const judgeNode = (j) => {
+    const cur = 10;
+    const container = { bounds: { x: 18, y: 0, width: 50, height: 16 },
+      children: [gaugeLayerT(0.49, cur + inc[j]), gaugeLayerT(1, cur)] };
+    return { children: [{ children: [{}, {}, {}, container] }] };
+  };
+  return { children: [{ children: [{ children: [{}, {}, {}, {}, {}, { children: [judgeNode(0), judgeNode(1), judgeNode(2)] }] }] }] };
+};
+const gaugeSnapOfFes = (inc) => ({
+  images: [{ file: 'skill_detail_base.png' }],
+  tree: gaugeTreeFes(inc),
+  coordinate: { logical: { width: 1136, height: 640 } },
+});
+const fesDetailSnap = (details, incTable) => () => {
+  const last = taps[taps.length - 1];
+  const idx = Math.round((last.x - 423.5) / 204);
+  const d = details[idx];
+  return {
+    images: [{ file: 'skill_detail_base.png', path: '(render-hook root)/0/0/7/0/0/0/0', center: { x: 451, y: 210 }, bounds: { x: 305, y: 134, width: 292, height: 152 } }],
+    texts: [
+      { text: d.name, path: '(render-hook root)/0/0/7/0/0/2', center: { x: 381, y: 215 } },
+      { text: d.effect, path: '(render-hook root)/0/0/7/0/0/3', center: { x: 389, y: 238 } },
+      { text: d.status, path: '(render-hook root)/0/0/7/0/0/4/1', center: { x: 469, y: 154 } },
+    ],
+    tree: gaugeTreeFes(incTable[idx]),
+    coordinate: { logical: { width: 1136, height: 640 } },
+  };
+};
+const buildTreeFesCards = (iconFiles) => {
+  const bar = () => node({ bounds: { x: 18, y: 0, width: 50, height: 16 } });
+  const judgeInner = (b) => node({ bounds: b, children: [node(), node(), node(), bar()] });
+  const judgeList = node({
+    children: [
+      node({ children: [judgeInner({ x: 0, y: 8.5, width: 125, height: 145 })] }),
+      node({ children: [judgeInner({ x: 0, y: 156.5, width: 125, height: 145 })] }),
+      node({ children: [judgeInner({ x: 1.5, y: 304.5, width: 124, height: 145 })] }),
+    ],
+  });
+  const cards = iconFiles.map((f, i) => node({
+    children: [node(), node(), node(), node({
+      name: 'skillIcon',
+      texture: { textureCacheIds: [f] },
+      bounds: { x: 387.5 + i * 204, y: 555.93, width: 72, height: 72 },
+    })],
+  }));
+  cards.push(node({ children: [node(), node(), node(), node()] })); // 思い出札
+  const skillbase = node({ children: cards });
+  const skillLayer = node({
+    visible: true,
+    children: [node(), node(), node(), node(), node(), node(), node(), skillbase],
+  });
+  const layer = node({
+    children: [node(), node(), node(), node(), node(), judgeList,
+      node(), node(), node(), skillLayer],
+  });
+  return node({ children: [node({ children: [layer] })] });
+};
+
+// FB. fesMemoryTarget: 思い出 100% + ゲージ 50% 以上か残り 2 ターンで発動
+sandbox.__scBattle.config.gamemode = 1;
+util.state.judge[1].interesting = 30; util.state.judge[2].interesting = 55; util.state.judge[3].interesting = 10;
+util.fesInfo = { turn: 3, turnLimit: 10, memoryPct: 100, starMult: [1, 1, 1], units: [], myStars: 0, myMental: null };
+assert.equal(util.fesMemoryTarget(), 2, 'FB: ゲージ最大の審査員2');
+util.state.judge[2].interesting = 40;
+assert.equal(util.fesMemoryTarget(), null, 'FB: 全員 50% 未満で残りターンもあれば温存');
+util.fesInfo = { turn: 9, turnLimit: 10, memoryPct: 100, starMult: [1, 1, 1], units: [], myStars: 0, myMental: null };
+assert.equal(util.fesMemoryTarget(), 2, 'FB: 残り 2 ターンならゲージ最大を撃つ');
+util.fesInfo = { turn: 9, turnLimit: 10, memoryPct: 90, starMult: [1, 1, 1], units: [], myStars: 0, myMental: null };
+assert.equal(util.fesMemoryTarget(), null, 'FB: 思い出 100% 未満は撃たない');
+sandbox.__scBattle.config.gamemode = 0;
+assert.equal(util.fesMemoryTarget(), null, 'FB: オーディションでは常に null');
+util.fesInfo = null;
+console.log('ok FB: fesMemoryTarget');
+
+// FC. フェス同時 LA: 思い出で judge1+judge2 を同時に満杯にでき、
+//     judge3 (流行 1位) は札でしか満杯にできないときでも、オーディション
+//     ルール (流行 1位を札で) より同時 LA (伝説の一瞬) を優先して思い出を撃つ
+sandbox.__scBattle.config.gamemode = 1;
+sandbox.__scBattle.config.memory = 'la';
+sandbox.__scBattle.config.cardDetail = true;
+sandbox.__scBattle.config.stats = { vo: 100, da: 100, vi: 100 };
+sandbox.__scBattle.config.trend = ['vi', 'da', 'vo'];
+util.mode = 2;
+const previewIncF = [
+  { 0: 5, 1: 5, 2: 4 },
+  { 0: 5, 1: 5, 2: 90 },
+  { 0: 4, 1: 3, 2: 9 },
+];
+let memIncF = [90, 90, 5];
+const trackUnionFes = makePanelTracker(591.93, 400, 900);
+const snapUnionFes = () => {
+  if (trackUnionFes() === 'memory') return gaugeSnapOfFes(memIncF);
+  const last = taps[taps.length - 1];
+  const onCard = last && Math.abs(last.y - 591.93) < 1 && last.x >= 400 && last.x <= 900;
+  return onCard ? fesDetailSnap(cardDetailsZ, previewIncF)() : gaugeSnapOfFes(memIncF);
+};
+sandbox.__scProbe.snapshotWithTree = snapUnionFes;
+sandbox.__scProbe.snapshot = snapUnionFes;
+const heartFesSnap = {
+  images: [...ICONS, { file: 'icon_heart_100.png' }],
+  tree: buildTreeFesCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+};
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn(heartFesSnap));
+assert.deepEqual(taps, [
+  { x: 423.5, y: 591.93 }, { x: 627.5, y: 591.93 }, { x: 831.5, y: 591.93 },
+  { x: 62.5, y: 229 },      // judge2 (思い出で満杯にできる流行最上位)
+  { x: 100, y: 100 },       // 思い出の閉じタップ
+], 'FC: 同時 LA は思い出を優先し judge2 を狙う');
+assert.ok(!taps.some((p) => p.x === 63.5 && p.y === 377), 'FC: judge3 は叩かない');
+console.log('ok FC: フェス同時 LA は思い出優先');
+
+// FD. フェス思い出ルールの実走: ターン 5/10、思い出 100%、ゲージ 50%
+//     (buildTreeFes のバー幅) なら peek を経ずに思い出を撃つ
+const fesTurnImages = (turnDigit) => [
+  ...ICONS, { file: 'icon_heart_100.png' },
+  { file: 'turn_number_' + turnDigit + '.png', path: '(render-hook root)/0/0/1/3/0', center: { x: 591, y: 24 } },
+  { file: 'turn_number_1.png', path: '(render-hook root)/0/0/1/1/0', center: { x: 649, y: 24 } },
+  { file: 'turn_number_0.png', path: '(render-hook root)/0/0/1/1/1', center: { x: 669, y: 24 } },
+  { file: 'memory_appeal_gauge_value_1.png', path: '(render-hook root)/0/0/9/7/3/5/0/0', center: { x: 1039, y: 599 } },
+  { file: 'memory_appeal_gauge_value_0.png', path: '(render-hook root)/0/0/9/7/3/5/0/1', center: { x: 1059, y: 599 } },
+  { file: 'memory_appeal_gauge_value_0.png', path: '(render-hook root)/0/0/9/7/3/5/0/2', center: { x: 1079, y: 599 } },
+];
+sandbox.__scProbe.snapshotWithTree = () => gaugeSnapOfFes([0, 0, 0]);
+sandbox.__scProbe.snapshot = () => gaugeSnapOfFes([0, 0, 0]);
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn({ images: fesTurnImages('5'), tree: buildTreeFesCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']) }));
+assert.deepEqual(taps, [
+  { x: 62.5, y: 81 },       // judge1 (ゲージ最大タイの先頭)
+  { x: 100, y: 100 },       // 思い出の閉じタップ
+], 'FD: フェス思い出ルールで思い出を撃つ');
+assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_heart_100.png'), 'FD: ハートを選択');
+console.log('ok FD: フェス思い出ルール (ゲージ 50%)');
+
+// FD2. ゲージ 30% (バー幅を絞る) では思い出を撃たず通常スキルに落ちる
+sandbox.__scBattle.config.cardDetail = false;
+const treeFd2 = buildTreeFesCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']);
+[0, 1, 2].forEach((i) => {
+  treeFd2.children[0].children[0].children[5].children[i].children[0].children[3].bounds.width = 30;
+});
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn({ images: fesTurnImages('5'), tree: treeFd2 }));
+assert.ok(taps.length > 0 && Math.abs(taps[0].y - 591.93) < 1, 'FD2: 通常スキルの札をタップ');
+assert.ok(!taps.some((p) => p.x === 100 && p.y === 100), 'FD2: 思い出は撃たない');
+console.log('ok FD2: フェス思い出ルール (ゲージ不足は温存)');
+
+// FE. フェス全観客札のスコア: 対象審査員への増加幅 (15) では単体札に
+//     負ける全観客札も、全審査員の増加幅合計 (6+12+5=23) で勝つ
+sandbox.__scBattle.config.cardDetail = true;
+sandbox.__scBattle.config.trend = null;
+const cardDetailsFE = [
+  { name: 'ボーカルアピール', effect: 'Vocal3倍アピール', status: '100' },
+  { name: 'ダンスアピール改', effect: '全観客にDance2倍アピール', status: '100' },
+  { name: 'ビジュアルアピール', effect: 'Visual1倍アピール', status: '100' },
+];
+const previewIncFE = [
+  { 0: 30, 1: 15, 2: 4 },
+  { 0: 6, 1: 12, 2: 5 },
+  { 0: 4, 1: 3, 2: 9 },
+];
+sandbox.__scProbe.snapshotWithTree = fesDetailSnap(cardDetailsFE, previewIncFE);
+sandbox.__scProbe.snapshot = fesDetailSnap(cardDetailsFE, previewIncFE);
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn({
+  images: ICONS,
+  tree: buildTreeFesCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+}));
+assert.deepEqual(taps, [
+  { x: 423.5, y: 591.93 }, { x: 627.5, y: 591.93 }, { x: 831.5, y: 591.93 },
+  { x: 627.5, y: 591.93 },  // 勝ち札 (全観客) の打ち直し
+  { x: 62.5, y: 229 },      // judge2 (プラン対象)
+], 'FE: 全観客札を合計増加幅で選ぶ');
+assert.equal(util.cardReads[0].score, 23, 'FE: score は全審査員の増加幅合計');
+assert.ok(/全観客/.test(util.cardReads[0].detail.effect), 'FE: effect が読めている');
+sandbox.__scBattle.config.gamemode = 0;
+sandbox.__scBattle.config.cardDetail = false;
+sandbox.__scBattle.config.stats = { vo: 100, da: 100, vi: 100 };
+util.fesInfo = null;
+sandbox.__scProbe.snapshot = keepSnap;
+sandbox.__scProbe.snapshotWithTree = keepSnapTree;
+console.log('ok FE: フェス全観客札の合計スコア');
+
+// FG. selectMemory の競合対策: 札の詳細パネルが残っている間は
+//     waitSelected が即座に通ってしまうため、思い出の詳細テキストが
+//     出るまで待つ (フェス実機で審査員詳細を開いて止まった事故)
+{
+  const keepSnapFg = sandbox.__scProbe.snapshot;
+  const keepTreeFg = sandbox.__scProbe.snapshotWithTree;
+  let polls = 0;
+  const snapFg = () => {
+    polls++;
+    const mem = polls > 3;
+    return {
+      images: [{ file: 'skill_detail_base.png' }],
+      texts: [mem
+        ? { text: '思い出アピール[Lv3]/Vocal＆Dance＆Visual12％UP[3ターン]' }
+        : { text: 'ボーカルアピールI' }],
+      coordinate: { logical: { width: 1136, height: 640 } },
+    };
+  };
+  sandbox.__scProbe.snapshot = snapFg;
+  sandbox.__scProbe.snapshotWithTree = snapFg;
+  runCalls.length = 0;
+  let fgOk;
+  await drive(util.selectMemory().then((r) => { fgOk = r; }));
+  assert.equal(fgOk, true, 'FG: 思い出詳細が出れば選択成功');
+  assert.ok(polls >= 4, 'FG: 旧パネルの間は待ち続ける (polls=' + polls + ')');
+  assert.equal(
+    runCalls.filter((f) => f[0] && f[0].tapImage === 'icon_heart_100.png').length, 1,
+    'FG: ハートのタップは1回だけ');
+  console.log('ok FG: selectMemory は思い出詳細を待つ');
+
+  // FG2. 思い出詳細が最後まで出なければ失敗を返す (リトライ1回)
+  sandbox.__scProbe.snapshotWithTree = () => ({
+    images: [{ file: 'skill_detail_base.png' }],
+    texts: [{ text: 'ボーカルアピールI' }],
+    coordinate: { logical: { width: 1136, height: 640 } },
+  });
+  sandbox.__scProbe.snapshot = sandbox.__scProbe.snapshotWithTree;
+  runCalls.length = 0;
+  let fg2Ok;
+  await drive(util.selectMemory().then((r) => { fg2Ok = r; }));
+  assert.equal(fg2Ok, false, 'FG2: 思い出詳細が出なければ失敗');
+  assert.equal(
+    runCalls.filter((f) => f[0] && f[0].tapImage === 'icon_heart_100.png').length, 2,
+    'FG2: ハートは初回+リトライの2回');
+  console.log('ok FG2: selectMemory の失敗経路');
+  sandbox.__scProbe.snapshot = keepSnapFg;
+  sandbox.__scProbe.snapshotWithTree = keepTreeFg;
+}
 
 // AA. デッキ取得は1回失敗したら再試行する (計2回)。
 //     1回目のダイアログはスキルタブの見出しが読み込まれず (ロード中)

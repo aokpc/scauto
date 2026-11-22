@@ -276,6 +276,14 @@
 			// ゲージ幅プロキシと違い「現在 / 最大」がそのまま分かる (TA ロックは max/2)。
 			this.judgeInfo = null;
 
+			// フェス専用の読み取り結果 (gamemode=1 のみ)。
+			// fesInfo: 直近スナップから読んだ {turn, turnLimit, memoryPct,
+			// starMult, units, myStars, myMental}。run1turn のたびに更新する。
+			// fesJudge: 審査員詳細から読んだフェス固有情報 (審査員順)。
+			// [{reaction, evalRule, appealBonus, satisfactionBonus}|null, ...]
+			this.fesInfo = null;
+			this.fesJudge = null;
+
 			// skill() が読み取った札詳細と skillIcon ノード
 			// (従来は実行時に動的に付与していたもの)
 			this.cardReads = null;
@@ -306,14 +314,30 @@
 				this.state.judge[ji + 1].interesting = gauge.bounds.x > 0 ? gauge.bounds.width : 100
 			}
 			this.state.turn++;
+			if (config.gamemode === 1) {
+				var fesInfo = this.fesInfoFromSnap(snap);
+				if (fesInfo) this.fesInfo = fesInfo;
+			}
 			if (!!snap.images.find(e => e.file === "icon_heart_100.png")) {
 				if (config.memory === 'now') {
 					await this.mskill(snap)
 				} else {
 					// 'la': 思い出の増加幅を先に読み、スキル札の増加幅と
 					// 合わせて LA の対象審査員と打ち手を skill 側で決める
-					var memPv = await this.peekMemoryLa();
-					if (memPv !== undefined) await this.skill(snap, memPv);
+					// フェスでは思い出選択中もゲージの増加幅が出ない (実機で
+					// 確認: プレビュー幅は常に 0) ため、専用ルールで判定する
+					var fesMem = config.gamemode === 1 ? this.fesMemoryTarget() : null;
+					if (fesMem !== null) {
+						if (await this.selectMemory()) {
+							blog('フェス思い出: 審査員' + fesMem + ' のゲージ ' +
+								Math.round(this.state.judge[fesMem].interesting) +
+								'%、思い出ゲージ 100% で発動');
+							await this.fireMemory(snap, fesMem);
+						}
+					} else {
+						var memPv = await this.peekMemoryLa();
+						if (memPv !== undefined) await this.skill(snap, memPv);
+					}
 					// undefined は選択確認の失敗 (このターンは見送り済み)
 				}
 			} else {
@@ -586,8 +610,20 @@
 						}
 					}
 					if (byPreview) {
-						reads.forEach(function (r) {
+						reads.forEach((r) => {
 							r.score = r.previews[target - 1].increase;
+							// フェス: 全観客/全審査員アピールの札は全審査員に同時に
+							// 増加幅が入るので、在席中の全審査員の増加幅の合計で評価する
+							if (config.gamemode === 1 && r.detail.effect &&
+								/全(観客|審査員)/.test(r.detail.effect)) {
+								var sum = 0;
+								for (var j = 0; j < 3; j++) {
+									if (r.previews[j] && this.judgePresent(j + 1)) {
+										sum += r.previews[j].increase;
+									}
+								}
+								r.score = sum;
+							}
 						});
 					}
 					// LA 判定: 増加幅でいずれかの審査員のゲージが満杯になる
@@ -613,6 +649,18 @@
 						}
 					}
 					if (laPairs.length || memFillable.length) {
+						// フェス: 思い出で複数の審査員を同時に満杯にできるなら、
+						// 同時 LA の行動評価 (伝説の一瞬 +1,000) が大きいので、
+						// 流行 1位を札で仕留めるより思い出を優先する
+						if (config.gamemode === 1 && memFillable.length >= 2) {
+							const fesTarget = this.laTrendJudge(memFillable) || memFillable[0];
+							if (await this.selectMemory()) {
+								blog('LA(フェス同時): 審査員' + memFillable.join(',') +
+									' を思い出アピールで同時に仕留める');
+								await this.fireMemory(snap, fesTarget);
+							}
+						return;
+						}
 						const union = laJudges.slice();
 						memFillable.forEach(function (j) {
 							if (!union.includes(j)) union.push(j);
@@ -740,7 +788,7 @@
 		 * アピール」) / ステータス行 (「180」「50 + 10%」= 使用者の基礎
 		 * 能力値とバフ合計%) を取り出す。読めなければ null。
 		 * @param {ScSnapshot} snap
-		 * @returns {{name: string|null, multiplier: number, base: number, buff: number}|null}
+		 * @returns {{name: string|null, multiplier: number, base: number, buff: number, effect: string|null}|null}
 		 */
 		parseCardDetail(snap) {
 			var base = (snap.images || []).find(function (e) {
@@ -748,12 +796,12 @@
 			});
 			if (!base || !base.path) return null;
 			var root = base.path.split('/').slice(0, -2).join('/');
-			var name = null, mult = null, baseVal = null, buff = 0;
+			var name = null, mult = null, baseVal = null, buff = 0, effect = null;
 			(snap.texts || []).forEach(function (t) {
 				if (typeof t.path !== 'string' || t.path.indexOf(root + '/') !== 0 ||
 					typeof t.text !== 'string') return;
 				var mm = t.text.match(/(\d+(?:\.\d+)?)倍/);
-				if (mm) { mult = parseFloat(mm[1]); return; }
+				if (mm) { mult = parseFloat(mm[1]); if (effect === null) effect = t.text; return; }
 				var sm = t.text.trim().match(/^(\d+)(?:\s*([+-])\s*(\d+)%)?$/);
 				if (sm) {
 					baseVal = parseInt(sm[1], 10);
@@ -763,7 +811,7 @@
 				if (name === null) name = t.text;
 			});
 			if (mult === null || baseVal === null) return null;
-			return { name: name, multiplier: mult, base: baseVal, buff: buff };
+			return { name: name, multiplier: mult, base: baseVal, buff: buff, effect: effect };
 		}
 		/**
 		 * 手札の札 (skillIcon ノード) をタップして詳細を読む。
@@ -813,6 +861,181 @@
 				out.push(entry);
 			}
 			return found ? out : null;
+		}
+		/**
+		 * フェス専用の思い出アピール発動判定。フェスでは思い出を
+		 * 選択しても審査員ゲージの増加幅 (プレビュー) が出ないため、
+		 * 'la' の増加幅判定では永遠に撃てない。そこで、思い出ゲージが
+		 * 100% のとき、いずれかの審査員のゲージが 50% 以上か、残り
+		 * 2 ターン以内なら撃つ (全審査員へのアピールポイントと行動
+		 * 評価 +500 を取り切る)。対象はゲージが最も進んでいる審査員
+		 * (満杯に最も近く、その審査員のアピール特別ボーナスも得る)。
+		 * @returns {number|null} 対象の審査員番号。撃たないなら null
+		 */
+		fesMemoryTarget() {
+			if (config.gamemode !== 1 || !this.fesInfo) return null;
+			if (this.fesInfo.memoryPct == null || this.fesInfo.memoryPct < 100) return null;
+			var best = null, bestCur = -1;
+			for (var j = 1; j <= 3; j++) {
+				if (!this.judgePresent(j)) continue;
+				var cur = this.state.judge[j].interesting;
+				if (typeof cur === 'number' && cur > bestCur) { bestCur = cur; best = j; }
+			}
+			if (best === null) return null;
+			var remain = (this.fesInfo.turn != null && this.fesInfo.turnLimit != null)
+				? this.fesInfo.turnLimit - this.fesInfo.turn + 1 : null;
+			return (bestCur >= 50 || (remain !== null && remain <= 2)) ? best : null;
+		}
+		/**
+		 * フェスのコンサート画面から、ターン (現在 / 上限)、思い出ゲージ
+		 * (%)、審査員ごとの獲得スター倍率、ユニット一覧 (スター数と
+		 * メンタル) を読む。ターン表示は turn_number_<d>.png の数字画像
+		 * (親ごとに現在値と上限値)、思い出ゲージは
+		 * memory_appeal_gauge_value_<d>.png の数字画像で出ている。
+		 * 読めない項目は null のまま返す。
+		 * @param {ScSnapshot} snap
+		 * @returns {ScBattleFesInfo|null}
+		 */
+		fesInfoFromSnap(snap) {
+			if (!snap) return null;
+			var info = {
+				turn: null, turnLimit: null, memoryPct: null,
+				starMult: [1, 1, 1], units: [], myStars: null, myMental: null,
+			};
+			var images = snap.images || [];
+			var texts = snap.texts || [];
+			// ターン: 数字画像を親パスでまとめ、x 順に並べて数値化する。
+			// 現在ターン <= 上限ターンなので min が現在、max が上限
+			var groups = {};
+			images.forEach(function (e) {
+				var m = /^turn_number_(\d)\.png$/.exec(e.file || '');
+				if (!m || typeof e.path !== 'string') return;
+				var parent = e.path.replace(/\/[^/]+$/, '');
+				(groups[parent] = groups[parent] || []).push({
+					d: m[1], x: e.center ? e.center.x : 0,
+				});
+			});
+			var nums = Object.keys(groups).map(function (k) {
+				return parseInt(groups[k]
+					.sort(function (a, b) { return a.x - b.x; })
+					.map(function (g) { return g.d; }).join(''), 10);
+			}).filter(function (n) { return !isNaN(n); });
+			if (nums.length >= 2) {
+				info.turn = Math.min.apply(null, nums);
+				info.turnLimit = Math.max.apply(null, nums);
+			} else if (nums.length === 1) {
+				info.turn = nums[0];
+			}
+			// 思い出ゲージ (%): 数字画像を x 順に並べる
+			var digits = images.filter(function (e) {
+				return /^memory_appeal_gauge_value_\d\.png$/.test(e.file || '');
+			}).sort(function (a, b) {
+				return (a.center ? a.center.x : 0) - (b.center ? b.center.x : 0);
+			}).map(function (e) {
+				return /value_(\d)\.png$/.exec(e.file)[1];
+			});
+			if (digits.length) info.memoryPct = parseInt(digits.join(''), 10);
+			// 獲得スター倍率: 審査員サブツリーの「★N倍」テキスト
+			// (表示が無い審査員は 1 倍)
+			for (var ji = 0; ji < 3; ji++) {
+				var root = pathOf(currentPaths().judge, ji);
+				var star = texts.find(function (t) {
+					return typeof t.path === 'string' &&
+						t.path.indexOf(root + '/') >= 0 &&
+						/^★\d/.test(t.text || '');
+				});
+				if (star) {
+					var sm = /★(\d+(?:\.\d+)?)倍/.exec(star.text);
+					if (sm) info.starMult[ji] = parseFloat(sm[1]);
+				}
+			}
+			// ユニット一覧: 右パネルの行 (メンタル「N/M」を持つ行) を
+			// 名前の y 順に並べる。自ユニットは常に最後の行
+			var panel = {};
+			texts.forEach(function (t) {
+				if (typeof t.path !== 'string' || typeof t.text !== 'string') return;
+				var pm = /^(.*\/0\/0\/6\/0\/\d+)\//.exec(t.path);
+				if (!pm) return;
+				(panel[pm[1]] = panel[pm[1]] || []).push(t);
+			});
+			var icons = images.filter(function (e) {
+				return e.file === 'concert_star_icon.png';
+			});
+			Object.keys(panel).forEach(function (k) {
+				var rows = panel[k];
+				var mental = null, name = null, nameY = 0;
+				rows.forEach(function (t) {
+					var mm = /^(\d+)\/(\d+)$/.exec(t.text);
+					if (mm) {
+						mental = { cur: parseInt(mm[1], 10), max: parseInt(mm[2], 10) };
+						return;
+					}
+					if (!/^\d+$/.test(t.text) && !/%$/.test(t.text) &&
+						t.text.indexOf('★') !== 0) {
+						name = t.text;
+						nameY = t.center ? t.center.y : 0;
+					}
+				});
+				if (!mental || !name) return;
+				// スター数: 星アイコンとほぼ同じ高さで右隣にある数値テキスト
+				var stars = null;
+				icons.forEach(function (ic) {
+					if (!ic.center) return;
+					if (Math.abs(ic.center.y - nameY) > 40) return;
+					rows.forEach(function (t) {
+						if (!/^\d+$/.test(t.text) || !t.center) return;
+						if (Math.abs(t.center.y - ic.center.y) <= 8 &&
+							t.center.x > ic.center.x &&
+							t.center.x - ic.center.x <= 60) {
+							stars = parseInt(t.text, 10);
+						}
+					});
+				});
+				info.units.push({ name: name, stars: stars, mental: mental, _y: nameY });
+			});
+			info.units.sort(function (a, b) { return a._y - b._y; });
+			info.units.forEach(function (u) { delete u._y; });
+			if (info.units.length) {
+				var mine = info.units[info.units.length - 1];
+				info.myStars = mine.stars;
+				info.myMental = mine.mental;
+			}
+			return info;
+		}
+		/**
+		 * フェスの審査員詳細ダイアログから、フェス固有の情報を読む:
+		 * リアクション (口撃) の説明、審査員別行動評価の条件、
+		 * アピール特別ボーナス (この審査員を対象に選ぶと得られる)、
+		 * 審査員満足ボーナス。ボーナス値はラベルの直前のテキストに
+		 * 出ている (実機スナップショットで確認)。
+		 * @param {ScSnapshot} snap
+		 * @returns {ScBattleFesJudgeDetail|null}
+		 */
+		parseFesJudgeDetail(snap) {
+			var texts = (snap.texts || []).filter(function (t) {
+				return typeof t.text === 'string';
+			});
+			var find = function (re) {
+				var t = texts.find(function (x) { return re.test(x.text); });
+				return t ? t.text : null;
+			};
+			var valueBefore = function (label) {
+				var idx = -1;
+				texts.forEach(function (t, i) { if (t.text === label) idx = i; });
+				if (idx < 0) return null;
+				for (var i = idx - 1; i >= 0 && i >= idx - 4; i--) {
+					if (/UP\[|回復|ゲージ|CUT/.test(texts[i].text)) return texts[i].text;
+				}
+				return null;
+			};
+			var out = {
+				reaction: find(/一定間隔で|メンタルに.*ダメージ/),
+				evalRule: find(/高評価/),
+				appealBonus: valueBefore('アピール特別ボーナス'),
+				satisfactionBonus: valueBefore('審査員満足ボーナス'),
+			};
+			return (out.reaction || out.evalRule || out.appealBonus ||
+				out.satisfactionBonus) ? out : null;
 		}
 		/**
 		 * 審査員詳細ダイアログ (/0/0/11/1) から、タイトル (「Dance審査員」)
@@ -885,30 +1108,71 @@
 				var p = probe();
 				if (!p) return null;
 				var infos = [null, null, null];
+				var fesInfos = [null, null, null];
+				// 導入演出が終わってスキルレイヤーが出るまで待つ。演出中の
+				// 審査員タップは無視され、詳細が読めないことがある (フェスの
+				// コンサート開始直後に先頭の審査員だけ読めなかった実例あり)
+				for (var w = 0; w < 15 && S.running; w++) {
+					var s0 = snapNow();
+					var layer0 = null;
+					try { layer0 = s0 && s0.tree ? treePath(s0.tree, currentPaths().skillLayer) : null; } catch (e) { layer0 = null; }
+					if (layer0 && layer0.visible) break;
+					await sleep(200);
+				}
 				for (var i = 0; i < 3; i++) {
 					if (!S.running) break;
 					var snap = snapNow();
 					if (!snap || !snap.tree) break;
-					var gauge = treePath(snap.tree, pathOf(currentPaths().judgeGauge, i));
+					// 遷移中はツリーの形が変わり path が辿れないことがある。
+					// その審査員は読めなかったものとして読み飛ばす
+					var gauge = null, judgeNode = null;
+					try {
+						gauge = treePath(snap.tree, pathOf(currentPaths().judgeGauge, i));
+						judgeNode = treePath(snap.tree, pathOf(currentPaths().judge, i));
+					} catch (e) { continue; }
 					if (!gauge || !gauge.bounds || gauge.bounds.x <= 0) continue;
-					var judgeNode = treePath(snap.tree, pathOf(currentPaths().judge, i));
 					if (!judgeNode || !judgeNode.bounds) continue;
-					await p.tap(bound2center(judgeNode.bounds));
+					// フェスでは審査員本体タップで詳細が開かず、右上の
+					// 通知アイコン (icon_notice_white.png) が詳細ボタン
+					// (実機で確認)。アイコンがあればそちらを叩く
+					var tapNode = judgeNode;
+					if (config.gamemode === 1) {
+						try {
+							var iconNode = treePath(snap.tree,
+								pathOf(currentPaths().judge, i) + '/10');
+							if (iconNode && iconNode.bounds) tapNode = iconNode;
+						} catch (e) { /* アイコンが無ければ本体を叩く */ }
+					}
 					var dlg = null;
-					for (var k = 0; k < 6; k++) {
-						await sleep(200);
-						var s2 = snapNow();
-						if (s2 && (s2.texts || []).some(function (t) {
-							return t.text === '興味値';
-						})) { dlg = s2; break; }
+					// 導入演出中はタップが無視されることがあるため、ダイアログが
+					// 開かなければ1回だけ叩き直す
+					for (var attempt = 0; attempt < 2 && !dlg; attempt++) {
+						await p.tap(bound2center(tapNode.bounds));
+						for (var k = 0; k < 6; k++) {
+							await sleep(200);
+							var s2 = snapNow();
+							if (s2 && (s2.texts || []).some(function (t) {
+								return t.text === '興味値';
+							})) { dlg = s2; break; }
+						}
 					}
 					if (dlg) {
 						var info = this.parseJudgeDetail(dlg);
 						if (info) infos[i] = info;
+						if (info && config.gamemode === 1) {
+							var fd = this.parseFesJudgeDetail(dlg);
+							if (fd) fesInfos[i] = fd;
+						}
 					}
 					await this.closeJudgeDetail();
 				}
 				this.judgeInfo = infos;
+				if (config.gamemode === 1) {
+					this.fesJudge = fesInfos;
+					blog('フェス審査員ボーナス: ' + fesInfos.map(function (f, ix) {
+						return (ix + 1) + ':' + (f && f.appealBonus ? f.appealBonus : '?');
+					}).join(' / '));
+				}
 				blog('審査員詳細: ' + infos.map(function (g, ix) {
 					return (ix + 1) + ':' + (g ? g.cur + '/' + g.max : '?');
 				}).join(' '));
@@ -969,6 +1233,30 @@
 			return true;
 		}
 		/**
+		 * 思い出の詳細パネルが出るまで待つ。札選択中の詳細パネルが
+		 * 残っていると waitSelected (汎用の選択 UI 判定) が即座に
+		 * 通ってしまい、選択が切り替わる前に審査員を叩いて詳細
+		 * ダイアログを開いてしまう事故があった (フェス実機) ため、
+		 * 思い出の詳細テキスト「思い出アピール」を直接確認する。
+		 * テキストが無いスナップ (モック等) では従来判定に倒す。
+		 * @returns {Promise<boolean>}
+		 */
+		async waitMemorySelected() {
+			for (var i = 0; i < 8; i++) {
+				var snap = snapNow();
+				if (snap) {
+					var texts = snap.texts || [];
+					if (texts.some(function (t) {
+						return typeof t.text === 'string' &&
+							t.text.indexOf('思い出アピール') >= 0;
+					})) return true;
+					if (!texts.length && this.selectionShown(snap)) return true;
+				}
+				await sleep(150);
+			}
+			return false;
+		}
+		/**
 		 * 思い出アピール (ハート) を選択し、選択後 UI が出ていることを
 		 * 確認する。スキル札と同じ対策: ハートのタップが処理されず
 		 * 未選択のまま審査員を叩くと審査員詳細 (興味値) ダイアログが
@@ -978,10 +1266,10 @@
 		 */
 		async selectMemory() {
 			await __scProbe.run([{ tapImage: "icon_heart_100.png" }])
-			if (!await this.waitSelected()) {
+			if (!await this.waitMemorySelected()) {
 				await this.closeJudgeDetail();
 				await __scProbe.run([{ tapImage: "icon_heart_100.png" }])
-				if (!await this.waitSelected()) {
+				if (!await this.waitMemorySelected()) {
 					await this.closeJudgeDetail();
 					this.lastfail = Date.now();
 					blog('思い出アピールの選択が確認できないため、見送る');
@@ -1009,6 +1297,19 @@
 		async fireMemory(snap, laTarget) {
 			await this.tapJudge(snap, laTarget || undefined)
 			await sleep(500);
+			// 選択が外れたまま審査員を叩くと詳細ダイアログが開いて
+			// 止まる。開いていたら閉じて選び直し、1回だけ叩き直す
+			var dlgSnap = snapNow();
+			if (dlgSnap && (dlgSnap.texts || []).some(function (t) {
+				return t.text === '興味値';
+			})) {
+				blog('思い出発動時に審査員詳細が開いたため、選び直す');
+				await this.closeJudgeDetail();
+				if (await this.selectMemory()) {
+					await this.tapJudge(snapNow() || snap, laTarget || undefined);
+					await sleep(500);
+				}
+			}
 			await this.memoryRoulette()
 			await sleep(2000);
 			await __scProbe.tap({ x: 100, y: 100 });
@@ -1271,6 +1572,10 @@
 			if (bs.judge) {
 				lines.push({ text: '審査員ゲージ: ' + [1, 2, 3].map(function (j) { var g = bs.judge[j]; return j + ':' + (g ? Math.round(g.interesting) : '-'); }).join(' / '), tag: 'p', id: 'battle-judges' });
 			}
+			if (config.gamemode === 1 && battleUtil.fesInfo) {
+				var fi = battleUtil.fesInfo;
+				lines.push({ text: 'フェス: TURN ' + (fi.turn != null ? fi.turn : '?') + '/' + (fi.turnLimit != null ? fi.turnLimit : '?') + ' / 自分★' + (fi.myStars != null ? fi.myStars : '?') + ' / 思い出 ' + (fi.memoryPct != null ? fi.memoryPct : '?') + '%', tag: 'p', id: 'battle-fes' });
+			}
 			var last = S.log.length ? S.log[S.log.length - 1] : null;
 			lines.push({ text: '最新ログ: ' + (last ? last.at + ' ' + last.msg : 'なし'), tag: 'p', id: 'battle-log' });
 			hluiTab.writeUi(lines);
@@ -1299,6 +1604,8 @@
 		// オーディションでは使用中キャラとデッキを1回だけ取得する
 		battleUtil.deckInfo = null;
 		battleUtil.judgeInfo = null;
+		battleUtil.fesInfo = null;
+		battleUtil.fesJudge = null;
 		// 流行順はバトル画面のスナップショットから読む (フェスでも有効)
 		battleUtil.readTrend();
 		var initDone = Promise.resolve();
@@ -1316,6 +1623,8 @@
 		if (S.timer) { clearInterval(S.timer); S.timer = null; }
 		battleUtil.deckInfo = null; // デッキ取得結果は stop でクリアする
 		battleUtil.judgeInfo = null; // 審査員詳細も stop でクリアする
+		battleUtil.fesInfo = null;
+		battleUtil.fesJudge = null;
 		S.stopReason = reason || '手動停止';
 		blog('停止: ' + S.stopReason + ' (ticks ' + S.ticks + ')');
 		hluiPublish(true);
@@ -1333,6 +1642,8 @@
 			config: Object.assign({}, config),
 			deck: battleUtil.deckInfo,
 			judges: battleUtil.judgeInfo,
+			fes: battleUtil.fesInfo,
+			fesJudge: battleUtil.fesJudge,
 			log: S.log.slice(-20),
 		};
 	}

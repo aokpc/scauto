@@ -77,6 +77,10 @@ interface ScBattleStatus {
   deck: ScBattleDeckInfo | null;
   /** start 時に取得した審査員の興味値実数 (審査員インデックス順、stop でクリア) */
   judges: (ScBattleJudgeInfo | null)[] | null;
+  /** フェス情報 (gamemode=1 のみ、run1turn のたびに更新) */
+  fes: ScBattleFesInfo | null;
+  /** フェスの審査員詳細 (gamemode=1 のみ、stop でクリア) */
+  fesJudge: (ScBattleFesJudgeDetail | null)[] | null;
   log: ScBattleLogEntry[];
 }
 
@@ -99,6 +103,42 @@ interface ScBattleCardDetail {
   multiplier: number;
   base: number;
   buff: number;
+  /** 倍率を含む効果文 (全観客/全審査員アピールの判定に使う) */
+  effect: string | null;
+}
+
+/** フェスのコンサート画面から読んだ情報 (fesInfoFromSnap の戻り) */
+interface ScBattleFesInfo {
+  /** 現在ターン。読めなければ null */
+  turn: number | null;
+  /** ターン上限。読めなければ null */
+  turnLimit: number | null;
+  /** 思い出ゲージ (%)。読めなければ null */
+  memoryPct: number | null;
+  /** 審査員ごとの獲得スター倍率 (審査員順、表示なしは 1) */
+  starMult: number[];
+  /** ユニット一覧 (表示順)。自ユニットは最後 */
+  units: {
+    name: string | null;
+    stars: number | null;
+    mental: { cur: number; max: number } | null;
+  }[];
+  /** 自ユニットのスター数 */
+  myStars: number | null;
+  /** 自ユニットのメンタル */
+  myMental: { cur: number; max: number } | null;
+}
+
+/** フェスの審査員詳細から読んだフェス固有情報 (parseFesJudgeDetail の戻り) */
+interface ScBattleFesJudgeDetail {
+  /** リアクション (口撃) の説明 */
+  reaction: string | null;
+  /** 審査員別行動評価の条件 */
+  evalRule: string | null;
+  /** アピール特別ボーナス (対象に選ぶと得られる) */
+  appealBonus: string | null;
+  /** 審査員満足ボーナス */
+  satisfactionBonus: string | null;
 }
 
 /** skill() が手札各札について保持する詳細読みの結果 */
@@ -134,6 +174,10 @@ declare class BattleUtil {
   deckInfo: ScBattleDeckInfo | null;
   /** start 時に取得した審査員の興味値実数 (審査員インデックス順、stop でクリア) */
   judgeInfo: (ScBattleJudgeInfo | null)[] | null;
+  /** フェス情報 (gamemode=1 のみ、run1turn のたびに更新) */
+  fesInfo: ScBattleFesInfo | null;
+  /** フェスの審査員詳細 (gamemode=1 のみ、stop でクリア) */
+  fesJudge: (ScBattleFesJudgeDetail | null)[] | null;
   /** skill() が最後に読んだ札詳細の一覧 */
   cardReads: ScBattleCardRead[] | null;
 
@@ -160,9 +204,17 @@ declare class BattleUtil {
   gaugePreviews(snap: ScSnapshotWithTree): (ScBattleGaugePreview | null)[] | null;
   readCardDetail(iconNode: ScTreeNode): Promise<ScBattleCardDetail | null>;
   parseJudgeDetail(snap: ScSnapshot): ScBattleJudgeInfo | null;
+  /** フェスのコンサート画面からターン/思い出ゲージ/スター倍率/ユニット一覧を読む */
+  fesInfoFromSnap(snap: ScSnapshot): ScBattleFesInfo | null;
+  /** フェスの審査員詳細からボーナス・行動評価・リアクションを読む */
+  parseFesJudgeDetail(snap: ScSnapshot): ScBattleFesJudgeDetail | null;
+  /** フェス専用の思い出発動判定。撃つなら対象の審査員番号、撃たないなら null */
+  fesMemoryTarget(): number | null;
   readJudgeInterests(): Promise<(ScBattleJudgeInfo | null)[] | null>;
   selectionShown(snap: ScSnapshot): boolean;
   waitSelected(): Promise<boolean>;
+  /** 思い出の詳細テキスト「思い出アピール」が出るまで待つ (選択切替の競合対策) */
+  waitMemorySelected(): Promise<boolean>;
   closeJudgeDetail(): Promise<boolean>;
   /** 思い出アピール。撃ったら true、'la' で温存したら false */
   mskill(snap: ScSnapshotWithTree): Promise<boolean>;
