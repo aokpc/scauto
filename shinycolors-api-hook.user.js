@@ -42,13 +42,13 @@
 	'use strict';
 	if (window.__scApi) return;
 
-	var VERSION = '0.1.0';
-	var MAX_ENTRIES = 200;
-	var MAX_TEXT = 20000;
+	const VERSION = '0.1.0';
+	const MAX_ENTRIES = 200;
+	const MAX_TEXT = 20000;
 
-	var entries = [];
-	var seq = 0;
-	var state = {
+	const entries = [];
+	let seq = 0;
+	const state = {
 		installed: false,
 		chunkGlobal: null,
 		scannedRequires: 0,
@@ -85,10 +85,10 @@
 
 	// --- HTTP ステータス観測 (XHR) ---
 	try {
-		var XHR = window.XMLHttpRequest;
+		const XHR = window.XMLHttpRequest;
 		if (XHR && XHR.prototype) {
-			var origOpen = XHR.prototype.open;
-			var origSend = XHR.prototype.send;
+			const origOpen = XHR.prototype.open;
+			const origSend = XHR.prototype.send;
 			XHR.prototype.open = function (method, url) {
 				try {
 					this.__scApiMethod = String(method);
@@ -98,11 +98,11 @@
 			};
 			XHR.prototype.send = function () {
 				try {
-					var url = this.__scApiUrl;
+					const url = this.__scApiUrl;
 					if (url && url.indexOf(apiRoot()) === 0) {
-						var xhr = this;
+						const xhr = this;
 						xhr.addEventListener('loadend', function () {
-							var bytes = null;
+							let bytes = null;
 							try {
 								if (xhr.response && typeof xhr.response.byteLength === 'number') bytes = xhr.response.byteLength;
 								else if (typeof xhr.responseText === 'string') bytes = xhr.responseText.length;
@@ -118,14 +118,14 @@
 
 	// --- webpack require の捕捉 ---
 	function looksLikeChunkArray(arr) {
-		for (var i = 0; i < arr.length; i++) {
-			var el = arr[i];
+		for (let i = 0; i < arr.length; i++) {
+			const el = arr[i];
 			if (Array.isArray(el) && Array.isArray(el[0]) && el[1] && typeof el[1] === 'object') return true;
 		}
 		return arr.length === 0; // ランタイム生成直後の空配列も候補にする
 	}
 	function captureRequire(arr, name) {
-		var id = 'scApiHook' + Math.floor(Math.random() * 1e9);
+		const id = 'scApiHook' + Math.floor(Math.random() * 1e9);
 		try {
 			arr.push([[id], {}, function (req) {
 				// ページ内には複数の webpack ランタイムがありうる (enza-platform SDK 等)。
@@ -142,11 +142,11 @@
 	function install(req) {
 		if (state.installed) return true;
 		state.scannedRequires++;
-		var apiId = null;
-		var factories = req.m || {};
-		var ids = Object.keys(factories);
-		for (var j = 0; j < ids.length; j++) {
-			var src0 = null;
+		let apiId = null;
+		const factories = req.m || {};
+		const ids = Object.keys(factories);
+		for (let j = 0; j < ids.length; j++) {
+			let src0 = null;
 			try { src0 = Function.prototype.toString.call(factories[ids[j]]); } catch (e) { /* ignore */ }
 			if (src0 && src0.indexOf('_encryptRequest') !== -1 && src0.indexOf('x-sessionid') !== -1) { apiId = ids[j]; break; }
 		}
@@ -154,35 +154,35 @@
 		state.installed = true;
 		state.error = null;
 		state.apiModule = apiId;
-		var apiSrc = null;
+		let apiSrc = null;
 		try { apiSrc = Function.prototype.toString.call(factories[apiId]); } catch (e) { /* ignore */ }
-		var pairs = [];
+		const pairs = [];
 		if (apiSrc) {
-			var re = /\.e\((\d+)\)\.then\(\w+\.t\.bind\(\w+,(\d+),23\)\)/g;
-			var m;
+			const re = /\.e\((\d+)\)\.then\(\w+\.t\.bind\(\w+,(\d+),23\)\)/g;
+			let m;
 			while ((m = re.exec(apiSrc)) !== null) pairs.push({ chunk: m[1], module: m[2] });
 		}
 		state.cryptoModules = pairs;
 		// dynamicLoad は WebAssembly 優先 (第2ローダ)。そちらを先に包む。
-		var ordered = pairs.length > 1 ? [pairs[1], pairs[0]] : pairs;
-		for (var k = 0; k < ordered.length; k++) loadAndWrapFactory(req, ordered[k]);
+		const ordered = pairs.length > 1 ? [pairs[1], pairs[0]] : pairs;
+		for (let k = 0; k < ordered.length; k++) loadAndWrapFactory(req, ordered[k]);
 		if (!pairs.length) state.error = 'crypto module refs not found';
 		try { state.wrappedAt = new Date().toISOString(); } catch (e) { /* ignore */ }
 		return true;
 	}
 	function loadAndWrapFactory(req, pair) {
-		var ready;
+		let ready;
 		try { ready = req.e(pair.chunk); } catch (e) { return; }
 		Promise.resolve(ready).then(function () {
 			try {
 				// このビルドのランタイムはモジュールキャッシュを require に公開しない
 				// (キャッシュはクロージャ変数)。代わりに工場テーブル req.m 上の
 				// モジュール定義を包み、初回実行時に exports を差し替える。
-				var factories = req.m || {};
-				var orig = factories[pair.module];
+				const factories = req.m || {};
+				const orig = factories[pair.module];
 				if (typeof orig !== 'function' || orig.__scApiWrapped) return;
-				var wrapped = function (module, exports, require) {
-					var ret = orig.apply(this, arguments);
+				const wrapped = function (module, exports, require) {
+					const ret = orig.apply(this, arguments);
 					try {
 						if (module && typeof module.exports === 'function') {
 							module.exports = wrapFactory(module.exports, pair.module);
@@ -200,7 +200,7 @@
 	}
 	function wrapFactory(factory, moduleId) {
 		return function () {
-			var result = factory.apply(this, arguments);
+			const result = factory.apply(this, arguments);
 			if (result && typeof result.then === 'function') {
 				return result.then(function (mod) { return wrapModule(mod, moduleId); });
 			}
@@ -210,15 +210,15 @@
 	function wrapModule(mod, moduleId) {
 		try {
 			if (mod && typeof mod.encodeRequest === 'function' && !mod.__scApiWrapped) {
-				var origEncode = mod.encodeRequest;
-				var origDecode = mod.decodeResponse;
+				const origEncode = mod.encodeRequest;
+				const origDecode = mod.decodeResponse;
 				mod.encodeRequest = function (text) {
 					try { push({ kind: 'request', module: moduleId, text: trunc(text) }); } catch (e) { /* ignore */ }
 					return origEncode.apply(this, arguments);
 				};
 				if (typeof origDecode === 'function') {
 					mod.decodeResponse = function () {
-						var out = origDecode.apply(this, arguments);
+						const out = origDecode.apply(this, arguments);
 						try { push({ kind: 'response', module: moduleId, text: trunc(out) }); } catch (e) { /* ignore */ }
 						return out;
 					};
@@ -230,22 +230,22 @@
 		return mod;
 	}
 
-	var baseline = {};
+	const baseline = {};
 	Object.getOwnPropertyNames(window).forEach(function (k) { baseline[k] = true; });
-	var triedArrays = new WeakSet();
-	var tries = 0;
-	var timer = setInterval(function () {
+	const triedArrays = new WeakSet();
+	let tries = 0;
+	const timer = setInterval(function () {
 		tries++;
 		if (state.installed || tries > 1200) { // 25ms × 1200 = 30秒で打ち切り
 			clearInterval(timer);
 			return;
 		}
-		var names = Object.getOwnPropertyNames(window);
-		for (var i = 0; i < names.length; i++) {
-			var name = names[i];
+		const names = Object.getOwnPropertyNames(window);
+		for (let i = 0; i < names.length; i++) {
+			const name = names[i];
 			if (baseline[name]) continue;
 			baseline[name] = true;
-			var val;
+			let val;
 			try { val = window[name]; } catch (e) { continue; }
 			if (Array.isArray(val) && !triedArrays.has(val) && looksLikeChunkArray(val)) {
 				triedArrays.add(val);

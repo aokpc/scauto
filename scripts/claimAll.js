@@ -29,19 +29,19 @@
  */
 async function claimAll(ctx) {
 	/** @type {{ mission?: boolean, present?: boolean }} */
-	var args = (ctx && ctx.args) || {};
-	var doMission = args.mission !== false;
-	var doPresent = args.present !== false;
+	const args = (ctx && ctx.args) || {};
+	const doMission = args.mission !== false;
+	const doPresent = args.present !== false;
 	function sleepMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-	var log = (ctx && ctx.log) || function (m) {
-		var c = null;
+	const log = (ctx && ctx.log) || function (m) {
+		let c = null;
 		try { c = __scProbe.getConsole(); } catch (e) { /* noop */ }
 		try { (c || console).log('[sc-tools]', m); } catch (e) { /* noop */ }
 	};
 	function claimFindBtn(snap, pred) {
-		var pools = [(snap && snap.buttons) || [], (snap && snap.candidates) || []];
-		for (var p = 0; p < pools.length; p++) {
-			for (var i = 0; i < pools[p].length; i++) {
+		const pools = [(snap && snap.buttons) || [], (snap && snap.candidates) || []];
+		for (let p = 0; p < pools.length; p++) {
+			for (let i = 0; i < pools[p].length; i++) {
 				if (pred(pools[p][i])) return pools[p][i];
 			}
 		}
@@ -52,8 +52,8 @@ async function claimAll(ctx) {
 	}
 	// pred を満たすボタンが出るまで snapshot をポーリングする (約 400ms × n 回)
 	async function claimWaitBtn(pred, tries) {
-		for (var i = 0; i < (tries || 20); i++) {
-			var btn = claimFindBtn(__scProbe.snapshot(), pred);
+		for (let i = 0; i < (tries || 20); i++) {
+			const btn = claimFindBtn(__scProbe.snapshot(), pred);
 			if (btn) return btn;
 			await sleepMs(400);
 		}
@@ -61,19 +61,19 @@ async function claimAll(ctx) {
 	}
 	// 受取結果ダイアログを閉じる (okButton / btnOk / tex:ok_button.png のいずれか)
 	async function claimCloseDialog() {
-		var btn = await claimWaitBtn(function (b) {
+		const btn = await claimWaitBtn(function (b) {
 			return b.name === 'okButton' || b.name === 'btnOk' || b.id === 'tex:ok_button.png';
 		}, 8);
 		if (btn) { await __scProbe.tap(btn.center); return true; }
-		var snap = __scProbe.snapshot();
-		var img = ((snap && snap.images) || []).filter(function (im) { return im.file === 'ok_button.png'; })[0];
+		const snap = __scProbe.snapshot();
+		const img = ((snap && snap.images) || []).filter(function (im) { return im.file === 'ok_button.png'; })[0];
 		if (img) { await __scProbe.tap(img.center); return true; }
 		return false;
 	}
 	// present / mission 画面からホームへ戻る (back_button.png の中心をタップ)
 	async function claimBackToHome() {
-		var snap = __scProbe.snapshot();
-		var back = claimFindBtn(snap, function (b) {
+		const snap = __scProbe.snapshot();
+		const back = claimFindBtn(snap, function (b) {
 			return b.id === 'tex:back_button.png' ||
 				(b.texture && b.texture.indexOf('back_button.png') === 0);
 		});
@@ -81,18 +81,18 @@ async function claimAll(ctx) {
 		await claimWaitBtn(function (b) { return b.name === 'presentButton'; }, 15);
 	}
 
-	var result = { presents: 0, missions: {} };
+	const result = { presents: 0, missions: {} };
 	log('claimAll: 開始 present=' + doPresent + ' mission=' + doMission);
 	// ---- プレゼント (args.present が false のときは丸ごとスキップ)
 	if (doPresent) {
-		var presentBtn = claimFindBtn(__scProbe.snapshot(), claimBtnIs('presentButton'));
+		const presentBtn = claimFindBtn(__scProbe.snapshot(), claimBtnIs('presentButton'));
 		if (!presentBtn) { log('claimAll: presentButton がない (ホームから開始してください)'); return result; }
 		await __scProbe.tap(presentBtn.center);
 		await claimWaitBtn(claimBtnIs('btnAllReceive'), 20);
-		for (var i = 0; i < 5; i++) {
-			var s = __scProbe.snapshot();
+		for (let i = 0; i < 5; i++) {
+			const s = __scProbe.snapshot();
 			if (!claimFindBtn(s, claimBtnIs('btnReceive'))) break;
-			var all = claimFindBtn(s, claimBtnIs('btnAllReceive'));
+			const all = claimFindBtn(s, claimBtnIs('btnAllReceive'));
 			if (!all) break;
 			await __scProbe.tap(all.center);
 			result.presents++;
@@ -104,27 +104,27 @@ async function claimAll(ctx) {
 	}
 	// ---- ミッション (args.mission が false のときは丸ごとスキップ)
 	if (!doMission) { log('claimAll: 完了 ' + JSON.stringify(result)); return result; }
-	var missionBtn = claimFindBtn(__scProbe.snapshot(), claimBtnIs('missionButton'));
+	const missionBtn = claimFindBtn(__scProbe.snapshot(), claimBtnIs('missionButton'));
 	if (!missionBtn) { log('claimAll: missionButton がない'); return result; }
 	await __scProbe.tap(missionBtn.center);
 	await sleepMs(1500);
 	// 初回 tips ダイアログ (forwardButton が目印) は閉じる
-	var fwd = claimFindBtn(__scProbe.snapshot(), claimBtnIs('forwardButton'));
+	const fwd = claimFindBtn(__scProbe.snapshot(), claimBtnIs('forwardButton'));
 	if (fwd) {
-		var close = claimFindBtn(__scProbe.snapshot(), claimBtnIs('closeButton'));
+		const close = claimFindBtn(__scProbe.snapshot(), claimBtnIs('closeButton'));
 		if (close) { await __scProbe.tap(close.center); await sleepMs(800); }
 	}
 	/** @type {[string, number][]} */
-	var tabs = [['daily', 110], ['weekly', 186], ['normal', 338], ['special', 414], ['event', 490]]; // fes 262 は対象外
-	for (var t = 0; t < tabs.length; t++) {
+	const tabs = [['daily', 110], ['weekly', 186], ['normal', 338], ['special', 414], ['event', 490]]; // fes 262 は対象外
+	for (let t = 0; t < tabs.length; t++) {
 		await __scProbe.tap({ x: 90, y: tabs[t][1] });
 		await sleepMs(1200);
 		result.missions[tabs[t][0]] = 0;
-		for (var k = 0; k < 3; k++) {
-			var ms = __scProbe.snapshot();
-			var row = claimFindBtn(ms, claimBtnIs('tex:receive_button.png'));
+		for (let k = 0; k < 3; k++) {
+			const ms = __scProbe.snapshot();
+			const row = claimFindBtn(ms, claimBtnIs('tex:receive_button.png'));
 			if (!row) break;
-			var bulk = claimFindBtn(ms, claimBtnIs('allReceiveButton'));
+			const bulk = claimFindBtn(ms, claimBtnIs('allReceiveButton'));
 			await __scProbe.tap(bulk ? bulk.center : row.center);
 			result.missions[tabs[t][0]]++;
 			await sleepMs(2500);

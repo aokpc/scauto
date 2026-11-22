@@ -33,9 +33,9 @@
 	//   __scBattle.stop()           停止
 	//   __scBattle.status()         状態と直近ログ
 	//   __scBattle.config           設定 (pollMs / maxMinutes / gamemode / plan / trend / stats / memory)
-	var VERSION = '0.1.0';
+	const VERSION = '0.1.0';
 
-	var config = {
+	const config = {
 		pollMs: 700,     // snapshot を取る間隔
 		maxMinutes: 30,  // ハードリミット (分)。過ぎたら自動停止
 		gamemode: 0,     // 0 = オーディション / 1 = フェス。ツリー path は内部で切り替える
@@ -55,7 +55,7 @@
 		judgeDetail: true, // 開始時に審査員詳細ダイアログから興味値の実数 (現在/最大) を読む
 	};
 
-	var S = {
+	const S = {
 		running: false,
 		loopGen: 0,      // ループ世代 (start/stop で増やし、古いループを終了させる)
 		startedAt: 0,
@@ -68,7 +68,7 @@
 
 	function now() { return Date.now(); }
 	function ts() { return new Date().toTimeString().slice(0, 8); }
-	var console = __scProbe.getConsole();
+	const console = __scProbe.getConsole();
 	function blog(msg) {
 		S.log.push({ at: ts(), msg: msg });
 		if (S.log.length > 100) S.log.shift();
@@ -107,7 +107,7 @@
 	}
 
 	// バトル画面のツリー path (内部保持。config.gamemode で切り替える)
-	var PATHS = {
+	const PATHS = {
 		0: { // オーディション
 			skillLayer: '/0/0/8',         // スキル選択レイヤー (visible 判定)
 			skillBase: '/0/0/8/5',        // 手札スキルの親ノード
@@ -146,7 +146,7 @@
 	//     持ち主の concert_card と属性アイコン (active_skills/icon) がある
 	//   - 札をタップすると詳細 (名前 / 倍率 / 基礎能力+バフ%) が別途出る
 	function snapNow() {
-		var p = probe();
+		const p = probe();
 		if (!p) return null;
 		try {
 			return typeof p.snapshotWithTree === 'function'
@@ -162,20 +162,20 @@
 	// スキルタブのスナップショットから {stats, mental, produceCard, skills}
 	// を組み立てる。prefix はダイアログのルート path (任意)。
 	function parseDeck(snap, prefix) {
-		var inDlg = function (e) {
+		const inDlg = function (e) {
 			return !prefix || (e.path && e.path.indexOf(prefix) === 0);
 		};
-		var texts = (snap.texts || []).filter(inDlg);
-		var images = (snap.images || []).filter(inDlg);
-		var info = { stats: null, mental: null, produceCard: null, skills: [] };
-		var stat = {};
+		const texts = (snap.texts || []).filter(inDlg);
+		const images = (snap.images || []).filter(inDlg);
+		const info = { stats: null, mental: null, produceCard: null, skills: [] };
+		const stat = {};
 		[['vocal', 'vo'], ['dance', 'da'], ['visual', 'vi']].forEach(function (pair) {
-			var icon = images.find(function (e) {
+			const icon = images.find(function (e) {
 				return e.file === 'icon_status_' + pair[0] + '.png';
 			});
 			if (!icon || !icon.path) return;
-			var parent = icon.path.replace(/\/[^/]+$/, '');
-			var t = texts.find(function (e) {
+			const parent = icon.path.replace(/\/[^/]+$/, '');
+			const t = texts.find(function (e) {
 				return e.path && e.path.indexOf(parent + '/') === 0 &&
 					/^\d+$/.test(e.text);
 			});
@@ -184,21 +184,21 @@
 		if (stat.vo != null && stat.da != null && stat.vi != null) {
 			info.stats = stat;
 		}
-		var mIcon = images.find(function (e) {
+		const mIcon = images.find(function (e) {
 			return e.file === 'icon_status_mental.png';
 		});
 		if (mIcon && mIcon.path) {
-			var mp = mIcon.path.replace(/\/[^/]+$/, '');
-			var mt = texts.find(function (e) {
+			const mp = mIcon.path.replace(/\/[^/]+$/, '');
+			const mt = texts.find(function (e) {
 				return e.path && e.path.indexOf(mp + '/') === 0 &&
 					/^\d+\/\d+$/.test(e.text);
 			});
 			if (mt) {
-				var mm = mt.text.split('/');
+				const mm = mt.text.split('/');
 				info.mental = { cur: parseInt(mm[0], 10), max: parseInt(mm[1], 10) };
 			}
 		}
-		var heads = texts.filter(function (e) {
+		const heads = texts.filter(function (e) {
 			return e.text === 'プロデュースアイドル所持スキル' ||
 				e.text === 'サポートアイドル所持スキル';
 		}).map(function (e) {
@@ -209,24 +209,24 @@
 		}).sort(function (a, b) { return a.y - b.y; });
 		images.filter(function (e) { return e.file === 'skill_card_base.png'; })
 			.forEach(function (base) {
-				var sec = null;
+				let sec = null;
 				heads.forEach(function (h) { if (h.y < base.center.y) sec = h; });
 				if (!sec) return; // 見出しより上は思い出カードなど。対象外
-				var hw = base.bounds ? base.bounds.width / 2 : 110;
-				var hh = base.bounds ? base.bounds.height / 2 : 45;
-				var inside = images.filter(function (e) {
+				const hw = base.bounds ? base.bounds.width / 2 : 110;
+				const hh = base.bounds ? base.bounds.height / 2 : 45;
+				const inside = images.filter(function (e) {
 					return e !== base && e.center &&
 						Math.abs(e.center.x - base.center.x) <= hw &&
 						Math.abs(e.center.y - base.center.y) <= hh;
 				});
-				var ownerImg = inside.find(function (e) {
+				const ownerImg = inside.find(function (e) {
 					return e.file.indexOf('concert_card/') >= 0;
 				});
-				var iconImg = inside.find(function (e) {
+				const iconImg = inside.find(function (e) {
 					return /active_skills\/icon\/1000\d\.png/.test(e.file);
 				});
 				if (!ownerImg || !iconImg) return;
-				var attr = parseInt(/1000(\d)\.png/.exec(iconImg.file)[1], 10);
+				const attr = parseInt(/1000(\d)\.png/.exec(iconImg.file)[1], 10);
 				info.skills.push({
 					owner: sec.owner, card: ownerImg.file,
 					attr: attr, center: base.center,
@@ -308,13 +308,13 @@
 			}
 
 			this.run1turn.locked = true;
-			for (var ji = 0; ji < 3; ji++) {
-				var gauge = treePath(snap.tree, pathOf(currentPaths().judgeGauge, ji));
+			for (let ji = 0; ji < 3; ji++) {
+				const gauge = treePath(snap.tree, pathOf(currentPaths().judgeGauge, ji));
 				this.state.judge[ji + 1].interesting = gauge.bounds.x > 0 ? gauge.bounds.width : 100
 			}
 			this.state.turn++;
 			if (config.gamemode === 1) {
-				var fesInfo = this.fesInfoFromSnap(snap);
+				const fesInfo = this.fesInfoFromSnap(snap);
 				if (fesInfo) this.fesInfo = fesInfo;
 			}
 			if (!!snap.images.find(e => e.file === "icon_heart_100.png")) {
@@ -325,7 +325,7 @@
 					// 合わせて LA の対象審査員と打ち手を skill 側で決める
 					// フェスでは思い出選択中もゲージの増加幅が出ない (実機で
 					// 確認: プレビュー幅は常に 0) ため、専用ルールで判定する
-					var fesMem = config.gamemode === 1 ? this.fesMemoryTarget() : null;
+					const fesMem = config.gamemode === 1 ? this.fesMemoryTarget() : null;
 					if (fesMem !== null) {
 						if (await this.selectMemory()) {
 							blog('フェス思い出: 審査員' + fesMem + ' のゲージ ' +
@@ -334,7 +334,7 @@
 							await this.fireMemory(snap, fesMem);
 						}
 					} else {
-						var memPv = await this.peekMemoryLa();
+						const memPv = await this.peekMemoryLa();
 						if (memPv !== undefined) await this.skill(snap, memPv);
 					}
 					// undefined は選択確認の失敗 (このターンは見送り済み)
@@ -353,11 +353,11 @@
 		 */
 		laTrendJudge(judges) {
 			if (!config.trend || !config.trend.length) return null;
-			var code = { 1: 'vo', 2: 'da', 3: 'vi' };
-			var best = null;
-			var bestRank = Infinity;
-			for (var i = 0; i < judges.length; i++) {
-				var rank = config.trend.indexOf(code[judges[i]]);
+			const code = { 1: 'vo', 2: 'da', 3: 'vi' };
+			let best = null;
+			let bestRank = Infinity;
+			for (let i = 0; i < judges.length; i++) {
+				const rank = config.trend.indexOf(code[judges[i]]);
 				if (rank >= 0 && rank < bestRank) { bestRank = rank; best = judges[i]; }
 			}
 			return best;
@@ -376,21 +376,21 @@
 		 * @returns {number|null} 審査員番号 1〜3
 		 */
 		memoryLaJudge(pv) {
-			var fillable = [];
-			for (var j = 1; j <= 3; j++) {
-				var e = pv[j - 1];
+			const fillable = [];
+			for (let j = 1; j <= 3; j++) {
+				const e = pv[j - 1];
 				if (!e || e.preview < 99.9) continue;
 				if (!this.judgePresent(j)) continue;
 				fillable.push(j);
 			}
 			if (!fillable.length) return null;
-			var tj = this.laTrendJudge(fillable);
+			const tj = this.laTrendJudge(fillable);
 			if (tj != null) return tj;
-			var best = null;
-			var bestVal = -Infinity;
-			for (var k = 0; k < fillable.length; k++) {
-				var j2 = fillable[k];
-				var val = config.stats
+			let best = null;
+			let bestVal = -Infinity;
+			for (let k = 0; k < fillable.length; k++) {
+				const j2 = fillable[k];
+				const val = config.stats
 					? [config.stats.vo, config.stats.da, config.stats.vi][j2 - 1]
 					: pv[j2 - 1].cur;
 				if (val != null && val > bestVal) { bestVal = val; best = j2; }
@@ -408,19 +408,19 @@
 		 *   3つ揃わなければ null
 		 */
 		trendFromSnap(snap) {
-			var codeOf = { vocal: 'vo', dance: 'da', visual: 'vi' };
-			var judges = []; // { root, code }
+			const codeOf = { vocal: 'vo', dance: 'da', visual: 'vi' };
+			const judges = []; // { root, code }
 			(snap.images || []).forEach(function (e) {
-				var m = /^judge_image_(vocal|dance|visual)\.png$/.exec(e.file || '');
+				const m = /^judge_image_(vocal|dance|visual)\.png$/.exec(e.file || '');
 				if (m) judges.push({ root: e.path.replace(/\/[^/]+$/, ''), code: codeOf[m[1]] });
 			});
 			if (judges.length !== 3) return null;
-			var trend = [null, null, null];
-			var ok = true;
+			const trend = [null, null, null];
+			let ok = true;
 			(snap.images || []).forEach(function (e) {
-				var m = /^trend_order_([123])\.png$/.exec(e.file || '');
+				const m = /^trend_order_([123])\.png$/.exec(e.file || '');
 				if (!m) return;
-				var j = judges.find(function (jj) { return e.path.indexOf(jj.root + '/') === 0; });
+				const j = judges.find(function (jj) { return e.path.indexOf(jj.root + '/') === 0; });
 				if (!j || trend[Number(m[1]) - 1]) { ok = false; return; }
 				trend[Number(m[1]) - 1] = j.code;
 			});
@@ -435,7 +435,7 @@
 		 * @returns {string[]|null} 反映した流行順、または null
 		 */
 		readTrend(snap) {
-			var t = null;
+			let t = null;
 			try {
 				t = this.trendFromSnap(snap || snapNow());
 			} catch (e) { /* 遷移中などは次回に */ }
@@ -454,9 +454,9 @@
 		 */
 		planTarget() {
 			if (config.plan === 'spec' || !config.trend) return this.mode;
-			var num = { vo: 1, da: 2, vi: 3 };
-			var judgeOf = {}; // 流行順位 -> 審査員番号
-			var rankOf = {};  // 属性コード -> 流行順位
+			const num = { vo: 1, da: 2, vi: 3 };
+			const judgeOf = {}; // 流行順位 -> 審査員番号
+			const rankOf = {};  // 属性コード -> 流行順位
 			config.trend.forEach(function (code, i) {
 				rankOf[code] = i + 1;
 				if (num[code]) judgeOf[i + 1] = num[code];
@@ -464,7 +464,7 @@
 			if (config.plan === 'trend1') return judgeOf[1] || this.mode;
 			if (config.plan === 'trend2') return judgeOf[2] || this.mode;
 			// auto
-			var myCode = { 1: 'vo', 2: 'da', 3: 'vi' }[this.mode];
+			const myCode = { 1: 'vo', 2: 'da', 3: 'vi' }[this.mode];
 			if (rankOf[myCode] === 2) return judgeOf[2] || this.mode;
 			return judgeOf[1] || this.mode;
 		}
@@ -484,9 +484,9 @@
 		 * 在席している審査員を選ぶ。誰もいなければ null。
 		 */
 		pickJudge() {
-			var order = [this.planTarget()];
+			const order = [this.planTarget()];
 			if (config.trend && config.plan !== 'spec') {
-				var num = { vo: 1, da: 2, vi: 3 };
+				const num = { vo: 1, da: 2, vi: 3 };
 				config.trend.forEach(function (code) {
 					if (num[code] && order.indexOf(num[code]) < 0) order.push(num[code]);
 				});
@@ -494,7 +494,7 @@
 			[1, 2, 3].forEach(function (j) {
 				if (order.indexOf(j) < 0) order.push(j);
 			});
-			for (var i = 0; i < order.length; i++) {
+			for (let i = 0; i < order.length; i++) {
 				if (this.judgePresent(order[i])) return order[i];
 			}
 			return null;
@@ -506,7 +506,7 @@
 		 * @param {number} [force] 審査員番号 1〜3
 		 */
 		async tapJudge(snap, force) {
-			var target = force || this.pickJudge();
+			const target = force || this.pickJudge();
 			if (target === null) return;
 			await __scProbe.tap(bound2center(treePath(snap.tree, pathOf(currentPaths().judge, target - 1)).bounds))
 		}
@@ -615,8 +615,8 @@
 							// 増加幅が入るので、在席中の全審査員の増加幅の合計で評価する
 							if (config.gamemode === 1 && r.detail.effect &&
 								/全(観客|審査員)/.test(r.detail.effect)) {
-								var sum = 0;
-								for (var j = 0; j < 3; j++) {
+								let sum = 0;
+								for (let j = 0; j < 3; j++) {
 									if (r.previews[j] && this.judgePresent(j + 1)) {
 										sum += r.previews[j].increase;
 									}
@@ -790,18 +790,18 @@
 		 * @returns {{name: string|null, multiplier: number, base: number, buff: number, effect: string|null}|null}
 		 */
 		parseCardDetail(snap) {
-			var base = (snap.images || []).find(function (e) {
+			const base = (snap.images || []).find(function (e) {
 				return e.file === 'skill_detail_base.png';
 			});
 			if (!base || !base.path) return null;
-			var root = base.path.split('/').slice(0, -2).join('/');
-			var name = null, mult = null, baseVal = null, buff = 0, effect = null;
+			const root = base.path.split('/').slice(0, -2).join('/');
+			let name = null, mult = null, baseVal = null, buff = 0, effect = null;
 			(snap.texts || []).forEach(function (t) {
 				if (typeof t.path !== 'string' || t.path.indexOf(root + '/') !== 0 ||
 					typeof t.text !== 'string') return;
-				var mm = t.text.match(/(\d+(?:\.\d+)?)倍/);
+				const mm = t.text.match(/(\d+(?:\.\d+)?)倍/);
 				if (mm) { mult = parseFloat(mm[1]); if (effect === null) effect = t.text; return; }
-				var sm = t.text.trim().match(/^(\d+)(?:\s*([+-])\s*(\d+)%)?$/);
+				const sm = t.text.trim().match(/^(\d+)(?:\s*([+-])\s*(\d+)%)?$/);
 				if (sm) {
 					baseVal = parseInt(sm[1], 10);
 					buff = sm[3] ? (sm[2] === '-' ? -1 : 1) * parseInt(sm[3], 10) : 0;
@@ -821,7 +821,7 @@
 			console.log("A");
 
 			if (!await this.waitSelected()) return null;
-			var snap = snapNow();
+			const snap = snapNow();
 			return snap ? this.parseCardDetail(snap) : null;
 		}
 		/**
@@ -838,17 +838,17 @@
 		 */
 		gaugePreviews(snap) {
 			if (!snap || !snap.tree) return null;
-			var out = [];
-			var found = false;
-			for (var ji = 0; ji < 3; ji++) {
-				var g = treePath(snap.tree, pathOf(currentPaths().judgeGauge, ji));
-				var entry = null;
+			const out = [];
+			let found = false;
+			for (let ji = 0; ji < 3; ji++) {
+				const g = treePath(snap.tree, pathOf(currentPaths().judgeGauge, ji));
+				let entry = null;
 				if (g && g.children) {
-					var cur = null, pre = null;
+					let cur = null, pre = null;
 					g.children.forEach(function (layer) {
 						if (!layer || !layer.texture || !layer.children || !layer.children[0]) return;
 						if ((layer.texture.textureCacheIds || [])[0] !== 'interesting_gauge.png') return;
-						var w = layer.children[0].bounds && layer.children[0].bounds.width;
+						const w = layer.children[0].bounds && layer.children[0].bounds.width;
 						if (typeof w !== 'number') return;
 						if (layer.alpha != null && layer.alpha < 1) pre = w; else cur = w;
 					});
@@ -874,14 +874,14 @@
 		fesMemoryTarget() {
 			if (config.gamemode !== 1 || !this.fesInfo) return null;
 			if (this.fesInfo.memoryPct == null || this.fesInfo.memoryPct < 100) return null;
-			var best = null, bestCur = -1;
-			for (var j = 1; j <= 3; j++) {
+			let best = null, bestCur = -1;
+			for (let j = 1; j <= 3; j++) {
 				if (!this.judgePresent(j)) continue;
-				var cur = this.state.judge[j].interesting;
+				const cur = this.state.judge[j].interesting;
 				if (typeof cur === 'number' && cur > bestCur) { bestCur = cur; best = j; }
 			}
 			if (best === null) return null;
-			var remain = (this.fesInfo.turn != null && this.fesInfo.turnLimit != null)
+			const remain = (this.fesInfo.turn != null && this.fesInfo.turnLimit != null)
 				? this.fesInfo.turnLimit - this.fesInfo.turn + 1 : null;
 			return (bestCur >= 50 || (remain !== null && remain <= 2)) ? best : null;
 		}
@@ -897,24 +897,24 @@
 		 */
 		fesInfoFromSnap(snap) {
 			if (!snap) return null;
-			var info = {
+			const info = {
 				turn: null, turnLimit: null, memoryPct: null,
 				starMult: [1, 1, 1], units: [], myStars: null, myMental: null,
 			};
-			var images = snap.images || [];
-			var texts = snap.texts || [];
+			const images = snap.images || [];
+			const texts = snap.texts || [];
 			// ターン: 数字画像を親パスでまとめ、x 順に並べて数値化する。
 			// 現在ターン <= 上限ターンなので min が現在、max が上限
-			var groups = {};
+			const groups = {};
 			images.forEach(function (e) {
-				var m = /^turn_number_(\d)\.png$/.exec(e.file || '');
+				const m = /^turn_number_(\d)\.png$/.exec(e.file || '');
 				if (!m || typeof e.path !== 'string') return;
-				var parent = e.path.replace(/\/[^/]+$/, '');
+				const parent = e.path.replace(/\/[^/]+$/, '');
 				(groups[parent] = groups[parent] || []).push({
 					d: m[1], x: e.center ? e.center.x : 0,
 				});
 			});
-			var nums = Object.keys(groups).map(function (k) {
+			const nums = Object.keys(groups).map(function (k) {
 				return parseInt(groups[k]
 					.sort(function (a, b) { return a.x - b.x; })
 					.map(function (g) { return g.d; }).join(''), 10);
@@ -926,7 +926,7 @@
 				info.turn = nums[0];
 			}
 			// 思い出ゲージ (%): 数字画像を x 順に並べる
-			var digits = images.filter(function (e) {
+			const digits = images.filter(function (e) {
 				return /^memory_appeal_gauge_value_\d\.png$/.test(e.file || '');
 			}).sort(function (a, b) {
 				return (a.center ? a.center.x : 0) - (b.center ? b.center.x : 0);
@@ -936,35 +936,35 @@
 			if (digits.length) info.memoryPct = parseInt(digits.join(''), 10);
 			// 獲得スター倍率: 審査員サブツリーの「★N倍」テキスト
 			// (表示が無い審査員は 1 倍)
-			for (var ji = 0; ji < 3; ji++) {
-				var root = pathOf(currentPaths().judge, ji);
-				var star = texts.find(function (t) {
+			for (let ji = 0; ji < 3; ji++) {
+				const root = pathOf(currentPaths().judge, ji);
+				const star = texts.find(function (t) {
 					return typeof t.path === 'string' &&
 						t.path.indexOf(root + '/') >= 0 &&
 						/^★\d/.test(t.text || '');
 				});
 				if (star) {
-					var sm = /★(\d+(?:\.\d+)?)倍/.exec(star.text);
+					const sm = /★(\d+(?:\.\d+)?)倍/.exec(star.text);
 					if (sm) info.starMult[ji] = parseFloat(sm[1]);
 				}
 			}
 			// ユニット一覧: 右パネルの行 (メンタル「N/M」を持つ行) を
 			// 名前の y 順に並べる。自ユニットは常に最後の行
-			var panel = {};
+			const panel = {};
 			texts.forEach(function (t) {
 				if (typeof t.path !== 'string' || typeof t.text !== 'string') return;
-				var pm = /^(.*\/0\/0\/6\/0\/\d+)\//.exec(t.path);
+				const pm = /^(.*\/0\/0\/6\/0\/\d+)\//.exec(t.path);
 				if (!pm) return;
 				(panel[pm[1]] = panel[pm[1]] || []).push(t);
 			});
-			var icons = images.filter(function (e) {
+			const icons = images.filter(function (e) {
 				return e.file === 'concert_star_icon.png';
 			});
 			Object.keys(panel).forEach(function (k) {
-				var rows = panel[k];
-				var mental = null, name = null, nameY = 0;
+				const rows = panel[k];
+				let mental = null, name = null, nameY = 0;
 				rows.forEach(function (t) {
-					var mm = /^(\d+)\/(\d+)$/.exec(t.text);
+					const mm = /^(\d+)\/(\d+)$/.exec(t.text);
 					if (mm) {
 						mental = { cur: parseInt(mm[1], 10), max: parseInt(mm[2], 10) };
 						return;
@@ -977,7 +977,7 @@
 				});
 				if (!mental || !name) return;
 				// スター数: 星アイコンとほぼ同じ高さで右隣にある数値テキスト
-				var stars = null;
+				let stars = null;
 				icons.forEach(function (ic) {
 					if (!ic.center) return;
 					if (Math.abs(ic.center.y - nameY) > 40) return;
@@ -995,7 +995,7 @@
 			info.units.sort(function (a, b) { return a._y - b._y; });
 			info.units.forEach(function (u) { delete u._y; });
 			if (info.units.length) {
-				var mine = info.units[info.units.length - 1];
+				const mine = info.units[info.units.length - 1];
 				info.myStars = mine.stars;
 				info.myMental = mine.mental;
 			}
@@ -1011,23 +1011,23 @@
 		 * @returns {ScBattleFesJudgeDetail|null}
 		 */
 		parseFesJudgeDetail(snap) {
-			var texts = (snap.texts || []).filter(function (t) {
+			const texts = (snap.texts || []).filter(function (t) {
 				return typeof t.text === 'string';
 			});
-			var find = function (re) {
-				var t = texts.find(function (x) { return re.test(x.text); });
+			const find = function (re) {
+				const t = texts.find(function (x) { return re.test(x.text); });
 				return t ? t.text : null;
 			};
-			var valueBefore = function (label) {
-				var idx = -1;
+			const valueBefore = function (label) {
+				let idx = -1;
 				texts.forEach(function (t, i) { if (t.text === label) idx = i; });
 				if (idx < 0) return null;
-				for (var i = idx - 1; i >= 0 && i >= idx - 4; i--) {
+				for (let i = idx - 1; i >= 0 && i >= idx - 4; i--) {
 					if (/UP\[|回復|ゲージ|CUT/.test(texts[i].text)) return texts[i].text;
 				}
 				return null;
 			};
-			var out = {
+			const out = {
 				reaction: find(/一定間隔で|メンタルに.*ダメージ/),
 				evalRule: find(/高評価/),
 				appealBonus: valueBefore('アピール特別ボーナス'),
@@ -1043,15 +1043,15 @@
 		 * @returns {{cur: number, max: number, attr: number|null}|null}
 		 */
 		parseJudgeDetail(snap) {
-			var texts = snap.texts || [];
-			var attr = null;
+			const texts = snap.texts || [];
+			let attr = null;
 			texts.forEach(function (t) {
-				var tm = typeof t.text === 'string' &&
+				const tm = typeof t.text === 'string' &&
 					t.text.match(/^(Vocal|Dance|Visual)審査員$/);
 				if (tm) attr = { Vocal: 1, Dance: 2, Visual: 3 }[tm[1]];
 			});
-			var readVal = function (txt) {
-				var m = typeof txt === 'string' &&
+			const readVal = function (txt) {
+				const m = typeof txt === 'string' &&
 					txt.match(/([\d,]+)\s*\/\s*([\d,]+)/);
 				if (!m) return null;
 				return {
@@ -1059,28 +1059,28 @@
 					max: parseInt(m[2].replace(/,/g, ''), 10),
 				};
 			};
-			var val = null;
+			let val = null;
 			// 実値は「興味値」ラベルの兄弟 (同じ親の並び) にある。画面全体から
 			// 最初の「N/M」を拾うと、ライバルの体力「300/300」やメンタル
 			// 「153/153」を誤読してしまう (実際に起きたバグ) ので、まず
 			// ラベルの親配下だけを探す。
-			var label = null;
+			let label = null;
 			texts.forEach(function (t) {
 				if (t.text === '興味値' && typeof t.path === 'string') label = t;
 			});
 			if (label) {
-				var parent = label.path.replace(/\/[^/]+$/, '');
-				var sibs = texts.filter(function (t) {
+				const parent = label.path.replace(/\/[^/]+$/, '');
+				const sibs = texts.filter(function (t) {
 					return t !== label && typeof t.path === 'string' &&
 						t.path.replace(/\/[^/]+$/, '') === parent;
 				});
-				for (var i = 0; i < sibs.length && !val; i++) val = readVal(sibs[i].text);
+				for (let i = 0; i < sibs.length && !val; i++) val = readVal(sibs[i].text);
 			}
 			if (!val) {
 				// フォールバック: スペース区切りの「現在 / 最大」形式だけ拾う
 				// (「300/300」のような詰めた形式は対象外)
-				for (var j = 0; j < texts.length && !val; j++) {
-					var m2 = typeof texts[j].text === 'string' &&
+				for (let j = 0; j < texts.length && !val; j++) {
+					const m2 = typeof texts[j].text === 'string' &&
 						texts[j].text.match(/([\d,]+)\s+\/\s+([\d,]+)/);
 					if (m2) {
 						val = {
@@ -1104,27 +1104,27 @@
 			if (S.judgeBusy) return this.judgeInfo;
 			S.judgeBusy = true;
 			try {
-				var p = probe();
+				const p = probe();
 				if (!p) return null;
-				var infos = [null, null, null];
-				var fesInfos = [null, null, null];
+				const infos = [null, null, null];
+				const fesInfos = [null, null, null];
 				// 導入演出が終わってスキルレイヤーが出るまで待つ。演出中の
 				// 審査員タップは無視され、詳細が読めないことがある (フェスの
 				// コンサート開始直後に先頭の審査員だけ読めなかった実例あり)
-				for (var w = 0; w < 15 && S.running; w++) {
-					var s0 = snapNow();
-					var layer0 = null;
+				for (let w = 0; w < 15 && S.running; w++) {
+					const s0 = snapNow();
+					let layer0 = null;
 					try { layer0 = s0 && s0.tree ? treePath(s0.tree, currentPaths().skillLayer) : null; } catch (e) { layer0 = null; }
 					if (layer0 && layer0.visible) break;
 					await sleep(200);
 				}
-				for (var i = 0; i < 3; i++) {
+				for (let i = 0; i < 3; i++) {
 					if (!S.running) break;
-					var snap = snapNow();
+					const snap = snapNow();
 					if (!snap || !snap.tree) break;
 					// 遷移中はツリーの形が変わり path が辿れないことがある。
 					// その審査員は読めなかったものとして読み飛ばす
-					var gauge = null, judgeNode = null;
+					let gauge = null, judgeNode = null;
 					try {
 						gauge = treePath(snap.tree, pathOf(currentPaths().judgeGauge, i));
 						judgeNode = treePath(snap.tree, pathOf(currentPaths().judge, i));
@@ -1134,32 +1134,32 @@
 					// フェスでは審査員本体タップで詳細が開かず、右上の
 					// 通知アイコン (icon_notice_white.png) が詳細ボタン
 					// (実機で確認)。アイコンがあればそちらを叩く
-					var tapNode = judgeNode;
+					let tapNode = judgeNode;
 					if (config.gamemode === 1) {
 						try {
-							var iconNode = treePath(snap.tree,
+							const iconNode = treePath(snap.tree,
 								pathOf(currentPaths().judge, i) + '/10');
 							if (iconNode && iconNode.bounds) tapNode = iconNode;
 						} catch (e) { /* アイコンが無ければ本体を叩く */ }
 					}
-					var dlg = null;
+					let dlg = null;
 					// 導入演出中はタップが無視されることがあるため、ダイアログが
 					// 開かなければ1回だけ叩き直す
-					for (var attempt = 0; attempt < 2 && !dlg; attempt++) {
+					for (let attempt = 0; attempt < 2 && !dlg; attempt++) {
 						await p.tap(bound2center(tapNode.bounds));
-						for (var k = 0; k < 6; k++) {
+						for (let k = 0; k < 6; k++) {
 							await sleep(200);
-							var s2 = snapNow();
+							const s2 = snapNow();
 							if (s2 && (s2.texts || []).some(function (t) {
 								return t.text === '興味値';
 							})) { dlg = s2; break; }
 						}
 					}
 					if (dlg) {
-						var info = this.parseJudgeDetail(dlg);
+						const info = this.parseJudgeDetail(dlg);
 						if (info) infos[i] = info;
 						if (info && config.gamemode === 1) {
-							var fd = this.parseFesJudgeDetail(dlg);
+							const fd = this.parseFesJudgeDetail(dlg);
 							if (fd) fesInfos[i] = fd;
 						}
 					}
@@ -1200,8 +1200,8 @@
 		 * @returns {Promise<boolean>}
 		 */
 		async waitSelected() {
-			for (var i = 0; i < 6; i++) {
-				var snap = snapNow();
+			for (let i = 0; i < 6; i++) {
+				const snap = snapNow();
 				if (snap && this.selectionShown(snap)) return true;
 				await sleep(150);
 			}
@@ -1213,19 +1213,19 @@
 		 * @returns {Promise<boolean>} 閉じたら true
 		 */
 		async closeJudgeDetail() {
-			var snap = snapNow();
+			const snap = snapNow();
 			if (!snap) return false;
-			var open = (snap.texts || []).some(function (t) {
+			const open = (snap.texts || []).some(function (t) {
 				return t.text === '興味値';
 			});
 			if (!open) return false;
-			var btn = (snap.buttons || []).find(function (b) {
+			const btn = (snap.buttons || []).find(function (b) {
 				return (b.texture || '').indexOf('close_button.png') === 0;
 			});
-			var img = (snap.images || []).find(function (e) {
+			const img = (snap.images || []).find(function (e) {
 				return e.file === 'close_button.png';
 			});
-			var pt = btn ? btn.center : (img ? img.center : null);
+			const pt = btn ? btn.center : (img ? img.center : null);
 			if (!pt) return false;
 			await __scProbe.tap(pt);
 			await sleep(300);
@@ -1241,10 +1241,10 @@
 		 * @returns {Promise<boolean>}
 		 */
 		async waitMemorySelected() {
-			for (var i = 0; i < 8; i++) {
-				var snap = snapNow();
+			for (let i = 0; i < 8; i++) {
+				const snap = snapNow();
 				if (snap) {
-					var texts = snap.texts || [];
+					const texts = snap.texts || [];
 					if (texts.some(function (t) {
 						return typeof t.text === 'string' &&
 							t.text.indexOf('思い出アピール') >= 0;
@@ -1298,7 +1298,7 @@
 			await sleep(500);
 			// 選択が外れたまま審査員を叩くと詳細ダイアログが開いて
 			// 止まる。開いていたら閉じて選び直し、1回だけ叩き直す
-			var dlgSnap = snapNow();
+			const dlgSnap = snapNow();
 			if (dlgSnap && (dlgSnap.texts || []).some(function (t) {
 				return t.text === '興味値';
 			})) {
@@ -1326,9 +1326,9 @@
 		 */
 		async mskill(snap) {
 			if (!await this.selectMemory()) return true;
-			var laTarget = null;
+			let laTarget = null;
 			if (config.memory !== 'now') {
-				var pv = this.gaugePreviews(snapNow());
+				const pv = this.gaugePreviews(snapNow());
 				laTarget = pv ? this.memoryLaJudge(pv) : null;
 				if (laTarget === null) {
 					blog('思い出は温存 (増加幅でゲージ満杯になる審査員なし)');
@@ -1350,9 +1350,9 @@
 		 */
 		async fetchDeck() {
 			if (config.gamemode !== 0) return null;
-			for (var i = 0; i < 2; i++) {
+			for (let i = 0; i < 2; i++) {
 				if (i > 0) await sleep(500); // ダイアログの閉じ終わりを待つ
-				var got = await this.fetchDeckAttempt(i === 1);
+				const got = await this.fetchDeckAttempt(i === 1);
 				if (got) return got;
 			}
 			return null;
@@ -1366,11 +1366,11 @@
 		 */
 		async fetchDeckAttempt(last) {
 			if (config.gamemode !== 0) return null;
-			var p = probe();
+			const p = probe();
 			if (!p) return null;
-			var snap = snapNow();
+			const snap = snapNow();
 			if (!snap) return null;
-			var pauseBtn = (snap.buttons || []).find(function (b) {
+			const pauseBtn = (snap.buttons || []).find(function (b) {
 				return b.name === 'pauseButton';
 			});
 			if (!pauseBtn) return null; // バトル画面でない等。中止して通常動作
@@ -1381,24 +1381,24 @@
 				// 失敗する (pollMs 700 では毎回失敗し 1000 では動いた件)。
 				await sleep(500);
 				await p.tap(pauseBtn.center);
-				var info = null;
-				for (var i = 0; i < 12 && S.running; i++) {
+				let info = null;
+				for (let i = 0; i < 12 && S.running; i++) {
 					await sleep(300);
-					var dlg = snapNow();
+					const dlg = snapNow();
 					if (!dlg) continue;
-					var resume = (dlg.buttons || []).find(function (b) {
+					const resume = (dlg.buttons || []).find(function (b) {
 						return b.name === 'resumeButton';
 					});
 					if (!resume) continue;
 					if (!hasDeckHeaders(dlg)) {
-						var tab = (dlg.buttons || []).find(function (b) {
+						const tab = (dlg.buttons || []).find(function (b) {
 							return (b.name || '').indexOf('tabSkill') === 0 ||
 								(b.texture || '').indexOf('skill_tab_button') >= 0;
 						});
 						if (tab) { await p.tap(tab.center); continue; }
 						continue;
 					}
-					var prefix = resume.path
+					const prefix = resume.path
 						? resume.path.replace(/\/[^/]+$/, '') : null;
 					info = parseDeck(dlg, prefix);
 					break;
@@ -1415,8 +1415,8 @@
 				}
 				// ダイアログは必ず閉じてから戻る
 				if (S.running) {
-					var cur = snapNow();
-					var rb = cur && (cur.buttons || []).find(function (b) {
+					const cur = snapNow();
+					const rb = cur && (cur.buttons || []).find(function (b) {
 						return b.name === 'resumeButton';
 					});
 					if (rb) await p.tap(rb.center);
@@ -1490,7 +1490,7 @@
 	window.__battleUtil = battleUtil;
 
 	function probe() {
-		var p = window.__scProbe;
+		const p = window.__scProbe;
 		return (p && typeof p.snapshot === 'function' &&
 			typeof p.tap === 'function') ? p : null;
 	}
@@ -1525,12 +1525,12 @@
 			if (!S.running || gen !== S.loopGen) break;
 			if (S.deckBusy || S.judgeBusy) continue;
 			try {
-				var p = probe();
+				const p = probe();
 				if (!p) { stop('__scProbe が見つからない'); break; }
 				if ((now() - S.startedAt) / 60000 >= config.maxMinutes) {
 					stop('時間上限 ' + config.maxMinutes + '分'); break;
 				}
-				var snap = null;
+				let snap = null;
 				try {
 					// ツリー付きで取る (古いプローブでは snapshot() にフォールバック)
 					snap = typeof p.snapshotWithTree === 'function'
@@ -1551,7 +1551,7 @@
 	// ------------------------------------------------------------ HLUI 連携
 	// __scHLUI がある時だけ: start で sc-battle タブを開き、5 tick おきに
 	// 現在の状態を writeUi で出す。無い環境では何もしない。
-	var hluiTab = null;
+	let hluiTab = null;
 	function hluiApi() {
 		try {
 			if (typeof __scHLUI !== 'undefined' && __scHLUI) return __scHLUI;
@@ -1559,7 +1559,7 @@
 		} catch (e) { return null; }
 	}
 	function hluiInit() {
-		var h = hluiApi();
+		const h = hluiApi();
 		if (!h) return;
 		try {
 			hluiTab = h.Tab('sc-battle');
@@ -1571,20 +1571,20 @@
 		if (!force && S.ticks % 5 !== 0) return;
 		try {
 			if (hluiTab.state()) { hluiTab = null; return; }
-			var bs = battleUtil.state || {};
-			var lines = [
+			const bs = battleUtil.state || {};
+			const lines = [
 				{ text: 'sc-battle', tag: 'h2' },
 				{ text: '状態: ' + (S.running ? '実行中' : '停止') + ' / ticks: ' + S.ticks + ' / turn: ' + (bs.turn != null ? bs.turn : '?'), tag: 'p', id: 'battle-status' },
 				{ text: 'gamemode: ' + config.gamemode + ' / mode: ' + config.mode + ' / plan: ' + config.plan + ' / trend: ' + ((config.trend || []).join(',') || '未取得'), tag: 'p', id: 'battle-config' },
 			];
 			if (bs.judge) {
-				lines.push({ text: '審査員ゲージ: ' + [1, 2, 3].map(function (j) { var g = bs.judge[j]; return j + ':' + (g ? Math.round(g.interesting) : '-'); }).join(' / '), tag: 'p', id: 'battle-judges' });
+				lines.push({ text: '審査員ゲージ: ' + [1, 2, 3].map(function (j) { const g = bs.judge[j]; return j + ':' + (g ? Math.round(g.interesting) : '-'); }).join(' / '), tag: 'p', id: 'battle-judges' });
 			}
 			if (config.gamemode === 1 && battleUtil.fesInfo) {
-				var fi = battleUtil.fesInfo;
+				const fi = battleUtil.fesInfo;
 				lines.push({ text: 'フェス: TURN ' + (fi.turn != null ? fi.turn : '?') + '/' + (fi.turnLimit != null ? fi.turnLimit : '?') + ' / 自分★' + (fi.myStars != null ? fi.myStars : '?') + ' / 思い出 ' + (fi.memoryPct != null ? fi.memoryPct : '?') + '%', tag: 'p', id: 'battle-fes' });
 			}
-			var last = S.log.length ? S.log[S.log.length - 1] : null;
+			const last = S.log.length ? S.log[S.log.length - 1] : null;
 			lines.push({ text: '最新ログ: ' + (last ? last.at + ' ' + last.msg : 'なし'), tag: 'p', id: 'battle-log' });
 			hluiTab.writeUi(lines);
 		} catch (e) { /* noop */ }
@@ -1617,7 +1617,7 @@
 		battleUtil.fesJudge = null;
 		// 流行順はバトル画面のスナップショットから読む (フェスでも有効)
 		battleUtil.readTrend();
-		var initDone = Promise.resolve();
+		let initDone = Promise.resolve();
 		if (config.gamemode === 0) initDone = battleUtil.fetchDeck();
 		// 審査員の興味値 (実数) を1回だけ取得する (デッキ取得の後)
 		if (config.judgeDetail) {
@@ -1658,7 +1658,7 @@
 	}
 
 	// ------------------------------------------------------------ バッジ UI
-	var badge = null;
+	let badge = null;
 	function renderBadge() {
 		try {
 			if (!badge) {

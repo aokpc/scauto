@@ -53,9 +53,9 @@
 	if (typeof window === 'undefined') return;
 	if (window.__scProbe) return; // 二重インストール防止
 
-	var VERSION = '0.14.4';
-	var NATIVE_DATE = Date; // 包摂前のネイティブ Date (プローブ内部用)
-	var PREFIX = '[sc-probe]';
+	const VERSION = '0.14.4';
+	const NATIVE_DATE = Date; // 包摂前のネイティブ Date (プローブ内部用)
+	const PREFIX = '[sc-probe]';
 
 	// ---------------------------------------------------------------- utils
 	function safe(fn, fallback) {
@@ -87,8 +87,8 @@
 	//      受けない。iframe は DOM に残したままにする — 外すとレルムごと
 	//      死んで console が無効化されるブラウザがあるため)
 	// ネイティブ判定は log 関数の toString に [native code] が含まれるか。
-	var capturedConsole = safe(function () { return window.console; }, null);
-	var iframeConsoleCache = null;
+	const capturedConsole = safe(function () { return window.console; }, null);
+	let iframeConsoleCache = null;
 	function consoleLooksNative(c) {
 		if (!c || typeof c.log !== 'function') return false;
 		return safe(function () {
@@ -98,12 +98,12 @@
 	}
 	function iframeConsole() {
 		if (iframeConsoleCache) return iframeConsoleCache;
-		var host = safe(function () {
+		const host = safe(function () {
 			return document.body || document.documentElement;
 		}, null);
 		if (!host) return null; // DOM がまだ無い (document-start 直後など)
-		var c = safe(function () {
-			var ifr = document.createElement('iframe');
+		const c = safe(function () {
+			const ifr = document.createElement('iframe');
 			ifr.style.display = 'none';
 			safe(function () { ifr.setAttribute('aria-hidden', 'true'); }, null);
 			host.appendChild(ifr);
@@ -113,21 +113,21 @@
 		return iframeConsoleCache;
 	}
 	function getConsole() {
-		var cur = safe(function () { return window.console; }, null);
+		const cur = safe(function () { return window.console; }, null);
 		if (consoleLooksNative(cur)) return cur;
 		if (consoleLooksNative(capturedConsole)) return capturedConsole;
-		var f = iframeConsole();
+		const f = iframeConsole();
 		if (f) return f;
 		return cur || capturedConsole || console;
 	}
 	function log() {
-		var args = [PREFIX].concat(Array.prototype.slice.call(arguments));
-		var c = getConsole();
+		const args = [PREFIX].concat(Array.prototype.slice.call(arguments));
+		const c = getConsole();
 		c.log.apply(c, args);
 	}
 
 	// ---------------------------------------------------------------- state
-	var state = {
+	const state = {
 		version: VERSION,
 		installedAt: nowIso(),
 		readyStateAtInstall: safe(function () { return document.readyState; }, null),
@@ -175,7 +175,7 @@
 		return state.urlTimeline.length ? state.urlTimeline[state.urlTimeline.length - 1].href : null;
 	}
 	function noteUrl(method) {
-		var href = safe(function () { return location.href; }, null);
+		const href = safe(function () { return location.href; }, null);
 		if (href && href !== lastUrl()) {
 			state.urlTimeline.push({ at: nowIso(), method: method, href: href });
 			if (state.urlTimeline.length > 500) state.urlTimeline.shift();
@@ -193,24 +193,24 @@
 	// ------------------------------------------------ 診断: 座標ウォッチ
 	// 実時間でノードのグローバル座標をサンプリングし、フリーズ中に
 	// 座標が動くか (= 更新が rAF の外で起きているか) を切り分ける。
-	var watchState = { samples: [] };
+	const watchState = { samples: [] };
 	function resolveNodeByPath(root, path) {
-		var parts = String(path).split('/');
-		var node = root;
-		for (var i = 1; i < parts.length; i++) {
-			var idx = parseInt(parts[i], 10);
+		const parts = String(path).split('/');
+		let node = root;
+		for (let i = 1; i < parts.length; i++) {
+			const idx = parseInt(parts[i], 10);
 			if (!node || !node.children || !node.children[idx]) return null;
 			node = node.children[idx];
 		}
 		return node;
 	}
 	function watchPos(target, seconds) {
-		var path = target;
+		let path = target;
 		if (String(target).indexOf('(render-hook root)') !== 0) {
-			var snap = snapshotNow();
-			var pool = snap
+			const snap = snapshotNow();
+			const pool = snap
 				? [].concat(snap.buttons, snap.candidates, snap.texts) : [];
-			var hit = pool.filter(function (e) {
+			const hit = pool.filter(function (e) {
 				return e.name === target || e.id === target || e.text === target;
 			})[0];
 			if (!hit) {
@@ -218,24 +218,24 @@
 			}
 			path = hit.path;
 		}
-		var durMs = Math.max(1, Math.min(30, seconds || 5)) * 1000;
-		var startedAt = wallNow();
+		const durMs = Math.max(1, Math.min(30, seconds || 5)) * 1000;
+		const startedAt = wallNow();
 		watchState.samples = [];
 		return new Promise(function (resolve) {
 			function finish() {
-				var s = watchState.samples;
-				var moved = s.some(function (sm, i) {
+				const s = watchState.samples;
+				const moved = s.some(function (sm, i) {
 					return i > 0 && (sm.x !== s[0].x || sm.y !== s[0].y);
 				});
-				var rep = { path: path, samples: s, moved: moved };
+				const rep = { path: path, samples: s, moved: moved };
 				log('watchPos: moved=' + moved +
 					' samples=' + s.length + ' path=' + path);
 				resolve(rep);
 			}
 			function tick() {
-				var root = pickRoot();
-				var node = root ? resolveNodeByPath(root, path) : null;
-				var pos = node
+				const root = pickRoot();
+				const node = root ? resolveNodeByPath(root, path) : null;
+				const pos = node
 					? safe(function () { return node.getGlobalPosition(); }, null) : null;
 				watchState.samples.push({
 					tRealMs: Math.round(wallNow() - startedAt),
@@ -253,28 +253,28 @@
 	// 注意: 開始時点で列挙したノード参照を追うため、途中でノードが
 	// 作り直される画面では古い参照を見続けることがある。
 	function watchTree(path, seconds) {
-		var root = pickRoot();
-		var base = root ? resolveNodeByPath(root, path) : null;
+		const root = pickRoot();
+		const base = root ? resolveNodeByPath(root, path) : null;
 		if (!base) {
 			return Promise.reject(new Error('watchTree: パスが解決できない: ' + path));
 		}
-		var targets = [];
+		const targets = [];
 		(function walk(node, p) {
 			targets.push({ path: p, node: node });
-			var ch = node.children || [];
-			for (var i = 0; i < ch.length && targets.length < 300; i++) {
+			const ch = node.children || [];
+			for (let i = 0; i < ch.length && targets.length < 300; i++) {
 				walk(ch[i], p + '/' + i);
 			}
 		})(base, path);
-		var durMs = Math.max(1, Math.min(30, seconds || 5)) * 1000;
-		var startedAt = wallNow();
-		var stats = {};
+		const durMs = Math.max(1, Math.min(30, seconds || 5)) * 1000;
+		const startedAt = wallNow();
+		const stats = {};
 		return new Promise(function (resolve) {
 			function tick() {
 				targets.forEach(function (t) {
-					var pos = safe(function () { return t.node.getGlobalPosition(); }, null);
+					const pos = safe(function () { return t.node.getGlobalPosition(); }, null);
 					if (!pos) return;
-					var st = stats[t.path];
+					let st = stats[t.path];
 					if (!st) {
 						st = stats[t.path] = {
 							minX: pos.x, maxX: pos.x, minY: pos.y,
@@ -287,8 +287,8 @@
 					if (pos.y > st.maxY) st.maxY = pos.y;
 				});
 				if (wallNow() - startedAt >= durMs) {
-					var moved = Object.keys(stats).map(function (p) {
-						var st = stats[p];
+					const moved = Object.keys(stats).map(function (p) {
+						const st = stats[p];
 						return {
 							path: p, rangeX: round2(st.maxX - st.minX),
 							rangeY: round2(st.maxY - st.minY)
@@ -296,7 +296,7 @@
 					}).filter(function (r) {
 						return r.rangeX > 0 || r.rangeY > 0;
 					});
-					var rep = { rootPath: path, watched: targets.length, moved: moved };
+					const rep = { rootPath: path, watched: targets.length, moved: moved };
 					log('watchTree: watched=' + targets.length + ' moved=' + moved.length +
 						' root=' + path);
 					resolve(rep);
@@ -316,8 +316,8 @@
 	function imageFileOfInfo(info) {
 		// textureInfo の結果から「画像ファイル名」を決める (フレーム名優先)
 		if (!info) return null;
-		var ids = info.textureCacheIds || [];
-		for (var i = 0; i < ids.length; i++) {
+		const ids = info.textureCacheIds || [];
+		for (let i = 0; i < ids.length; i++) {
 			if (/\.(png|jpe?g|webp)$/i.test(ids[i])) return ids[i];
 		}
 		return ids[0] || info.label || null;
@@ -326,27 +326,27 @@
 		return imageFileOfInfo(textureInfo(tex));
 	}
 	function collectSubtree(rootPath) {
-		var root = pickRoot();
-		var base = root ? resolveNodeByPath(root, rootPath) : null;
+		const root = pickRoot();
+		const base = root ? resolveNodeByPath(root, rootPath) : null;
 		if (!base) return null;
-		var texts = [];
-		var images = [];
+		const texts = [];
+		const images = [];
 		(function walk(node, p, visibleChain) {
-			var vis = visibleChain && safe(function () { return node.visible !== false; }, true);
+			const vis = visibleChain && safe(function () { return node.visible !== false; }, true);
 			if (vis) {
-				var t = safe(function () { return node.text; }, null);
-				var tex = safe(function () { return node.texture; }, null);
+				const t = safe(function () { return node.text; }, null);
+				const tex = safe(function () { return node.texture; }, null);
 				if (typeof t === 'string' && t) {
-					var gp = safe(function () { return node.getGlobalPosition(); }, null);
+					const gp = safe(function () { return node.getGlobalPosition(); }, null);
 					texts.push({
 						text: t, path: p,
 						center: gp ? { x: round2(gp.x), y: round2(gp.y) } : null
 					});
 				}
 				if (tex) {
-					var file = imageFileOf(tex);
+					const file = imageFileOf(tex);
 					if (file) {
-						var gp2 = safe(function () { return node.getGlobalPosition(); }, null);
+						const gp2 = safe(function () { return node.getGlobalPosition(); }, null);
 						images.push({
 							file: file, key: texKeyOf(tex), path: p,
 							center: gp2 ? { x: round2(gp2.x), y: round2(gp2.y) } : null
@@ -354,20 +354,20 @@
 					}
 				}
 			}
-			var ch = safe(function () { return node.children; }, null) || [];
-			for (var i = 0; i < ch.length; i++) walk(ch[i], p + '/' + i, vis);
+			const ch = safe(function () { return node.children; }, null) || [];
+			for (let i = 0; i < ch.length; i++) walk(ch[i], p + '/' + i, vis);
 		})(base, rootPath, true);
 		return { texts: texts, images: images };
 	}
 	function textsUnderDetailed(rootPath) {
-		var c = collectSubtree(rootPath);
+		const c = collectSubtree(rootPath);
 		return c ? c.texts : [];
 	}
 	function textsUnder(rootPath) {
 		return textsUnderDetailed(rootPath).map(function (t) { return t.text; });
 	}
 	function imagesUnderDetailed(rootPath) {
-		var c = collectSubtree(rootPath);
+		const c = collectSubtree(rootPath);
 		return c ? c.images : [];
 	}
 	function imagesUnder(rootPath) {
@@ -386,7 +386,7 @@
 
 	// ------------------------------------------------- canvas / getContext
 	function registerCanvas(el, source) {
-		var rec = state.canvasByEl.get(el);
+		let rec = state.canvasByEl.get(el);
 		if (!rec) {
 			rec = { id: ++state.canvasSeq, el: el, source: source, contexts: [] };
 			state.canvasByEl.set(el, rec);
@@ -396,23 +396,23 @@
 	}
 
 	if (typeof HTMLCanvasElement !== 'undefined') {
-		var origGetContext = HTMLCanvasElement.prototype.getContext;
+		const origGetContext = HTMLCanvasElement.prototype.getContext;
 		HTMLCanvasElement.prototype.getContext = function (type, attributes) {
-			var ctx = origGetContext.apply(this, arguments);
+			const ctx = origGetContext.apply(this, arguments);
 			safe(function () {
-				var rec = registerCanvas(this, 'getContext');
-				var attrs = null;
+				const rec = registerCanvas(this, 'getContext');
+				let attrs = null;
 				if (attributes && typeof attributes === 'object') {
 					attrs = {};
 					Object.keys(attributes).forEach(function (k) {
-						var v = attributes[k];
+						const v = attributes[k];
 						if (typeof v === 'boolean' || typeof v === 'number' || typeof v === 'string') {
 							attrs[k] = v;
 						}
 					});
 				}
 				// 同じ type の再取得は記録を増やさない
-				var dup = rec.contexts.some(function (c) { return c.type === type; });
+				const dup = rec.contexts.some(function (c) { return c.type === type; });
 				if (!dup) rec.contexts.push({ type: String(type), attributes: attrs });
 			}.bind(this));
 			return ctx;
@@ -424,16 +424,16 @@
 	// stage に到達できない場合でも、ここで「描かれた文字列」だけは拾える。
 	if (typeof CanvasRenderingContext2D !== 'undefined') {
 		['fillText', 'strokeText'].forEach(function (name) {
-			var orig = CanvasRenderingContext2D.prototype[name];
+			const orig = CanvasRenderingContext2D.prototype[name];
 			if (typeof orig !== 'function') return;
 			CanvasRenderingContext2D.prototype[name] = function (text, x, y) {
 				safe(function () {
 					state.fillTextTotal++;
 					if (typeof text !== 'string' || text === '') return;
 					if (state.fillTextByKey.size >= 400) return; // 際限なく溜めない
-					var font = safe(function () { return this.font; }.bind(this), null);
-					var key = text + '\n' + font;
-					var cur = state.fillTextByKey.get(key);
+					const font = safe(function () { return this.font; }.bind(this), null);
+					const key = text + '\n' + font;
+					const cur = state.fillTextByKey.get(key);
 					if (cur) { cur.count++; }
 					else state.fillTextByKey.set(key, { text: text, font: font, count: 1, x: x, y: y });
 				}.bind(this));
@@ -445,10 +445,10 @@
 	// ---------------------------------------------------------- URL 遷移
 	if (typeof history !== 'undefined') {
 		['pushState', 'replaceState'].forEach(function (name) {
-			var orig = history[name];
+			const orig = history[name];
 			if (typeof orig !== 'function') return;
 			history[name] = function () {
-				var r = orig.apply(this, arguments);
+				const r = orig.apply(this, arguments);
 				noteUrl(name);
 				return r;
 			};
@@ -486,7 +486,7 @@
 		}, false);
 	}
 	function stageOf(o) {
-		var s = safe(function () { return o.stage; }, null);
+		const s = safe(function () { return o.stage; }, null);
 		return looksLikeContainer(s) ? s : null;
 	}
 
@@ -500,12 +500,12 @@
 	// 保持場所を知らなくても描画ツリーを捕捉できる。ラップは記録だけで、
 	// 戻り値と引数は素通しする。
 	function captureRender(renderer, root) {
-		var p = state.pixi;
+		const p = state.pixi;
 		p.renderCalls++;
 		if (renderer) p.renderer = renderer;
 		if (!root || typeof root !== 'object') return;
 		p.lastRoot = root;
-		for (var i = 0; i < p.roots.length; i++) {
+		for (let i = 0; i < p.roots.length; i++) {
 			if (p.roots[i].root === root) {
 				p.roots[i].calls++;
 				p.roots[i].lastAt = nowIso();
@@ -522,11 +522,11 @@
 		if (!pixi || typeof pixi !== 'object') return;
 		state.pixi.pixiRef = pixi;
 		['WebGLRenderer', 'CanvasRenderer'].forEach(function (name) {
-			var K = safe(function () { return pixi[name]; }, null);
+			const K = safe(function () { return pixi[name]; }, null);
 			if (!K || !K.prototype) return;
-			var orig = safe(function () { return K.prototype.render; }, null);
+			const orig = safe(function () { return K.prototype.render; }, null);
 			if (typeof orig !== 'function' || orig.__scProbeWrapped) return;
-			var wrapped = function (root) {
+			const wrapped = function (root) {
 				captureRender(this, root);
 				return orig.apply(this, arguments);
 			};
@@ -540,8 +540,8 @@
 	}
 
 	function installPixiCapture() {
-		var p = state.pixi;
-		var stored = safe(function () { return window.PIXI; }, null);
+		const p = state.pixi;
+		let stored = safe(function () { return window.PIXI; }, null);
 		if (stored) { p.hookMethod = 'preexisting'; patchPixi(stored); }
 		try {
 			Object.defineProperty(window, 'PIXI', {
@@ -557,10 +557,10 @@
 		} catch (e) { pushError('installPixiCapture', e); }
 		// 保険: PIXI が defineProperty で再定義されてトラップが外れた場合に
 		// 備え、最初の約60秒だけ同一性ポーリングで追従する
-		var checks = 0;
-		var iv = setInterval(function () {
+		let checks = 0;
+		const iv = setInterval(function () {
 			checks++;
-			var cur = safe(function () { return window.PIXI; }, null);
+			const cur = safe(function () { return window.PIXI; }, null);
 			if (cur && cur !== stored) { stored = cur; patchPixi(cur); }
 			if (checks > 300) clearInterval(iv);
 		}, 200);
@@ -569,31 +569,31 @@
 
 	// window 配下を深さ・件数・時間に上限を付けて走査し、
 	// 「stage を持つオブジェクト」「renderer」「親なし Container ルート」を探す。
-	var SKIP_KEYS = {
+	const SKIP_KEYS = {
 		window: 1, self: 1, top: 1, parent: 1, frames: 1, document: 1,
 		navigator: 1, location: 1, history: 1, localStorage: 1,
 		sessionStorage: 1, customElements: 1, external: 1, chrome: 1,
 		__scProbe: 1, parent_: 1,
 	};
-	var PROBE_KEYS = ['stage', 'renderer', '_renderer', 'app', 'application',
+	const PROBE_KEYS = ['stage', 'renderer', '_renderer', 'app', 'application',
 		'game', 'scene', 'currentScene', '_scene', 'view'];
 
 	function scanGlobals() {
-		var started = wallNow();
-		var visited = new WeakSet();
-		var candidates = [];
-		var seenCandidateObjs = new WeakSet();
-		var visitedCount = 0;
-		var stack = [{ obj: window, path: 'window', depth: 0 }];
+		const started = wallNow();
+		const visited = new WeakSet();
+		const candidates = [];
+		const seenCandidateObjs = new WeakSet();
+		let visitedCount = 0;
+		const stack = [{ obj: window, path: 'window', depth: 0 }];
 
 		function addCandidate(kind, path, obj) {
 			if (seenCandidateObjs.has(obj)) return;
 			seenCandidateObjs.add(obj);
-			var st = stageOf(obj);
-			var item = { kind: kind, path: path, ctor: ctorName(obj) };
+			const st = stageOf(obj);
+			const item = { kind: kind, path: path, ctor: ctorName(obj) };
 			if (st) item.stageChildren = st.children.length;
 			if (looksLikeRenderer(obj)) {
-				var v = viewOf(obj);
+				const v = viewOf(obj);
 				item.viewIsDomCanvas = safe(function () { return document.contains(v); }, false);
 				item.viewSize = v ? { width: v.width, height: v.height } : null;
 			}
@@ -602,8 +602,8 @@
 
 		while (stack.length) {
 			if (visitedCount > 30000 || wallNow() - started > 2500) break;
-			var cur = stack.pop();
-			var obj = cur.obj;
+			const cur = stack.pop();
+			const obj = cur.obj;
 			if (!obj || typeof obj !== 'object') continue;
 			if (obj !== window && isWindowLike(obj)) continue; // 他オリジンの frame 等
 			if (visited.has(obj)) continue;
@@ -619,16 +619,16 @@
 			}
 			if (cur.depth >= 5) continue;
 
-			var keys = safe(function () { return Object.keys(obj); }, []);
+			const keys = safe(function () { return Object.keys(obj); }, []);
 			// 列挙できないプロパティに stage 等が隠れている場合に備えた決め打ちキー
 			PROBE_KEYS.forEach(function (k) {
 				if (keys.indexOf(k) === -1 && safe(function () { return k in obj; }, false)) keys.push(k);
 			});
-			for (var i = 0; i < keys.length; i++) {
-				var key = keys[i];
+			for (let i = 0; i < keys.length; i++) {
+				const key = keys[i];
 				if (SKIP_KEYS[key]) continue;
 				if (key === 'children' || key === 'parent') continue; // 表示ツリー方向はダンプで追う
-				var val;
+				let val;
 				try { val = obj[key]; } catch (e) { continue; } // getter が投げるものは追わない
 				if (!val || typeof val !== 'object') continue;
 				if (typeof Node !== 'undefined' && val instanceof Node) continue; // DOM は追わない
@@ -648,25 +648,25 @@
 	// ------------------------------------------------------- stage ダンプ
 	function textureInfo(tex) {
 		if (!tex || typeof tex !== 'object') return null;
-		var out = {};
-		var ids = safe(function () { return tex.textureCacheIds; }, null);
+		const out = {};
+		const ids = safe(function () { return tex.textureCacheIds; }, null);
 		if (Array.isArray(ids) && ids.length) out.textureCacheIds = ids.map(String);
-		var label = safe(function () { return tex.label || tex.name; }, null);
+		const label = safe(function () { return tex.label || tex.name; }, null);
 		if (typeof label === 'string' && label) out.label = label;
-		var frame = safe(function () { return tex.frame; }, null);
+		const frame = safe(function () { return tex.frame; }, null);
 		if (frame) out.frame = { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
-		var bt = safe(function () { return tex.baseTexture || tex.source; }, null);
+		const bt = safe(function () { return tex.baseTexture || tex.source; }, null);
 		if (bt && typeof bt === 'object') {
-			var b = {};
-			var bids = safe(function () { return bt.textureCacheIds; }, null);
+			const b = {};
+			const bids = safe(function () { return bt.textureCacheIds; }, null);
 			if (Array.isArray(bids) && bids.length) b.textureCacheIds = bids.map(String);
-			var blabel = safe(function () { return bt.label; }, null);
+			const blabel = safe(function () { return bt.label; }, null);
 			if (typeof blabel === 'string' && blabel) b.label = blabel;
-			var src = safe(function () {
-				var r = bt.resource;
+			const src = safe(function () {
+				const r = bt.resource;
 				if (!r) return null;
 				if (typeof r.url === 'string') return r.url;
-				var s = r.source || r;
+				const s = r.source || r;
 				return s && typeof s.src === 'string' ? s.src : null;
 			}, null);
 			if (src) b.src = trunc(src, 300);
@@ -676,7 +676,7 @@
 	}
 
 	function pickText(node) {
-		var t = safe(function () { return node.text; }, undefined);
+		let t = safe(function () { return node.text; }, undefined);
 		if (typeof t === 'string' || typeof t === 'number') return { text: String(t), via: 'text' };
 		t = safe(function () { return node._text; }, undefined);
 		if (typeof t === 'string' || typeof t === 'number') return { text: String(t), via: '_text' };
@@ -684,56 +684,56 @@
 	}
 
 	function serializeStage(root, scanPath) {
-		var stats = {
+		const stats = {
 			nodes: 0, byCtor: {}, textNodes: [], interactives: [],
 			textureIds: new Map(), spine: [], eventVocab: new Map(),
 		};
-		var MAX_NODES = 6000;
+		const MAX_NODES = 6000;
 
 		function walk(node, pathStr, depth) {
 			if (!node || typeof node !== 'object' || stats.nodes >= MAX_NODES) return null;
 			stats.nodes++;
-			var ctor = ctorName(node) || '(unknown)';
+			const ctor = ctorName(node) || '(unknown)';
 			stats.byCtor[ctor] = (stats.byCtor[ctor] || 0) + 1;
 
-			var out = { path: pathStr, ctor: ctor };
-			var name = safe(function () { return node.name; }, null);
+			const out = { path: pathStr, ctor: ctor };
+			const name = safe(function () { return node.name; }, null);
 			if (typeof name === 'string' && name) out.name = name;
 
 			['x', 'y'].forEach(function (k) {
-				var v = safe(function () { return node[k]; }, null);
+				const v = safe(function () { return node[k]; }, null);
 				if (typeof v === 'number') out[k] = round2(v);
 			});
 			['visible', 'renderable'].forEach(function (k) {
-				var v = safe(function () { return node[k]; }, null);
+				const v = safe(function () { return node[k]; }, null);
 				if (typeof v === 'boolean') out[k] = v;
 			});
-			var alpha = safe(function () { return node.alpha; }, null);
+			const alpha = safe(function () { return node.alpha; }, null);
 			if (typeof alpha === 'number') out.alpha = round2(alpha);
 
-			var interactive = safe(function () {
+			const interactive = safe(function () {
 				return node.interactive !== undefined ? node.interactive
 					: (node.eventMode !== undefined ? node.eventMode : undefined);
 			}, undefined);
 			if (interactive !== undefined) out.interactive = interactive;
 
-			var events = safe(function () {
+			const events = safe(function () {
 				return typeof node.eventNames === 'function' ? node.eventNames() : null;
 			}, null);
 			if (Array.isArray(events) && events.length) {
 				out.events = events.map(String).slice(0, 20);
 				events.forEach(function (e) {
-					var k = String(e);
+					const k = String(e);
 					stats.eventVocab.set(k, (stats.eventVocab.get(k) || 0) + 1);
 				});
 			}
 
-			var gp = safe(function () {
+			const gp = safe(function () {
 				return typeof node.getGlobalPosition === 'function' ? node.getGlobalPosition() : null;
 			}, null);
 			if (gp) out.global = { x: round2(gp.x), y: round2(gp.y) };
 
-			var bounds = safe(function () {
+			const bounds = safe(function () {
 				return typeof node.getBounds === 'function' ? node.getBounds() : null;
 			}, null);
 			if (bounds) {
@@ -743,7 +743,7 @@
 				};
 			}
 
-			var t = pickText(node);
+			const t = pickText(node);
 			if (t && t.text !== '') {
 				out.text = trunc(t.text, 200);
 				out.textVia = t.via;
@@ -753,22 +753,22 @@
 				});
 			}
 
-			var tex = safe(function () { return node.texture || node._texture; }, null);
-			var ti = textureInfo(tex);
+			const tex = safe(function () { return node.texture || node._texture; }, null);
+			const ti = textureInfo(tex);
 			if (ti) {
 				out.texture = ti;
-				var allIds = (ti.textureCacheIds || []).concat(
+				const allIds = (ti.textureCacheIds || []).concat(
 					ti.base && ti.base.textureCacheIds ? ti.base.textureCacheIds : []);
 				allIds.forEach(function (id) {
 					stats.textureIds.set(id, (stats.textureIds.get(id) || 0) + 1);
 				});
 				if (ti.base && ti.base.src) {
-					var key = 'src:' + ti.base.src;
+					const key = 'src:' + ti.base.src;
 					stats.textureIds.set(key, (stats.textureIds.get(key) || 0) + 1);
 				}
 			}
 
-			var spineName = safe(function () {
+			const spineName = safe(function () {
 				if (node.spineData && node.spineData.name) return node.spineData.name;
 				if (node.skeleton && node.skeleton.data && node.skeleton.data.name) return node.skeleton.data.name;
 				return null;
@@ -783,11 +783,11 @@
 				});
 			}
 
-			var children = safe(function () { return node.children; }, null);
+			const children = safe(function () { return node.children; }, null);
 			if (Array.isArray(children) && children.length && depth < 40) {
 				out.children = [];
-				for (var i = 0; i < children.length; i++) {
-					var c = walk(children[i], pathStr + '/' + i, depth + 1);
+				for (let i = 0; i < children.length; i++) {
+					const c = walk(children[i], pathStr + '/' + i, depth + 1);
 					if (c) out.children.push(c);
 					if (stats.nodes >= MAX_NODES) break;
 				}
@@ -795,17 +795,17 @@
 			return out;
 		}
 
-		var tree = walk(root, scanPath || 'stage', 0);
+		const tree = walk(root, scanPath || 'stage', 0);
 		return { tree: tree, stats: stats };
 	}
 
 	function classifyTextureIds(ids) {
-		var semantic = 0, hashed = 0, other = 0;
+		let semantic = 0, hashed = 0, other = 0;
 		ids.forEach(function (id) {
 			if (id.indexOf('src:') === 0) { semantic++; return; }
 			// 拡張子や区切りで割ったトークン単位で見る ("a1b2….png" の本体も拾う)
-			var tokens = id.split('/').pop().split(/[._\- ]+/);
-			var hasHashToken = tokens.some(function (t) {
+			const tokens = id.split('/').pop().split(/[._\- ]+/);
+			const hasHashToken = tokens.some(function (t) {
 				return /^[0-9a-f]{10,}$/i.test(t) && /[0-9]/.test(t) && /[a-f]/i.test(t);
 			});
 			if (hasHashToken) hashed++;
@@ -820,9 +820,9 @@
 	// パスを辿って実オブジェクトを取り直す。
 	function resolvePath(path) {
 		if (!path || path === 'window') return window;
-		var parts = path.split('.');
-		var cur = window;
-		for (var i = 1; i < parts.length; i++) {
+		const parts = path.split('.');
+		let cur = window;
+		for (let i = 1; i < parts.length; i++) {
 			if (cur == null) return null;
 			try { cur = cur[parts[i]]; } catch (e) { return null; }
 		}
@@ -830,30 +830,30 @@
 	}
 
 	function dumpStage() {
-		var results = [];
-		var seenStages = [];
+		const results = [];
+		const seenStages = [];
 		// render フックで捕まえた描画ルートが本命 (複数ルート時は最大の木を選ぶ)
-		var pickedRoot = pickRoot();
+		const pickedRoot = pickRoot();
 		if (pickedRoot) {
-			var dc = serializeStage(pickedRoot, '(render-hook root)');
+			const dc = serializeStage(pickedRoot, '(render-hook root)');
 			results.push({
 				candidatePath: 'render-hook', kind: 'render-hook',
 				stats: summarizeStats(dc.stats), tree: dc.tree
 			});
 			seenStages.push(pickedRoot);
 		}
-		var scan = scanGlobals();
+		const scan = scanGlobals();
 		scan.candidates.forEach(function (c) {
-			var obj = resolvePath(c.path);
+			const obj = resolvePath(c.path);
 			if (!obj) return;
-			var st = stageOf(obj) || (looksLikeContainer(obj) && c.kind === 'root-container' ? obj : null);
+			const st = stageOf(obj) || (looksLikeContainer(obj) && c.kind === 'root-container' ? obj : null);
 			if (!st) return;
 			if (seenStages.indexOf(st) !== -1) return;
 			seenStages.push(st);
-			var d = serializeStage(st, c.path + '.stage');
+			const d = serializeStage(st, c.path + '.stage');
 			results.push({ candidatePath: c.path, kind: c.kind, stats: summarizeStats(d.stats), tree: d.tree });
 		});
-		var dump = {
+		const dump = {
 			at: nowIso(), href: safe(function () { return location.href; }, null),
 			capture: {
 				hookMethod: state.pixi.hookMethod, trapInstalled: state.pixi.trapInstalled,
@@ -880,7 +880,7 @@
 	}
 
 	function summarizeStats(stats) {
-		var texIds = Array.from(stats.textureIds.entries())
+		const texIds = Array.from(stats.textureIds.entries())
 			.sort(function (a, b) { return b[1] - a[1]; });
 		return {
 			nodes: stats.nodes,
@@ -904,21 +904,21 @@
 	// 複数の描画ルートが交互に来る画面 (サブ renderer 等) では、最後に描かれた
 	// 小さいルートではなく、最もノード数の多いルートを本命として選ぶ。
 	function countNodes(root) {
-		var n = 0;
-		var stack = [root];
+		let n = 0;
+		const stack = [root];
 		while (stack.length && n < 30000) {
-			var cur = stack.pop();
+			const cur = stack.pop();
 			if (!cur || typeof cur !== 'object') continue;
 			n++;
-			var ch = safe(function () { return cur.children; }, null);
+			const ch = safe(function () { return cur.children; }, null);
 			if (Array.isArray(ch)) {
-				for (var i = 0; i < ch.length; i++) stack.push(ch[i]);
+				for (let i = 0; i < ch.length; i++) stack.push(ch[i]);
 			}
 		}
 		return n;
 	}
 	function pickRoot() {
-		var roots = state.pixi.roots;
+		const roots = state.pixi.roots;
 		if (!roots.length) return state.pixi.lastRoot;
 		// 描画が止まった旧シーンのルートが、ノード数だけで現在のステージに
 		// 勝ってしまうことがある (実例: 停止したエフェクトレイヤー 104
@@ -926,19 +926,19 @@
 		// 描画されたルートから 5 秒以内に描画されたものだけを候補にし、
 		// その中で最大のものを選ぶ。同時に描画されるレイヤー同士は
 		// 従来どおりノード数で決まる。
-		var newest = -Infinity;
+		let newest = -Infinity;
 		roots.forEach(function (r) {
-			var t = Date.parse(r.lastAt);
+			const t = Date.parse(r.lastAt);
 			if (isFinite(t) && t > newest) newest = t;
 		});
-		var pool = roots.filter(function (r) {
-			var t = Date.parse(r.lastAt);
+		let pool = roots.filter(function (r) {
+			const t = Date.parse(r.lastAt);
 			return !isFinite(t) || t >= newest - 5000;
 		});
 		if (!pool.length) pool = roots;
-		var best = state.pixi.lastRoot, bestCount = -1;
+		let best = state.pixi.lastRoot, bestCount = -1;
 		pool.forEach(function (r) {
-			var c = countNodes(r.root);
+			const c = countNodes(r.root);
 			if (c > bestCount) { bestCount = c; best = r.root; }
 		});
 		return best;
@@ -947,7 +947,7 @@
 	// ------------------------------------------------ Phase 2: スナップショット
 	// normalize.mjs と同じ正規化をページ内で行う。識別規則は実機で確定した
 	// 優先順位: name > サブツリーのテキスト > テクスチャ frame 名 (+アトラス矩形)。
-	var STANDARD_EVENTS = {
+	const STANDARD_EVENTS = {
 		touchstart: 1, touchmove: 1, touchend: 1,
 		touchendoutside: 1, tap: 1, click: 1, mousedown: 1, mousemove: 1,
 		mouseup: 1, mouseover: 1, mouseout: 1, pointerdown: 1, pointermove: 1,
@@ -964,10 +964,10 @@
 	}
 	function texKeyOf(tex) {
 		if (!tex) return null;
-		var ids = (tex.textureCacheIds || []).filter(function (id) {
+		const ids = (tex.textureCacheIds || []).filter(function (id) {
 			return id.indexOf('/assets/') !== 0;
 		});
-		var main = ids[0] || (tex.base && tex.base.textureCacheIds ? tex.base.textureCacheIds[0] : null);
+		const main = ids[0] || (tex.base && tex.base.textureCacheIds ? tex.base.textureCacheIds[0] : null);
 		if (!main) return null;
 		return tex.frame ? main + '@' + tex.frame.x + ',' + tex.frame.y + ',' +
 			tex.frame.width + 'x' + tex.frame.height : main;
@@ -983,14 +983,14 @@
 	//   candidates: それ以外 (touchend / select / decide / press、または
 	//               interactive=true、または無名)。理由つきで保持する
 	//   excluded:   タップ系なのに拾えなかったもの (不可視チェーン / bounds 0 / 中心が画面外)
-	var TAP_STRONG = { tap: 1, pointertap: 1, click: 1 };
-	var TAP_WEAK = { touchend: 1, select: 1, decide: 1, press: 1, push: 1 };
+	const TAP_STRONG = { tap: 1, pointertap: 1, click: 1 };
+	const TAP_WEAK = { touchend: 1, select: 1, decide: 1, press: 1, push: 1 };
 	function normalizeLiveTree(tree, sceneW, sceneH) {
-		var texts = [], images = [], raw = [], semanticEvents = [], excluded = [];
+		const texts = [], images = [], raw = [], semanticEvents = [], excluded = [];
 		function walk(node, ancestorsVisible) {
-			var visible = ancestorsVisible && node.visible !== false && node.renderable !== false;
-			var events = node.events || [];
-			var semantic = events.filter(function (e) { return !STANDARD_EVENTS[e]; });
+			const visible = ancestorsVisible && node.visible !== false && node.renderable !== false;
+			const events = node.events || [];
+			const semantic = events.filter(function (e) { return !STANDARD_EVENTS[e]; });
 			if (visible && node.text) {
 				texts.push({
 					text: node.text, path: node.path,
@@ -998,7 +998,7 @@
 				});
 			}
 			if (visible && node.texture) {
-				var imgFile = imageFileOfInfo(node.texture);
+				const imgFile = imageFileOfInfo(node.texture);
 				if (imgFile) {
 					images.push({
 						file: imgFile, key: texKeyOf(node.texture),
@@ -1010,10 +1010,10 @@
 			if (semantic.length) {
 				semanticEvents.push({ path: node.path, name: node.name || null, events: semantic });
 			}
-			var strong = events.some(function (e) { return TAP_STRONG[e]; });
-			var weak = events.some(function (e) { return TAP_WEAK[e]; }) || node.interactive === true;
+			const strong = events.some(function (e) { return TAP_STRONG[e]; });
+			const weak = events.some(function (e) { return TAP_WEAK[e]; }) || node.interactive === true;
 			if (strong || weak) {
-				var entry = {
+				const entry = {
 					name: node.name || null, path: node.path,
 					center: centerOfBounds(node.bounds), bounds: node.bounds || null,
 					labels: subtreeTextsOf(node, []), texture: texKeyOf(node.texture),
@@ -1041,9 +1041,9 @@
 		//     backgrounds に分離する (ラベルに全テキストを含むので tapText を毒する)
 		//  3. 同位置・同サイズの重複 (親 strong の内側の weak ヒットエリア等) は
 		//     名前あり > strong > 浅い方 を残して dedupe する
-		var sceneArea = (sceneW || 1136) * (sceneH || 640);
-		var backgrounds = [];
-		var rest = [];
+		const sceneArea = (sceneW || 1136) * (sceneH || 640);
+		const backgrounds = [];
+		const rest = [];
 		raw.forEach(function (e) {
 			if (e.bounds.width * e.bounds.height >= sceneArea * 0.7) {
 				backgrounds.push({ name: e.name, path: e.path, bounds: e.bounds, tier: e.tier });
@@ -1054,9 +1054,9 @@
 				((b.tier === 'strong' ? 1 : 0) - (a.tier === 'strong' ? 1 : 0)) ||
 				(a.path.split('/').length - b.path.split('/').length);
 		});
-		var kept = [], dupes = 0;
+		const kept = []; let dupes = 0;
 		rest.forEach(function (e) {
-			var dup = kept.some(function (k) {
+			const dup = kept.some(function (k) {
 				return Math.abs(k.center.x - e.center.x) <= 3 &&
 					Math.abs(k.center.y - e.center.y) <= 3 &&
 					Math.abs(k.bounds.width - e.bounds.width) <= Math.max(4, e.bounds.width * 0.15);
@@ -1066,8 +1066,8 @@
 		kept.forEach(function (e) {
 			e.id = e.name || (e.texture ? 'tex:' + e.texture.split('@')[0] : 'path:' + e.path);
 		});
-		var buttons = kept.filter(function (e) { return e.tier === 'strong'; });
-		var candidates = kept.filter(function (e) { return e.tier === 'weak'; });
+		const buttons = kept.filter(function (e) { return e.tier === 'strong'; });
+		const candidates = kept.filter(function (e) { return e.tier === 'weak'; });
 		return {
 			texts: texts, images: images, buttons: buttons, candidates: candidates,
 			backgrounds: backgrounds, dupes: dupes,
@@ -1082,17 +1082,17 @@
 	}
 
 	function findGameCanvas() {
-		var v = safe(function () {
+		const v = safe(function () {
 			return state.pixi.renderer && state.pixi.renderer.view;
 		}, null);
 		if (isCanvasEl(v)) return v;
-		var best = null, bestArea = -1;
+		let best = null, bestArea = -1;
 		state.canvasRecords.forEach(function (rec) {
-			var hasGl = rec.contexts.some(function (c) {
+			const hasGl = rec.contexts.some(function (c) {
 				return c.type === 'webgl' || c.type === 'webgl2';
 			});
 			if (!hasGl) return;
-			var area = rec.el.width * rec.el.height;
+			const area = rec.el.width * rec.el.height;
 			if (area > bestArea) { bestArea = area; best = rec.el; }
 		});
 		return best;
@@ -1103,11 +1103,11 @@
 	// ツリーは大きいので、必要なときだけこちらを使う。
 	function snapshotWithTree() { return buildSnapshot(true); }
 	function buildSnapshot(withTree) {
-		var root = pickRoot();
+		const root = pickRoot();
 		if (!root) return null;
-		var d = serializeStage(root, '(render-hook root)');
-		var canvas0 = findGameCanvas();
-		var snap = normalizeLiveTree(d.tree,
+		const d = serializeStage(root, '(render-hook root)');
+		const canvas0 = findGameCanvas();
+		const snap = normalizeLiveTree(d.tree,
 			canvas0 ? canvas0.width : 1136, canvas0 ? canvas0.height : 640);
 		snap.diagnostics = {
 			roots: state.pixi.roots.map(function (r) {
@@ -1122,7 +1122,7 @@
 				.map(function (e) { return { name: e[0], count: e[1] }; }),
 			excluded: snap.excluded,
 		};
-		var canvas = findGameCanvas();
+		const canvas = findGameCanvas();
 		snap.scene = {
 			path: safe(function () { return location.pathname; }, null),
 			href: safe(function () { return location.href; }, null), capturedAt: nowIso(),
@@ -1130,7 +1130,7 @@
 		};
 		snap.coordinate = null;
 		if (canvas) {
-			var rect = safe(function () { return canvas.getBoundingClientRect(); }, null);
+			const rect = safe(function () { return canvas.getBoundingClientRect(); }, null);
 			if (rect) {
 				snap.coordinate = {
 					logical: { width: canvas.width, height: canvas.height },
@@ -1155,7 +1155,7 @@
 	// から直接 DOM を構築・更新できる。開く操作はポップアップブロッカー対策で
 	// 右下バッジ等、ユーザーのクリックから呼ぶのが確実。
 	function uiEl(doc, tag, css, text) {
-		var e = doc.createElement(tag);
+		const e = doc.createElement(tag);
 		if (css) e.style.cssText = css;
 		if (text !== undefined && text !== null) e.textContent = text;
 		return e;
@@ -1167,7 +1167,7 @@
 		if (e.childNodes) { try { e.childNodes.length = 0; } catch (err) { /* noop */ } }
 	}
 	function uiBtn(doc, label, fn) {
-		var b = uiEl(doc, 'button',
+		const b = uiEl(doc, 'button',
 			'margin:2px;padding:3px 10px;border-radius:4px;border:1px solid #556;' +
 			'background:#2c2c3d;color:#eee;cursor:pointer', label);
 		b.addEventListener('click', fn);
@@ -1179,7 +1179,7 @@
 			try { state.ui.win.focus(); } catch (e) { /* noop */ }
 			return state.ui.win;
 		}
-		var w = null;
+		let w = null;
 		try { w = window.open('', 'sc-probe-ui', 'width=580,height=820,resizable=yes'); }
 		catch (e) { pushError('popup', e); }
 		if (!w) {
@@ -1205,16 +1205,16 @@
 		state.overlay.visible = false;
 	}
 	function buildUi(w) {
-		var doc = w.document;
+		const doc = w.document;
 		try { doc.title = 'sc-probe UI'; } catch (e) { /* noop */ }
-		var body = doc.body;
+		const body = doc.body;
 		body.style.cssText = 'margin:0;background:#191922;color:#eee;font:12px/1.5 sans-serif';
 		clearEl(body);
-		var root = uiEl(doc, 'div',
+		const root = uiEl(doc, 'div',
 			'padding:8px;box-sizing:border-box;height:100vh;display:flex;flex-direction:column');
-		var els = {};
+		const els = {};
 		// 固定部: ミラーと操作ボタンはスクロールさせない (v0.13.4)
-		var fixedBox = uiEl(doc, 'div', 'flex:none');
+		const fixedBox = uiEl(doc, 'div', 'flex:none');
 		els.fixedBox = fixedBox;
 		root.appendChild(fixedBox);
 		els.mirror = doc.createElement('canvas');
@@ -1222,19 +1222,19 @@
 		els.mirror.height = 309;
 		els.mirror.style.cssText = 'width:100%;background:#000;border:1px solid #445;display:block;cursor:pointer';
 		els.mirror.addEventListener('click', function (ev) {
-			var rect = els.mirror.getBoundingClientRect();
+			const rect = els.mirror.getBoundingClientRect();
 			if (!rect || !rect.width) return;
-			var logical = (state.lastSnapshot && state.lastSnapshot.coordinate &&
+			const logical = (state.lastSnapshot && state.lastSnapshot.coordinate &&
 				state.lastSnapshot.coordinate.logical) || { width: 1136, height: 640 };
-			var lx = (ev.clientX - rect.left) * (logical.width / rect.width);
-			var ly = (ev.clientY - rect.top) * (logical.height / rect.height);
+			const lx = (ev.clientX - rect.left) * (logical.width / rect.width);
+			const ly = (ev.clientY - rect.top) * (logical.height / rect.height);
 			handleMirrorTap(lx, ly);
 		});
 		fixedBox.appendChild(els.mirror);
-		var btnRow = uiEl(doc, 'div', 'margin:6px 0');
+		const btnRow = uiEl(doc, 'div', 'margin:6px 0');
 		btnRow.appendChild(uiBtn(doc, '今すぐ更新', function () { refreshUI(); }));
 		btnRow.appendChild(uiBtn(doc, 'スナップ保存', function () {
-			var s = downloadSnapshot();
+			const s = downloadSnapshot();
 			els.status.textContent = s ? 'スナップショットを保存しました'
 				: 'スナップショットが取れませんでした';
 		}));
@@ -1247,7 +1247,7 @@
 		btnRow.appendChild(els.recBtn);
 		fixedBox.appendChild(btnRow);
 		// スクロール部: 固定部以外の UI は全部ここに入れる
-		var scrollBox = uiEl(doc, 'div',
+		const scrollBox = uiEl(doc, 'div',
 			'flex:1;overflow-y:auto;min-height:0;padding-right:2px');
 		els.scrollBox = scrollBox;
 		root.appendChild(scrollBox);
@@ -1258,19 +1258,19 @@
 		scrollBox.appendChild(els.listBox);
 		// tap 実験
 		scrollBox.appendChild(uiEl(doc, 'div', 'margin-top:10px;color:#fc9', '■ tap 実験 (列は pointer 固定可)'));
-		var tapRow = uiEl(doc, 'div', '');
+		const tapRow = uiEl(doc, 'div', '');
 		els.tapInput = uiEl(doc, 'input', 'width:180px');
 		els.tapInput.placeholder = 'ボタン名 (例: noticeButton)';
 		tapRow.appendChild(els.tapInput);
 		els.tapSel = doc.createElement('select');
 		['pointer', 'touch', 'mouse', 'full'].forEach(function (s) {
-			var o = doc.createElement('option');
+			const o = doc.createElement('option');
 			o.value = s; o.textContent = s;
 			els.tapSel.appendChild(o);
 		});
 		tapRow.appendChild(els.tapSel);
 		tapRow.appendChild(uiBtn(doc, 'タップ実験', function () {
-			var name = els.tapInput.value;
+			const name = els.tapInput.value;
 			if (!name) return;
 			tap(name, { seq: els.tapSel.value }).then(function (rep) {
 				els.status.textContent = 'tap 結果: ' + name + ' changed=' + rep.changed +
@@ -1280,17 +1280,17 @@
 		scrollBox.appendChild(tapRow);
 		// 部分木クエリ (条件分岐用)
 		scrollBox.appendChild(uiEl(doc, 'div', 'margin-top:10px;color:#fc9', '■ 部分木 (rootPath 以下のテキスト / 画像)'));
-		var subRow = uiEl(doc, 'div', '');
+		const subRow = uiEl(doc, 'div', '');
 		els.subInput = uiEl(doc, 'input', 'width:250px');
 		els.subInput.placeholder = 'rootPath (例: (render-hook root)/0/0/12)';
 		subRow.appendChild(els.subInput);
 		subRow.appendChild(uiBtn(doc, 'テキスト取得', function () {
-			var p = els.subInput.value;
+			const p = els.subInput.value;
 			if (!p) return;
 			els.status.textContent = 'textsUnder:\n' + JSON.stringify(textsUnder(p));
 		}));
 		subRow.appendChild(uiBtn(doc, '画像取得', function () {
-			var p = els.subInput.value;
+			const p = els.subInput.value;
 			if (!p) return;
 			els.status.textContent = 'imagesUnder:\n' + JSON.stringify(imagesUnder(p));
 		}));
@@ -1303,9 +1303,9 @@
 		els.flowArea.rows = 7;
 		els.flowArea.value = JSON.stringify(state.flows.noticeDemo, null, 1);
 		scrollBox.appendChild(els.flowArea);
-		var flowRow = uiEl(doc, 'div', '');
+		const flowRow = uiEl(doc, 'div', '');
 		function runFromUi(dry) {
-			var flow;
+			let flow;
 			try { flow = JSON.parse(els.flowArea.value); }
 			catch (e) { els.status.textContent = 'フロー JSON の解析失敗: ' + e.message; return; }
 			els.status.textContent = 'フロー実行中' + (dry ? ' (dry-run)' : '') + '… 停止ボタンか Esc で停止';
@@ -1321,12 +1321,12 @@
 		}));
 		scrollBox.appendChild(flowRow);
 		// 診断 / JSON
-		var det = doc.createElement('details');
+		const det = doc.createElement('details');
 		det.appendChild(uiEl(doc, 'summary', 'cursor:pointer;color:#fc9', '診断 (diagnostics)'));
 		els.diagPre = uiEl(doc, 'pre', 'white-space:pre-wrap;font:10px monospace;color:#ccc');
 		det.appendChild(els.diagPre);
 		scrollBox.appendChild(det);
-		var det2 = doc.createElement('details');
+		const det2 = doc.createElement('details');
 		det2.appendChild(uiEl(doc, 'summary', 'cursor:pointer;color:#fc9', 'スナップショット JSON'));
 		els.jsonPre = uiEl(doc, 'pre', 'white-space:pre-wrap;font:10px monospace;color:#ccc');
 		det2.appendChild(els.jsonPre);
@@ -1344,9 +1344,9 @@
 			state.overlay.visible = false;
 			return;
 		}
-		var els = state.ui.els;
+		const els = state.ui.els;
 		if (!els || !els.mirror) return;
-		var snap = null;
+		let snap = null;
 		try { snap = snapshotNow(); } catch (e) { pushError('ui-snapshot', e); }
 		if (!snap) return;
 		els.status.textContent = snap.scene.path +
@@ -1366,32 +1366,32 @@
 				'excluded: ' + JSON.stringify(snap.diagnostics.excluded);
 		}
 		if (els.jsonPre) {
-			var fullJson = JSON.stringify(snap, null, 1);
+			const fullJson = JSON.stringify(snap, null, 1);
 			els.jsonPre.textContent = fullJson.slice(0, 20000) +
 				(fullJson.length > 20000
 					? '\n…(表示は先頭 20000 字まで。全文は「スナップ保存」ボタンで)' : '');
 		}
 	}
 	function drawMirror(els, snap) {
-		var ctx = safe(function () { return els.mirror.getContext('2d'); }, null);
+		const ctx = safe(function () { return els.mirror.getContext('2d'); }, null);
 		if (!ctx) return;
-		var LW = (snap.coordinate && snap.coordinate.logical && snap.coordinate.logical.width) || 1136;
-		var LH = (snap.coordinate && snap.coordinate.logical && snap.coordinate.logical.height) || 640;
-		var cw = els.mirror.width;
-		var chh = Math.round(cw * LH / LW);
+		const LW = (snap.coordinate && snap.coordinate.logical && snap.coordinate.logical.width) || 1136;
+		const LH = (snap.coordinate && snap.coordinate.logical && snap.coordinate.logical.height) || 640;
+		const cw = els.mirror.width;
+		const chh = Math.round(cw * LH / LW);
 		if (els.mirror.height !== chh) els.mirror.height = chh;
 		ctx.fillStyle = '#000';
 		ctx.fillRect(0, 0, cw, chh);
-		var view = findGameCanvas();
+		const view = findGameCanvas();
 		if (view && typeof ctx.drawImage === 'function') {
 			// 本体 canvas は preserveDrawingBuffer:true (実測) なので転写できる
 			try { ctx.drawImage(view, 0, 0, cw, chh); } catch (e) { /* 失敗時は枠だけ */ }
 		}
-		var sx = cw / LW, sy = chh / LH;
+		const sx = cw / LW, sy = chh / LH;
 		ctx.font = '11px monospace';
 		function box(b, color, label, dashed, width) {
 			if (!b.bounds) return;
-			var x = b.bounds.x * sx, y = b.bounds.y * sy;
+			const x = b.bounds.x * sx, y = b.bounds.y * sy;
 			ctx.strokeStyle = color;
 			ctx.lineWidth = width || 1.5;
 			if (dashed && typeof ctx.setLineDash === 'function') ctx.setLineDash([4, 3]);
@@ -1401,7 +1401,7 @@
 			ctx.fillText(label, x + 2, Math.max(10, y - 3));
 		}
 		snap.buttons.forEach(function (b) {
-			var hl = state.overlay.highlight && b.name === state.overlay.highlight;
+			const hl = state.overlay.highlight && b.name === state.overlay.highlight;
 			box(b, hl ? '#ff00ff' : (b.name === 'button' ? 'orange' : '#00ff80'),
 				b.name, false, hl ? 3 : 1.5);
 		});
@@ -1410,7 +1410,7 @@
 		});
 		// 画像リストで選んだ画像の枠 (シアン太枠)
 		if (state.ui.highlightImagePath && snap.images) {
-			var him = null;
+			let him = null;
 			snap.images.forEach(function (im) {
 				if (im.path === state.ui.highlightImagePath) him = im;
 			});
@@ -1418,25 +1418,25 @@
 		}
 	}
 	function buildLists(els, snap) {
-		var doc = state.ui.win.document;
+		const doc = state.ui.win.document;
 		clearEl(els.listBox);
 		function header(t) {
 			els.listBox.appendChild(uiEl(doc, 'div', 'margin-top:8px;color:#fc9', t));
 		}
 		function row(entry, color) {
-			var r = uiEl(doc, 'div',
+			const r = uiEl(doc, 'div',
 				'display:flex;justify-content:space-between;align-items:center;' +
 				'padding:2px 4px;border-bottom:1px solid #333;cursor:pointer');
-			var label = (entry.name || entry.id || '(無名)') +
+			const label = (entry.name || entry.id || '(無名)') +
 				(entry.labels && entry.labels.length ? '  [' + entry.labels.join(' / ') + ']' : '') +
 				(entry.texture ? '  {' + entry.texture + '}' : '');
-			var left = uiEl(doc, 'span', 'color:' + color, label);
+			const left = uiEl(doc, 'span', 'color:' + color, label);
 			left.addEventListener('click', function () {
 				state.overlay.highlight = entry.name || null;
 				refreshUI();
 			});
 			r.appendChild(left);
-			var tb = uiBtn(doc, 'tap', function () {
+			const tb = uiBtn(doc, 'tap', function () {
 				tap({ x: entry.center.x, y: entry.center.y }, { seq: 'pointer' })
 					.then(function () { refreshUI(); },
 						function (e) { els.status.textContent = 'tap 失敗: ' + e.message; });
@@ -1450,13 +1450,13 @@
 		(snap.candidates || []).forEach(function (b) { row(b, '#ff8'); });
 		header('■ images (' + (snap.images || []).length + ') — 行クリックで枠表示');
 		(snap.images || []).slice(0, 200).forEach(function (im) {
-			var r = uiEl(doc, 'div',
+			const r = uiEl(doc, 'div',
 				'display:flex;justify-content:space-between;align-items:center;' +
 				'padding:2px 4px;border-bottom:1px solid #333;cursor:pointer');
-			var isHl = state.ui.highlightImagePath === im.path;
-			var label = im.file + (im.bounds
+			const isHl = state.ui.highlightImagePath === im.path;
+			const label = im.file + (im.bounds
 				? '  (' + im.bounds.width + 'x' + im.bounds.height + ')' : '');
-			var left = uiEl(doc, 'span', 'color:' + (isHl ? '#00e5ff' : '#adf'), label);
+			const left = uiEl(doc, 'span', 'color:' + (isHl ? '#00e5ff' : '#adf'), label);
 			left.addEventListener('click', function () {
 				// 同じ行をもう一度押すと解除
 				state.ui.highlightImagePath =
@@ -1479,13 +1479,13 @@
 	// v0.14.0: REC の既定は OFF。記録時は前の操作 (初回は REC 開始時点)
 	// からの経過時間を {sleep} ステップとして tap の直前に差し込む。
 	function appendFlowStep(step) {
-		var els = state.ui.els;
+		const els = state.ui.els;
 		if (!els.flowArea) return false;
-		var arr = [];
-		var txt = (els.flowArea.value || '').trim();
+		let arr = [];
+		const txt = (els.flowArea.value || '').trim();
 		if (txt) {
 			try {
-				var parsed = JSON.parse(txt);
+				const parsed = JSON.parse(txt);
 				if (Array.isArray(parsed)) { arr = parsed; }
 				else { els.flowArea.value = ''; }
 			} catch (e) {
@@ -1499,23 +1499,23 @@
 		return true;
 	}
 	function handleMirrorTap(lx, ly) {
-		var snap = state.lastSnapshot;
+		let snap = state.lastSnapshot;
 		if (!snap) { try { snap = snapshotNow(); } catch (e) { /* noop */ } }
 		if (!snap) return Promise.resolve(null);
-		var pool = (snap.buttons || []).concat(snap.candidates || []);
-		var hit = null;
+		const pool = (snap.buttons || []).concat(snap.candidates || []);
+		let hit = null;
 		pool.forEach(function (e) {
 			if (!e.bounds) return;
-			var b = e.bounds;
+			const b = e.bounds;
 			if (lx >= b.x && lx <= b.x + b.width && ly >= b.y && ly <= b.y + b.height) {
 				if (!hit) { hit = e; return; }
-				var area = b.width * b.height;
-				var hitArea = hit.bounds.width * hit.bounds.height;
+				const area = b.width * b.height;
+				const hitArea = hit.bounds.width * hit.bounds.height;
 				// 重なっていたら最小の枠 (最前面の部品) を採る。同面積なら深い方
 				if (area < hitArea || (area === hitArea && e.path.length > hit.path.length)) hit = e;
 			}
 		});
-		var els = state.ui.els;
+		const els = state.ui.els;
 		if (!state.ui.rec) {
 			if (hit) {
 				state.overlay.highlight = hit.name || hit.id || null;
@@ -1526,18 +1526,18 @@
 			}
 			return Promise.resolve(hit);
 		}
-		var step = hit ? { tapPath: hit.path }
+		const step = hit ? { tapPath: hit.path }
 			: { tapAt: [Math.round(lx), Math.round(ly)] };
 		// 前の操作 (初回は REC 開始時点) からの経過時間を wait として
 		// tap ステップの直前に記録する
-		var tNow = NATIVE_DATE.now();
-		var elapsed = state.ui.recLastAt ? tNow - state.ui.recLastAt : 0;
+		const tNow = NATIVE_DATE.now();
+		const elapsed = state.ui.recLastAt ? tNow - state.ui.recLastAt : 0;
 		if (elapsed > 0) appendFlowStep({ sleep: elapsed });
 		state.ui.recLastAt = tNow;
 		appendFlowStep(step);
 		if (hit) state.overlay.highlight = hit.name || hit.id || null;
-		var cx = hit ? hit.center.x : lx;
-		var cy = hit ? hit.center.y : ly;
+		const cx = hit ? hit.center.x : lx;
+		const cy = hit ? hit.center.y : ly;
 		if (els.status) els.status.textContent = '記録: ' + JSON.stringify(step) + ' 実行中…';
 		return tap({ x: cx, y: cy }, { seq: 'pointer' }).then(function (rep) {
 			if (els.status) {
@@ -1552,7 +1552,7 @@
 		});
 	}
 	function updateRecBtn() {
-		var els = state.ui.els;
+		const els = state.ui.els;
 		if (els.recBtn) {
 			els.recBtn.textContent = state.ui.rec ? '● REC ON (枠クリックで記録+実行)' : '○ REC OFF';
 		}
@@ -1569,7 +1569,7 @@
 
 	// 互換: overlay API はポップアップ UI の開閉として扱う
 	function setOverlay(show) {
-		var want = show === undefined ? !isUiOpen() : !!show;
+		const want = show === undefined ? !isUiOpen() : !!show;
 		if (want) { openUI(); } else { closeUI(); }
 		return isUiOpen();
 	}
@@ -1580,12 +1580,12 @@
 		try { el.dispatchEvent(ev); } catch (e) { pushError('dispatch:' + ev.type, e); }
 	}
 	function dispatchTapSeq(canvas, cx, cy, seq) {
-		var base = {
+		const base = {
 			bubbles: true, cancelable: true, composed: true, view: window,
 			clientX: cx, clientY: cy, screenX: cx, screenY: cy, button: 0
 		};
 		function pointer(type) {
-			var ev;
+			let ev;
 			try {
 				ev = new PointerEvent(type, Object.assign({}, base,
 					{
@@ -1603,11 +1603,11 @@
 		}
 		function touch(type) {
 			try {
-				var t = new Touch({
+				const t = new Touch({
 					identifier: 1, target: canvas, clientX: cx,
 					clientY: cy, screenX: cx, screenY: cy, pageX: cx, pageY: cy
 				});
-				var isEnd = type === 'touchend' || type === 'touchcancel';
+				const isEnd = type === 'touchend' || type === 'touchcancel';
 				fireOn(canvas, new TouchEvent(type, {
 					bubbles: true, cancelable: true,
 					composed: true, view: window, touches: isEnd ? [] : [t],
@@ -1629,18 +1629,18 @@
 	// パス自体が "(render-hook root)" のように空白を含むため、区切りは
 	// " path:" で探す。
 	function parseTapTarget(str) {
-		var idx = str.indexOf(' path:');
+		const idx = str.indexOf(' path:');
 		if (idx > 0) return { name: str.slice(0, idx), path: str.slice(idx + 6) };
 		if (str.indexOf('path:') === 0) return { name: null, path: str.slice(5) };
 		return { name: str, path: null };
 	}
 	function matchButtonIn(snap, targetStr) {
 		if (!snap || typeof targetStr !== 'string') return null;
-		var want = parseTapTarget(targetStr);
-		var pools = [snap.buttons, snap.candidates || []];
-		for (var p = 0; p < pools.length; p++) {
-			for (var i = 0; i < pools[p].length; i++) {
-				var b = pools[p][i];
+		const want = parseTapTarget(targetStr);
+		const pools = [snap.buttons, snap.candidates || []];
+		for (let p = 0; p < pools.length; p++) {
+			for (let i = 0; i < pools[p].length; i++) {
+				const b = pools[p][i];
 				if (want.path && b.path !== want.path) continue;
 				if (want.name && b.name !== want.name && b.id !== want.name) continue;
 				return b;
@@ -1652,14 +1652,14 @@
 	// target: ボタン指定 (文字列) または論理座標 {x, y}。手動呼び出し専用。
 	function tap(target, opts) {
 		opts = opts || {};
-		var seq = opts.seq || 'pointer';
-		var snap = snapshotNow();
+		const seq = opts.seq || 'pointer';
+		const snap = snapshotNow();
 		if (!snap) return Promise.reject(new Error('stage 未捕捉 (render フック待ち)'));
-		var canvas = findGameCanvas();
+		const canvas = findGameCanvas();
 		if (!canvas) return Promise.reject(new Error('ゲーム canvas が特定できない'));
-		var lx, ly, label;
+		let lx, ly, label;
 		if (typeof target === 'string') {
-			var hitBtn = matchButtonIn(snap, target);
+			const hitBtn = matchButtonIn(snap, target);
 			if (!hitBtn) {
 				return Promise.reject(new Error('ボタンが見つからない: ' + target +
 					' / 候補: ' + snap.buttons.map(function (b) { return b.name; }).join(', ')));
@@ -1671,18 +1671,18 @@
 		} else {
 			return Promise.reject(new Error('target はボタン名か {x, y} で指定してください'));
 		}
-		var rect = canvas.getBoundingClientRect();
-		var cx = (rect.left !== undefined ? rect.left : rect.x) + lx * (rect.width / canvas.width);
-		var cy = (rect.top !== undefined ? rect.top : rect.y) + ly * (rect.height / canvas.height);
-		var before = { href: location.href, sig: snapSig(snap) };
+		const rect = canvas.getBoundingClientRect();
+		const cx = (rect.left !== undefined ? rect.left : rect.x) + lx * (rect.width / canvas.width);
+		const cy = (rect.top !== undefined ? rect.top : rect.y) + ly * (rect.height / canvas.height);
+		const before = { href: location.href, sig: snapSig(snap) };
 		dispatchTapSeq(canvas, cx, cy, seq);
 		log('tap experiment:', label, 'seq=' + seq,
 			'client=(' + cx.toFixed(1) + ',' + cy.toFixed(1) + ')');
 		return new Promise(function (resolve) {
 			setTimeout(function () {
-				var after = null;
+				let after = null;
 				try { after = snapshotNow(); } catch (e) { pushError('tap:after', e); }
-				var rep = {
+				const rep = {
 					target: label, seq: seq,
 					client: { x: Math.round(cx * 10) / 10, y: Math.round(cy * 10) / 10 },
 					hrefBefore: before.href, hrefAfter: location.href,
@@ -1715,7 +1715,7 @@
 	//   {repeat: n, do: [...]}
 	// 停止: __scProbe.stop() / Esc。上限: maxSteps (既定200)、
 	// 各 wait の timeout (既定10秒)。dryRun では tap を送らずログだけ出す。
-	var SEQSTOP = { seqStop: true };
+	const SEQSTOP = { seqStop: true };
 
 	function seqLog(msg) {
 		state.seq.log.push({ at: nowIso(), msg: msg });
@@ -1723,7 +1723,7 @@
 	}
 	function sleepCancellable(ms) {
 		return new Promise(function (resolve) {
-			var started = wallNow();
+			const started = wallNow();
 			(function tick() {
 				if (state.seq.stopRequested || wallNow() - started >= ms) return resolve();
 				setTimeout(tick, Math.min(50, ms));
@@ -1731,15 +1731,15 @@
 		});
 	}
 	function seqWaitFor(desc, condFn, timeout) {
-		var started = wallNow();
-		var limit = timeout || 10000;
+		const started = wallNow();
+		const limit = timeout || 10000;
 		function attempt() {
 			if (state.seq.stopRequested) return Promise.reject(SEQSTOP);
-			var v = null;
+			let v = null;
 			try { v = condFn(snapshotNow()); } catch (e) { /* 遷移中の木は壊れ得る */ }
 			if (v) return Promise.resolve(v);
 			if (wallNow() - started >= limit) {
-				var err = new Error('timeout: ' + desc);
+				const err = new Error('timeout: ' + desc);
 				err.seqTimeout = true;
 				return Promise.reject(err);
 			}
@@ -1759,7 +1759,7 @@
 	function condText(sub) {
 		return function (snap) {
 			if (!snap) return null;
-			for (var i = 0; i < snap.texts.length; i++) {
+			for (let i = 0; i < snap.texts.length; i++) {
 				if (snap.texts[i].text.indexOf(sub) !== -1) return snap.texts[i];
 			}
 			return null;
@@ -1770,8 +1770,8 @@
 		// する最初の1件を返す。DFS 順 = snap.images の並び順。
 		return function (snap) {
 			if (!snap || !snap.images) return null;
-			for (var i = 0; i < snap.images.length; i++) {
-				var f = snap.images[i].file;
+			for (let i = 0; i < snap.images.length; i++) {
+				const f = snap.images[i].file;
 				if (f === name || f.indexOf(name) !== -1) return snap.images[i];
 			}
 			return null;
@@ -1794,10 +1794,10 @@
 	// グループ内では満たさないものとして読み飛ばす)。入れ子も可。
 	function evalOr(list, snap, evalOne) {
 		if (!Array.isArray(list)) return false;
-		for (var i = 0; i < list.length; i++) {
-			var c = list[i];
+		for (let i = 0; i < list.length; i++) {
+			const c = list[i];
 			if (!c || condUsesHasContext(c)) continue;
-			var ok = false;
+			let ok = false;
 			try { ok = evalOne(c, snap); } catch (e) { ok = false; }
 			if (ok) return true;
 		}
@@ -1857,12 +1857,12 @@
 	// 評価し、省略すればその場で1枚取る。
 	function evalConditions(conditions, snap) {
 		if (!Array.isArray(conditions)) return false;
-		var s = snap || null;
+		let s = snap || null;
 		if (!s) {
 			try { s = snapshotNow(); } catch (e) { s = null; }
 		}
-		for (var i = 0; i < conditions.length; i++) {
-			var ok = false;
+		for (let i = 0; i < conditions.length; i++) {
+			let ok = false;
 			try { ok = evalCond(conditions[i], s); } catch (e) { ok = false; }
 			if (!ok) return false;
 		}
@@ -1872,10 +1872,10 @@
 	// {context: 'X'} が「X が現在の context か」なのに対し、
 	// {hasContext: 'X'} は「X の conditions が true か」
 	// (priority で負けていてもよい)。循環参照は false として打ち切る。
-	var ctxEvalStack = [];
+	const ctxEvalStack = [];
 	function defMatchesByName(name, snap, ctxName) {
-		var def = null;
-		for (var i = 0; i < state.contexts.length; i++) {
+		let def = null;
+		for (let i = 0; i < state.contexts.length; i++) {
 			if (state.contexts[i] && state.contexts[i].name === name) {
 				def = state.contexts[i];
 				break;
@@ -1889,9 +1889,9 @@
 	}
 	// context 参照を含まない定義だけで決まる「素の画面」の名前
 	function baseContextName(snap) {
-		var s = snap;
+		let s = snap;
 		if (!s) { try { s = snapshotNow(); } catch (e) { s = null; } }
-		var hits = state.contexts.filter(function (d) {
+		const hits = state.contexts.filter(function (d) {
 			return !defUsesPhase2(d) && contextMatches(d, s, null);
 		});
 		hits.sort(function (a, b) { return (b.priority || 0) - (a.priority || 0); });
@@ -1915,38 +1915,38 @@
 	// 参照先の context 参照は素の画面に対して解決される。循環は false。
 	function contextMatches(def, snap, ctxName) {
 		if (!def || typeof def.name !== 'string' || !def.name) return false;
-		var conds = Array.isArray(def.conditions) ? def.conditions : [];
-		for (var i = 0; i < conds.length; i++) {
+		const conds = Array.isArray(def.conditions) ? def.conditions : [];
+		for (let i = 0; i < conds.length; i++) {
 			// 条件の評価で例外が出たら「満たさない」として扱う (定義ミスで
 			// 画面判定全体が落ちないように)
-			var ok = false;
+			let ok = false;
 			try { ok = evalCondC(conds[i], snap, ctxName); } catch (e) { ok = false; }
 			if (!ok) return false;
 		}
 		return true;
 	}
 	function matchContexts(snap) {
-		var s = snap;
+		let s = snap;
 		if (!s) { try { s = snapshotNow(); } catch (e) { s = null; } }
-		var byPriority = function (a, b) { return (b.priority || 0) - (a.priority || 0); };
-		var base = [], dep = [];
+		const byPriority = function (a, b) { return (b.priority || 0) - (a.priority || 0); };
+		const base = [], dep = [];
 		state.contexts.forEach(function (d) {
 			(defUsesPhase2(d) ? dep : base).push(d);
 		});
-		var baseHits = base.filter(function (d) { return contextMatches(d, s, null); });
+		const baseHits = base.filter(function (d) { return contextMatches(d, s, null); });
 		baseHits.sort(byPriority);
-		var baseWinner = baseHits.length ? baseHits[0].name : null;
-		var depHits = dep.filter(function (d) { return contextMatches(d, s, baseWinner); });
-		var hits = baseHits.concat(depHits);
+		const baseWinner = baseHits.length ? baseHits[0].name : null;
+		const depHits = dep.filter(function (d) { return contextMatches(d, s, baseWinner); });
+		const hits = baseHits.concat(depHits);
 		hits.sort(byPriority);
 		return hits;
 	}
 	function currentContext(snap) {
-		var hits = matchContexts(snap);
+		const hits = matchContexts(snap);
 		return hits.length ? hits[0].name : null;
 	}
 	function getContext() {
-		var snap = null;
+		let snap = null;
 		try { snap = snapshotNow(); } catch (e) { /* 取れない場合は null */ }
 		return currentContext(snap);
 	}
@@ -1973,7 +1973,7 @@
 			return Promise.reject(new Error('maxSteps 超過 (' + state.seq.maxSteps + ')'));
 		}
 		if (state.seq.stopRequested) return Promise.reject(SEQSTOP);
-		var key = Object.keys(step)[0];
+		const key = Object.keys(step)[0];
 
 		if (step.log !== undefined) { seqLog(path + ' log: ' + step.log); return Promise.resolve(); }
 		if (step.sleep !== undefined) { return sleepCancellable(step.sleep); }
@@ -1982,12 +1982,12 @@
 				.then(function (btn) { return seqTapAt(btn.center, step.tap); });
 		}
 		if (step.tapText !== undefined) {
-			var findTextTarget = function (snap) {
+			const findTextTarget = function (snap) {
 				if (!snap) return null;
-				var pools = [snap.buttons, snap.candidates || []];
-				for (var p = 0; p < pools.length; p++) {
-					for (var i = 0; i < pools[p].length; i++) {
-						var b = pools[p][i];
+				const pools = [snap.buttons, snap.candidates || []];
+				for (let p = 0; p < pools.length; p++) {
+					for (let i = 0; i < pools[p].length; i++) {
+						const b = pools[p][i];
 						if (b.labels.some(function (l) { return l.indexOf(step.tapText) !== -1; })) return b;
 					}
 				}
@@ -2008,7 +2008,7 @@
 				.then(function () { seqLog(path + ' ok: text ' + step.waitText); });
 		}
 		if (step.waitTextUnder !== undefined) {
-			var wtu = step.waitTextUnder;
+			const wtu = step.waitTextUnder;
 			return seqWaitFor('textUnder ' + wtu[0], function () {
 				return hasTextUnder(wtu[0], wtu[1]) ? true : null;
 			}, step.timeout).then(function () {
@@ -2017,7 +2017,7 @@
 			});
 		}
 		if (step.waitImageUnder !== undefined) {
-			var wiu = step.waitImageUnder;
+			const wiu = step.waitImageUnder;
 			return seqWaitFor('imageUnder ' + wiu[0], function () {
 				return hasImageUnder(wiu[0], wiu[1]) ? true : null;
 			}, step.timeout).then(function () {
@@ -2030,10 +2030,10 @@
 			}, step.timeout).then(function () { seqLog(path + ' ok: path ' + step.waitPath); });
 		}
 		if (step.tapPath !== undefined) {
-			var findByPath = function (snap) {
+			const findByPath = function (snap) {
 				if (!snap) return null;
-				var all = snap.buttons.concat(snap.candidates || []);
-				for (var i = 0; i < all.length; i++) {
+				const all = snap.buttons.concat(snap.candidates || []);
+				for (let i = 0; i < all.length; i++) {
 					if (all[i].path === step.tapPath) return all[i];
 				}
 				return null;
@@ -2044,8 +2044,8 @@
 		if (step.tapImage !== undefined) {
 			// そのファイル名を持つ画像のうち 0 番目 (DFS 順) の中心を tap。
 			// 出現するまで待つ (step.timeout)。中心が取れない画像は対象外。
-			var findImage = function (snap) {
-				var im = condImage(step.tapImage)(snap);
+			const findImage = function (snap) {
+				const im = condImage(step.tapImage)(snap);
 				return im && im.center ? im : null;
 			};
 			return seqWaitFor('image-tap ' + step.tapImage, findImage, step.timeout)
@@ -2065,7 +2065,7 @@
 			// __scProbe.tools に登録されたユーザー定義関数を実行する。
 			// 関数には {args, snap, step, log} が渡り、Promise を返せば
 			// 完了まで待つ。dryRun では実行しない (ツールの副作用は止められないため)。
-			var toolFn = state.tools ? state.tools[step.tool] : null;
+			const toolFn = state.tools ? state.tools[step.tool] : null;
 			if (typeof toolFn !== 'function') {
 				return Promise.reject(new Error('tool が見つからない: ' + step.tool +
 					' (__scProbe.tools に登録してください)'));
@@ -2075,9 +2075,9 @@
 				return Promise.resolve();
 			}
 			seqLog(path + ' tool: ' + step.tool);
-			var toolSnap = null;
+			let toolSnap = null;
 			try { toolSnap = snapshotNow(); } catch (e) { /* snap は null */ }
-			var toolCtx = {
+			const toolCtx = {
 				args: step.args,
 				snap: toolSnap,
 				step: step,
@@ -2090,15 +2090,15 @@
 			}
 		}
 		if (step.if !== undefined) {
-			var snap = null;
+			let snap = null;
 			try { snap = snapshotNow(); } catch (e) { /* 条件は false 扱い */ }
-			var branch = evalCond(step.if, snap) ? (step.then || []) : (step.else || []);
+			const branch = evalCond(step.if, snap) ? (step.then || []) : (step.else || []);
 			seqLog(path + ' if -> ' + (branch === (step.then || []) ? 'then' : 'else'));
 			return execSteps(branch, path + '.if');
 		}
 		if (step.repeat !== undefined) {
-			var chain = Promise.resolve();
-			for (var i = 0; i < step.repeat; i++) {
+			let chain = Promise.resolve();
+			for (let i = 0; i < step.repeat; i++) {
 				(function (n) {
 					chain = chain.then(function () { return execSteps(step.do || [], path + '.rep' + n); });
 				})(i);
@@ -2109,7 +2109,7 @@
 			JSON.stringify(step).slice(0, 120)));
 	}
 	function execSteps(steps, prefix) {
-		var chain = Promise.resolve();
+		let chain = Promise.resolve();
 		steps.forEach(function (step, i) {
 			chain = chain.then(function () { return execStep(step, (prefix || '') + '/' + i); });
 		});
@@ -2118,7 +2118,7 @@
 	function run(flowOrName, opts) {
 		opts = opts || {};
 		if (state.seq.running) return Promise.reject(new Error('既に実行中'));
-		var flow = typeof flowOrName === 'string' ? state.flows[flowOrName] : flowOrName;
+		const flow = typeof flowOrName === 'string' ? state.flows[flowOrName] : flowOrName;
 		if (!Array.isArray(flow)) {
 			return Promise.reject(new Error('フローは配列か登録名で指定してください: ' + flowOrName));
 		}
@@ -2130,7 +2130,7 @@
 		state.seq.pollMs = opts.pollMs || 400;
 		state.seq.settleMs = opts.settleMs !== undefined ? opts.settleMs : 500;
 		state.seq.dryRun = !!opts.dryRun;
-		var started = wallNow();
+		const started = wallNow();
 		seqLog('開始 (' + flow.length + ' steps' + (state.seq.dryRun ? ', dry-run' : '') + ')');
 		return execSteps(flow, '')
 			.then(function () {
@@ -2173,8 +2173,8 @@
 			document.querySelectorAll('canvas').forEach(function (el) { registerCanvas(el, 'dom-scan'); });
 		});
 		return state.canvasRecords.map(function (rec) {
-			var el = rec.el;
-			var rect = safe(function () { return el.getBoundingClientRect(); }, null);
+			const el = rec.el;
+			const rect = safe(function () { return el.getBoundingClientRect(); }, null);
 			return {
 				id: rec.id, source: rec.source,
 				width: el.width, height: el.height,
@@ -2189,7 +2189,7 @@
 	}
 
 	function scriptReport() {
-		var urls = new Set();
+		const urls = new Set();
 		safe(function () {
 			document.querySelectorAll('script[src]').forEach(function (s) { urls.add(s.src); });
 		});
@@ -2198,7 +2198,7 @@
 				if (/\.js($|\?)/.test(e.name)) urls.add(e.name);
 			});
 		});
-		var all = Array.from(urls);
+		const all = Array.from(urls);
 		return {
 			totalJs: all.length,
 			interesting: all.filter(function (u) { return /pixi|enza|game|main|app|bundle|index/i.test(u); }).slice(0, 100),
@@ -2208,13 +2208,13 @@
 
 	function buildReport() {
 		noteUrl('poll');
-		var dump = dumpStage();
-		var pixi = safe(function () { return window.PIXI; }, null);
-		var fillSamples = Array.from(state.fillTextByKey.values())
+		const dump = dumpStage();
+		const pixi = safe(function () { return window.PIXI; }, null);
+		const fillSamples = Array.from(state.fillTextByKey.values())
 			.sort(function (a, b) { return b.count - a.count; }).slice(0, 100);
-		var stageTextCount = dump.stages.reduce(function (n, s) { return n + s.stats.textCount; }, 0);
+		const stageTextCount = dump.stages.reduce(function (n, s) { return n + s.stats.textCount; }, 0);
 
-		var report = {
+		const report = {
 			probe: {
 				version: VERSION, generatedAt: nowIso(), href: safe(function () { return location.href; }, null),
 				userAgent: safe(function () { return navigator.userAgent; }, null),
@@ -2268,9 +2268,9 @@
 	}
 
 	function downloadReport() {
-		var report = state.lastReport || buildReport();
-		var blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
-		var a = document.createElement('a');
+		const report = state.lastReport || buildReport();
+		const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+		const a = document.createElement('a');
 		a.href = URL.createObjectURL(blob);
 		a.download = 'sc-probe-report-' + new NATIVE_DATE().toISOString().replace(/[:.]/g, '-') + '.json';
 		document.body.appendChild(a);
@@ -2279,10 +2279,10 @@
 	}
 
 	function downloadSnapshot() {
-		var snap = snapshotNow();
+		const snap = snapshotNow();
 		if (!snap) { log('snapshot が取れません (stage 未捕捉)'); return null; }
-		var blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
-		var a = document.createElement('a');
+		const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+		const a = document.createElement('a');
 		a.href = URL.createObjectURL(blob);
 		a.download = 'sc-snapshot-' + new NATIVE_DATE().toISOString().replace(/[:.]/g, '-') + '.json';
 		document.body.appendChild(a);
@@ -2292,8 +2292,8 @@
 	}
 
 	function copyReport() {
-		var report = state.lastReport || buildReport();
-		var text = JSON.stringify(report, null, 2);
+		const report = state.lastReport || buildReport();
+		const text = JSON.stringify(report, null, 2);
 		if (navigator.clipboard && navigator.clipboard.writeText) {
 			return navigator.clipboard.writeText(text).then(function () { log('report copied'); });
 		}
@@ -2306,7 +2306,7 @@
 	function buildBadge() {
 		if (!document.body || document.getElementById('sc-probe-badge')) return;
 		try {
-			var badge = document.createElement('div');
+			const badge = document.createElement('div');
 			badge.id = 'sc-probe-badge';
 			badge.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;cursor:pointer;' +
 				'background:rgba(20,20,30,.85);color:#eee;border:1px solid #556;' +
@@ -2330,15 +2330,15 @@
 			buildBadge();
 		}
 		// SPA で body が差し替わる等に備えた遅延リトライ
-		var tries = 0;
-		var iv = setInterval(function () {
+		let tries = 0;
+		const iv = setInterval(function () {
 			if (document.getElementById('sc-probe-badge') || ++tries > 20) { clearInterval(iv); return; }
 			buildBadge();
 		}, 1000);
 		log('badge ready (右下バッジのクリックで UI、Alt+Shift+O で UI 切替)');
 	}
 
-	var api = {
+	const api = {
 		version: VERSION,
 		dump: dumpStage,
 		report: buildReport,

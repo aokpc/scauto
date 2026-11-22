@@ -153,10 +153,10 @@
 		}
 	]
 
-	var VERSION = '0.1.0';
+	const VERSION = '0.1.0';
 
 	/** @type {ScAutoConfig} */
-	var config = {
+	const config = {
 		pollMs: 700,     // snapshot を取る間隔
 		maxMinutes: 30,  // ハードリミット (分)。過ぎたら自動停止
 		battleStopMissTicks: 15, // バトル文脈がこの tick 数だけ連続で外れたら終了とみなす (発動アニメ中の一時的な文脈外れで stop しないため)
@@ -189,7 +189,7 @@
 	};
 
 	/** @type {ScAutoState} */
-	var S = {
+	const S = {
 		running: false,
 		loopGen: 0,      // ループ世代 (start/stop で増やし、古いループを終了させる)
 		startedAt: 0,
@@ -203,7 +203,7 @@
 	function now() { return Date.now(); }
 	function sleepMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 	function ts() { return new Date().toTimeString().slice(0, 8); }
-	var console = __scProbe.getConsole();
+	const console = __scProbe.getConsole();
 	function blog(msg) {
 		S.log.push({ at: ts(), msg: msg });
 		if (S.log.length > 100) S.log.shift();
@@ -212,7 +212,7 @@
 	}
 
 	function probe() {
-		var p = window.__scProbe;
+		const p = window.__scProbe;
 		return (p && typeof p.snapshot === 'function' &&
 			typeof p.tap === 'function') ? p : null;
 	}
@@ -250,12 +250,12 @@
 		}
 		/** @returns {Map<string, ScDBEvent> | null} */
 		events() {
-			var db = window.__scDB;
+			const db = window.__scDB;
 			if (!db || !Array.isArray(db.events)) return null;
 			if (!this.index) {
 				this.index = new Map();
-				for (var i = 0; i < db.events.length; i++) {
-					var ev = db.events[i];
+				for (let i = 0; i < db.events.length; i++) {
+					const ev = db.events[i];
 					this.index.set(this.key(ev.choices.map(function (c) { return c.text; })), ev);
 				}
 			}
@@ -267,10 +267,10 @@
 		 * @returns {ScTalkChoice[]}
 		 */
 		choices(snap) {
-			var out = [];
-			var btns = (snap && snap.buttons) || [];
-			for (var i = 0; i < btns.length; i++) {
-				var b = btns[i];
+			const out = [];
+			const btns = (snap && snap.buttons) || [];
+			for (let i = 0; i < btns.length; i++) {
+				const b = btns[i];
 				if (b.texture && b.texture.indexOf('images/event/select_frame/') === 0 &&
 					b.labels && b.labels.length && b.center) {
 					out.push({ text: b.labels[0], center: b.center });
@@ -288,19 +288,19 @@
 		 * @returns {number} 選ぶ選択肢のインデックス。選べなければ -1
 		 */
 		pick(ev, choices) {
-			var scored = choices.map((c, i) => {
-				var hit = null;
-				for (var j = 0; j < ev.choices.length; j++) {
+			const scored = choices.map((c, i) => {
+				let hit = null;
+				for (let j = 0; j < ev.choices.length; j++) {
 					if (this.norm(ev.choices[j].text) === this.norm(c.text)) { hit = ev.choices[j]; break; }
 				}
 				return { i: i, effect: hit ? hit.effect : null };
 			});
 			if (scored.some(function (s) { return !s.effect; })) return -1;
-			var rank = function (s) {
+			const rank = function (s) {
 				if (ev.type === 'perfect3') return { 'パーフェクト': 2, 'グッド': 1, 'ノーマル': 0 }[s.effect] || 0;
 				if (ev.type === 'tension3') return { '+': 2, '0': 1, '-': 0 }[s.effect] || 0;
-				var attr = ['vo', 'da', 'vi'][config.mode - 1] || 'da';
-				var e = s.effect;
+				const attr = ['vo', 'da', 'vi'][config.mode - 1] || 'da';
+				const e = s.effect;
 				return e[attr] * 1000 + e.vo + e.da + e.vi + e.mental + e.sp;
 			};
 			scored.sort(function (a, b) { return rank(b) - rank(a) || a.i - b.i; });
@@ -312,16 +312,16 @@
 		 * @returns {Promise<boolean>}
 		 */
 		async choose(snap) {
-			var index = this.events();
+			const index = this.events();
 			if (!index) return false;
-			var choices = this.choices(snap);
+			const choices = this.choices(snap);
 			if (choices.length !== 3) return false;
-			var ev = index.get(this.key(choices.map(function (c) { return c.text; })));
+			const ev = index.get(this.key(choices.map(function (c) { return c.text; })));
 			if (!ev) {
 				blog('talkDb: DB未ヒット ' + choices.map((c) => this.norm(c.text)).join(' / '));
 				return false;
 			}
-			var pick = this.pick(ev, choices);
+			const pick = this.pick(ev, choices);
 			if (pick < 0) return false;
 			blog('talkDb: ' + ev.type + ' → 選択肢' + (pick + 1) + '「' + this.norm(choices[pick].text) + '」');
 			await __scProbe.tap(choices[pick].center);
@@ -329,7 +329,7 @@
 		}
 	}
 	/** @type {TalkDb} */
-	var talkDb = new TalkDb();
+	const talkDb = new TalkDb();
 
 	// プロデュース関連 (produceState / 定数 / 自動化) は Produce クラスに集約した (ファイル後半)。
 	// __scAuto.produceState は従来どおり公開している。
@@ -368,7 +368,7 @@
 		// battle の開始/停止は遷移時だけ (毎 tick 呼ぶと start 側の
 		// 「既に実行中です」ログが溜まるため)
 		if (typeof __scBattle !== 'undefined') {
-			var battleRunning = __scBattle.status().running;
+			const battleRunning = __scBattle.status().running;
 			if (__scProbe.evalConditions([{ hasContext: "battle" }], snap)) {
 				S.battleMiss = 0;
 				if (!battleRunning) {
@@ -382,7 +382,7 @@
 							__scBattle.config.trend = produce.state.trend;
 						}
 						if (produce.state && produce.state.status) {
-							var pst = produce.state.status;
+							const pst = produce.state.status;
 							__scBattle.config.stats = { vo: pst.vo, da: pst.da, vi: pst.vi };
 						}
 					}
@@ -419,12 +419,12 @@
 			await sleepMs(config.pollMs);
 			if (!S.running || gen !== S.loopGen) break;
 			try {
-				var p = probe();
+				const p = probe();
 				if (!p) { stop('__scProbe が見つからない'); break; }
 				if ((now() - S.startedAt) / 60000 >= config.maxMinutes) {
 					stop('時間上限 ' + config.maxMinutes + '分'); break;
 				}
-				var snap = null;
+				let snap = null;
 				try {
 					// ツリー付きで取る (古いプローブでは snapshot() にフォールバック)
 					snap = typeof p.snapshotWithTree === 'function'
@@ -531,11 +531,11 @@
 		 */
 		produceState(snapOrSnaps) {
 			if (snapOrSnaps === undefined) {
-				var p = probe();
+				const p = probe();
 				snapOrSnaps = p ? p.snapshot() : null;
 			}
-			var snaps = Array.isArray(snapOrSnaps) ? snapOrSnaps : [snapOrSnaps];
-			var out = {
+			const snaps = Array.isArray(snapOrSnaps) ? snapOrSnaps : [snapOrSnaps];
+			const out = {
 				season: null, weeksLeft: null, idolRank: null,
 				tension: null, // { grade: 's', level: 3 }
 				memoryLevel: null, memoryNext: null,
@@ -563,9 +563,9 @@
 
 			snaps.forEach(function (snap) {
 				if (!snap || typeof snap !== 'object') return;
-				var texts = Array.isArray(snap.texts) ? snap.texts : [];
-				var images = Array.isArray(snap.images) ? snap.images : [];
-				var buttons = Array.isArray(snap.buttons) ? snap.buttons : [];
+				const texts = Array.isArray(snap.texts) ? snap.texts : [];
+				const images = Array.isArray(snap.images) ? snap.images : [];
+				const buttons = Array.isArray(snap.buttons) ? snap.buttons : [];
 
 				// ---- 共通ヘルパー ----
 				// ゲームの数値表記は 1,000 以上でカンマ付きになる (例: ファン数 "12,345")。
@@ -573,25 +573,25 @@
 				function isDigitText(t) { return t && typeof t.text === 'string' && /^\d[\d,]*$/.test(t.text.trim()); }
 				function parseDigitText(s) { return parseInt(String(s).trim().replace(/,/g, ''), 10); }
 				function findText(re) {
-					for (var i = 0; i < texts.length; i++) {
-						var m = typeof texts[i].text === 'string' && texts[i].text.match(re);
+					for (let i = 0; i < texts.length; i++) {
+						const m = typeof texts[i].text === 'string' && texts[i].text.match(re);
 						if (m) return { entry: texts[i], match: m };
 					}
 					return null;
 				}
 				function findImage(re) {
-					for (var i = 0; i < images.length; i++) {
+					for (let i = 0; i < images.length; i++) {
 						if (typeof images[i].file === 'string' && re.test(images[i].file)) return images[i];
 					}
 					return null;
 				}
 				function nearestDigitText(x, y, dxMin, dxMax, dyMax) {
-					var best = null; var bestD = Infinity;
+					let best = null; let bestD = Infinity;
 					texts.forEach(function (t) {
 						if (!isDigitText(t) || !t.center) return;
-						var dx = t.center.x - x; var dy = t.center.y - y;
+						const dx = t.center.x - x; const dy = t.center.y - y;
 						if (dx < dxMin || dx > dxMax || Math.abs(dy) > dyMax) return;
-						var d = Math.abs(dx) + Math.abs(dy);
+						const d = Math.abs(dx) + Math.abs(dy);
 						if (d < bestD) { bestD = d; best = t; }
 					});
 					return best ? parseDigitText(best.text) : null;
@@ -604,55 +604,55 @@
 					buttons.some(function (b) { return b.name === 'produceButton'; })) {
 					markScreen('home');
 				}
-				var season = findText(/^シーズン\s*(\d+)/);
+				const season = findText(/^シーズン\s*(\d+)/);
 				if (season) { out.season = parseInt(season.match[1], 10); }
 				// 決勝期間は produceButton 自体が準決勝/決勝の入口になり、タグ画像が付く
 				// (produce_top_btn_tag_final.png / _text_final.png、準決勝も同じ位置)。
 				// 判定はラベル (text) を優先する: タグは装飾で、準決勝でも final の
 				// 可能性があるため (準決勝の実サンプルは未取得)。
-				var finalsImg = findImage(/^produce_top_btn_text_(semi_?final|final)\.png$/) ||
+				const finalsImg = findImage(/^produce_top_btn_text_(semi_?final|final)\.png$/) ||
 					findImage(/^produce_top_btn_tag_(semi_?final|final)\.png$/);
 				if (finalsImg) out.finals = /semi/.test(finalsImg.file) ? 'semifinal' : 'final';
 				// 約束マーカー (ホーム): icon_promise_l.png は履行週にだけ出て、履行対象の
 				// ボタンに重なる (休み→btnRest、レッスン→produceButton)。子インデックスは
 				// 一定しないので画像で探し、重なり面積が最大のボタンを対象とする。
-				var promiseImg = findImage(/^icon_promise_l\.png$/);
+				const promiseImg = findImage(/^icon_promise_l\.png$/);
 				if (promiseImg && promiseImg.bounds &&
 					(!out.promise || out.promise.screen !== 'schedule')) {
-					var pBest = null; var pArea = 0;
+					let pBest = null; let pArea = 0;
 					buttons.forEach(function (b) {
 						if (!b || !b.bounds) return;
 						if (b.name !== 'produceButton' && b.name !== 'btnRest' &&
 							b.name !== 'reflectionButton') return;
-						var ox = Math.min(promiseImg.bounds.x + promiseImg.bounds.width,
+						const ox = Math.min(promiseImg.bounds.x + promiseImg.bounds.width,
 							b.bounds.x + b.bounds.width) - Math.max(promiseImg.bounds.x, b.bounds.x);
-						var oy = Math.min(promiseImg.bounds.y + promiseImg.bounds.height,
+						const oy = Math.min(promiseImg.bounds.y + promiseImg.bounds.height,
 							b.bounds.y + b.bounds.height) - Math.max(promiseImg.bounds.y, b.bounds.y);
 						if (ox > 0 && oy > 0 && ox * oy > pArea) { pArea = ox * oy; pBest = b.name; }
 					});
 					if (pBest) out.promise = { target: pBest, screen: 'home' };
 				}
-				var weekImg = findImage(/^text_week_(\d+)\.png$/);
+				const weekImg = findImage(/^text_week_(\d+)\.png$/);
 				if (weekImg) { out.weeksLeft = parseInt(weekImg.file.match(/^text_week_(\d+)\.png$/)[1], 10); }
-				var rankImg = findImage(/^icon_idol_rank_([a-z])\.png$/);
+				const rankImg = findImage(/^icon_idol_rank_([a-z])\.png$/);
 				if (rankImg) out.idolRank = rankImg.file.match(/^icon_idol_rank_([a-z])\.png$/)[1];
-				var tensionImg = findImage(/^icon_tension_([a-z])_(\d+)\.png$/);
+				const tensionImg = findImage(/^icon_tension_([a-z])_(\d+)\.png$/);
 				if (tensionImg) {
-					var tm = tensionImg.file.match(/^icon_tension_([a-z])_(\d+)\.png$/);
+					const tm = tensionImg.file.match(/^icon_tension_([a-z])_(\d+)\.png$/);
 					out.tension = { grade: tm[1], level: parseInt(tm[2], 10) };
 				}
-				var memImg = findImage(/^text_memory_appeal_level_(\d+)\.png$/);
+				const memImg = findImage(/^text_memory_appeal_level_(\d+)\.png$/);
 				if (memImg) out.memoryLevel = parseInt(memImg.file.match(/^text_memory_appeal_level_(\d+)\.png$/)[1], 10);
-				var ato = findText(/^あと$/);
+				const ato = findText(/^あと$/);
 				if (ato && ato.entry.center) {
-					var nx = nearestDigitText(ato.entry.center.x, ato.entry.center.y, 0, 60, 10);
+					const nx = nearestDigitText(ato.entry.center.x, ato.entry.center.y, 0, 60, 10);
 					if (nx !== null) out.memoryNext = nx;
 				}
-				var trendImg = findImage(/^produce_top_trend_([a-z_]+)\.png$/);
+				const trendImg = findImage(/^produce_top_trend_([a-z_]+)\.png$/);
 				if (trendImg) {
 					out.trend = trendImg.file.match(/^produce_top_trend_([a-z_]+)\.png$/)[1].split('_');
 				}
-				var headerNum = null;
+				let headerNum = null;
 				texts.forEach(function (t) {
 					// ヘッダー数値は bounds 高さ 34。スキル画面のコスト文字 (高さ ~20) が
 					// 同じ領域に入ることがあるので高さで区別する。
@@ -669,38 +669,38 @@
 				// ---- ステータスパネル (行動選択画面) ----
 				// icon_status_vocal/dance/visual/mental/sp/fan.png の右隣の数値が現在値。
 				// 増加量 (+21 等) は別行・別アイコン配置なので混ざらない。
-				var statusKeys = [
+				const statusKeys = [
 					['vocal', 'vo'], ['dance', 'da'], ['visual', 'vi'],
 					['mental', 'me'], ['sp', 'sp'], ['fan', 'fan'],
 				];
-				var status = {}; var statusFound = 0;
+				const status = {}; let statusFound = 0;
 				statusKeys.forEach(function (kv) {
 					// 同名アイコンが複数ある画面がある (オーディション一覧では各エントリーの
 					// 推奨パラメータ欄にも icon_status_* が並ぶ)。右隣に数値テキストを持つ
 					// ものを1つ選ぶ。カルーセルの推奨欄は '---' しか無いので拾われない。
-					var icons = images.filter(function (im) {
+					const icons = images.filter(function (im) {
 						return typeof im.file === 'string' &&
 							new RegExp('^icon_status_' + kv[0] + '\\.png$').test(im.file);
 					});
-					for (var j = 0; j < icons.length; j++) {
-						var icon = icons[j];
+					for (let j = 0; j < icons.length; j++) {
+						const icon = icons[j];
 						if (!icon.center) continue;
 						// fan の値はアイコンから約 141px 右 (他は約 76px)。dxMax は 160 まで許す。
 						// 増加量テキストは別行 (dy 約 -45) なので dyMax 15 で混ざらない。
-						var v = nearestDigitText(icon.center.x, icon.center.y, 0, 160, 15);
+						const v = nearestDigitText(icon.center.x, icon.center.y, 0, 160, 15);
 						if (v !== null) { status[kv[1]] = v; statusFound++; break; }
 					}
 				});
 				if (statusFound === 6) { out.status = status; markScreen('schedule'); }
-				var troubleBase = findImage(/^trouble_rate_base\.png$/);
+				const troubleBase = findImage(/^trouble_rate_base\.png$/);
 				if (troubleBase && troubleBase.center) {
-					var tr = nearestDigitText(troubleBase.center.x, troubleBase.center.y, -60, 60, 40);
+					const tr = nearestDigitText(troubleBase.center.x, troubleBase.center.y, -60, 60, 40);
 					if (tr !== null) out.troubleRate = tr;
 				}
 
 				// ---- 施設 (行動選択・レッスン/お仕事タブ) ----
 				// スロットボタン 6 個は y 約 460〜490 の横並び。path の /3/N がスロット番号。
-				var slotBtns = buttons.filter(function (b) {
+				const slotBtns = buttons.filter(function (b) {
 					return b && b.center && b.center.y >= 400 && b.center.y <= 550 &&
 						b.center.x >= 250 && b.center.x <= 1100 &&
 						(typeof b.name === 'string' || (typeof b.path === 'string' && /\/3\/\d+$/.test(b.path)));
@@ -708,15 +708,15 @@
 				if (slotBtns.length === 6) {
 					markScreen('schedule');
 					out.facilities = slotBtns.map(function (b, i) {
-						var slot = i;
-						var pm = typeof b.path === 'string' && b.path.match(/\/3\/(\d+)$/);
+						let slot = i;
+						const pm = typeof b.path === 'string' && b.path.match(/\/3\/(\d+)$/);
 						if (pm) slot = parseInt(pm[1], 10);
 						// 施設名はテクスチャ番号で同定 (ユーザー確定ルール)。
 						// action_table_action_button_N_no_gauge.png がスロット中心と同 x にある。
-						var name = (typeof b.name === 'string' ? b.name : null);
-						var texNum = null;
+						let name = (typeof b.name === 'string' ? b.name : null);
+						let texNum = null;
 						images.forEach(function (im) {
-							var tm = typeof im.file === 'string' &&
+							const tm = typeof im.file === 'string' &&
 								im.file.match(/^action_table_action_button_(\d+)_no_gauge\.png$/);
 							if (tm && im.center && Math.abs(im.center.x - b.center.x) < 30 &&
 								Math.abs(im.center.y - b.center.y) < 60) {
@@ -724,14 +724,14 @@
 							}
 						});
 						if (texNum !== null && Produce.FACILITY_BY_TEXTURE[texNum]) name = Produce.FACILITY_BY_TEXTURE[texNum];
-						var supports = [];
+						const supports = [];
 						images.forEach(function (im) {
-							var m = typeof im.file === 'string' && im.file.match(/^images\/content\/characters\/icon_circle\/(\d+)\.png$/);
+							const m = typeof im.file === 'string' && im.file.match(/^images\/content\/characters\/icon_circle\/(\d+)\.png$/);
 							if (!m || !im.center) return;
 							if (Math.abs(im.center.x - b.center.x) > 73 || im.center.y < b.center.y) return;
-							var bond = null;
+							let bond = null;
 							images.forEach(function (g) {
-								var gm = typeof g.file === 'string' && g.file.match(/^friendship_gage_(\d+)_s\.png$/);
+								const gm = typeof g.file === 'string' && g.file.match(/^friendship_gage_(\d+)_s\.png$/);
 								if (gm && g.center && Math.abs(g.center.x - im.center.x) < 30 && Math.abs(g.center.y - im.center.y) < 30) {
 									bond = parseInt(gm[1], 10);
 								}
@@ -741,46 +741,46 @@
 						supports.sort(function (a, b2) { return a.id - b2.id; });
 						// 約束マーカー (スケジュール): promise_icon_s.png が履行対象の施設
 						// ボタンのサブツリー内・左上に出る (タブ左端の同画像は対象外)。
-						var promised = images.some(function (im) {
+						const promised = images.some(function (im) {
 							if (im.file !== 'promise_icon_s.png') return false;
 							if (typeof im.path === 'string' && typeof b.path === 'string' &&
 								im.path.indexOf(b.path + '/') === 0) return true;
 							if (!im.center) return false;
-							var pdx = im.center.x - b.center.x; var pdy = im.center.y - b.center.y;
+							const pdx = im.center.x - b.center.x; const pdy = im.center.y - b.center.y;
 							return pdx >= -110 && pdx <= 0 && pdy >= -90 && pdy <= 0;
 						});
 						return { slot: slot, name: name, texture: texNum, center: b.center, supports: supports, promise: promised };
 					});
-					var promisedFac = out.facilities.filter(function (f) { return f.promise; })[0];
+					const promisedFac = out.facilities.filter(function (f) { return f.promise; })[0];
 					if (promisedFac) out.promise = { target: promisedFac.name, screen: 'schedule' };
 					out.noticeBalloon = !!findImage(/^icon_notice_balloon\.png$/);
-					var detailGage = findImage(/^friendship_gage_(\d+)\.png$/);
+					const detailGage = findImage(/^friendship_gage_(\d+)\.png$/);
 					if (detailGage) out.detailBond = parseInt(detailGage.file.match(/^friendship_gage_(\d+)\.png$/)[1], 10);
 					// 選択中の施設は詳細パネルの土台テクスチャ番号で同定する
 					// (実サンプルで確認: Vi 選択中は action_table_base_3.png、
 					// 未タップの初期表示は base_1)。
-					var detailBase = findImage(/^action_table_base_(\d+)\.png$/);
+					const detailBase = findImage(/^action_table_base_(\d+)\.png$/);
 					if (detailBase) {
-						var selNum = parseInt(detailBase.file.match(/^action_table_base_(\d+)\.png$/)[1], 10);
+						const selNum = parseInt(detailBase.file.match(/^action_table_base_(\d+)\.png$/)[1], 10);
 						if (Produce.FACILITY_BY_TEXTURE[selNum]) out.selectedFacility = Produce.FACILITY_BY_TEXTURE[selNum];
 					}
 				}
 
 				// ---- オーディション一覧 ----
 				// バナー 4 枚はカルーセルで画面外にも並ぶ (x>1136)。1 枚のスナップから全件読める。
-				var banners = images.filter(function (im) {
+				const banners = images.filter(function (im) {
 					return typeof im.file === 'string' &&
 						/^images\/content\/produce_auditions\/banner\/(\d+)\.jpg$/.test(im.file);
 				}).sort(function (a, b) { return a.center.x - b.center.x; });
 				if (banners.length) {
 					markScreen('audition');
 					out.auditions = banners.map(function (bn) {
-						var num = parseInt(bn.file.match(/banner\/(\d+)\.jpg$/)[1], 10);
-						var bx = bn.center.x; var by = bn.center.y;
-						var level = null; var condition = null; var recCount = 0;
+						const num = parseInt(bn.file.match(/banner\/(\d+)\.jpg$/)[1], 10);
+						const bx = bn.center.x; const by = bn.center.y;
+						let level = null; let condition = null; let recCount = 0;
 						texts.forEach(function (t) {
 							if (!t.center) return;
-							var dx = t.center.x - bx; var dy = t.center.y - by;
+							const dx = t.center.x - bx; const dy = t.center.y - by;
 							if (isDigitText(t) && dx >= 150 && dx <= 400 && dy >= -30 && dy <= 60) {
 								level = parseDigitText(t.text);
 							}
@@ -792,8 +792,8 @@
 						});
 						// 未開放のエントリには audition_content_base_mask.png と
 						// rule_dialog (出場条件の説明) が付く (実機確認: banner 004)
-						var parent = bn.path ? bn.path.slice(0, bn.path.lastIndexOf('/')) : '';
-						var locked = images.some(function (im) {
+						const parent = bn.path ? bn.path.slice(0, bn.path.lastIndexOf('/')) : '';
+						const locked = images.some(function (im) {
 							return im.file === 'audition_content_base_mask.png' && parent &&
 								im.path && im.path.indexOf(parent + '/') === 0;
 						});
@@ -806,11 +806,11 @@
 						};
 					});
 					// 流行は trend_icon の x 順 (ホームのファイル名順と一致)
-					var trendIcons = images.filter(function (im) {
+					const trendIcons = images.filter(function (im) {
 						return typeof im.file === 'string' && /^trend_icon_(dance|vocal|visual)\.png$/.test(im.file);
 					}).sort(function (a, b) { return a.center.x - b.center.x; });
 					if (trendIcons.length === 3) {
-						var map = { dance: 'da', vocal: 'vo', visual: 'vi' };
+						const map = { dance: 'da', vocal: 'vo', visual: 'vi' };
 						out.trend = trendIcons.map(function (im) {
 							return map[im.file.match(/^trend_icon_(dance|vocal|visual)\.png$/)[1]];
 						});
@@ -818,37 +818,37 @@
 				}
 
 				// ---- スキルボード (振り返り) ----
-				var bases = images.filter(function (im) {
+				const bases = images.filter(function (im) {
 					return im.file === 'skill_panel_base.png' || im.file === 'skill_panel_base_gold.png';
 				});
 				if (bases.length) {
 					markScreen('skill');
-					var spIcon = findImage(/^icon_status_sp\.png$/);
-					var sp = null;
+					const spIcon = findImage(/^icon_status_sp\.png$/);
+					let sp = null;
 					if (spIcon && spIcon.center) sp = nearestDigitText(spIcon.center.x, spIcon.center.y, 0, 150, 12);
-					var panels = bases.map(function (base) {
-						var c = base.center;
-						var icon = null;
+					const panels = bases.map(function (base) {
+						const c = base.center;
+						let icon = null;
 						images.forEach(function (im) {
 							if (typeof im.file === 'string' && /skills\/icon\//.test(im.file) && im.center &&
 								Math.abs(im.center.x - c.x) < 30 && Math.abs(im.center.y - c.y) < 30) icon = im;
 						});
-						var type = null; var iconId = null;
+						let type = null; let iconId = null;
 						if (icon) {
-							var im2 = icon.file.match(/^(active|passive|limit_break)_skills\/icon\/(\d+)\.png$/);
+							const im2 = icon.file.match(/^(active|passive|limit_break)_skills\/icon\/(\d+)\.png$/);
 							if (im2) {
 								type = im2[1] === 'active' ? 'live' : im2[1] === 'passive' ? 'passive' : 'limit';
 								iconId = parseInt(im2[2], 10);
 							}
 						}
-						var cost = null; var bestCostD = Infinity;
+						let cost = null; let bestCostD = Infinity;
 						texts.forEach(function (t) {
 							if (isDigitText(t) && t.center) {
 								// コストはパネル中心の右下 (+13px, +30px 付近)。最も近いものを1つだけ取る。
 								// 隣の SP 表示 '0' (左側) を拾わないよう dx >= 0 に限定する。
-								var cdx = t.center.x - c.x; var cdy = t.center.y - c.y;
+								const cdx = t.center.x - c.x; const cdy = t.center.y - c.y;
 								if (cdx >= 0 && cdx <= 30 && cdy >= 10 && cdy <= 60) {
-									var d = cdx + cdy;
+									const d = cdx + cdy;
 									if (d < bestCostD) { bestCostD = d; cost = parseDigitText(t.text); }
 								}
 							}
@@ -859,13 +859,13 @@
 									Math.abs(im.center.x - c.x) < 5 && Math.abs(im.center.y - c.y) < 5;
 							});
 						}
-						var isGray = nearFile(/^layer_skill_panel_gray\.png$/);
-						var isWhite = nearFile(/^layer_skill_panel_white\.png$/);
+						const isGray = nearFile(/^layer_skill_panel_gray\.png$/);
+						const isWhite = nearFile(/^layer_skill_panel_white\.png$/);
 						// パネルの同定: ベース画像のツリー path 末尾2要素が (チェーン番号, 連番)。
 						// 依存グラフ (buildSkillTree) のノード ID に使う。
-						var pm = typeof base.path === 'string' && base.path.match(/\/(\d+)\/(\d+)$/);
-						var group = pm ? parseInt(pm[1], 10) : null;
-						var index = pm ? parseInt(pm[2], 10) : null;
+						const pm = typeof base.path === 'string' && base.path.match(/\/(\d+)\/(\d+)$/);
+						const group = pm ? parseInt(pm[1], 10) : null;
+						const index = pm ? parseInt(pm[2], 10) : null;
 						return {
 							type: type, icon: icon ? icon.file : null, iconId: iconId, cost: cost,
 							gold: base.file === 'skill_panel_base_gold.png',
@@ -899,7 +899,7 @@
 				out.fans = out.fanQuota - out.headerNumber;
 			}
 			// ノルマまでの残り。ヘッダーから導けない場合はパネルのファン数を使う
-			var fansNow = out.fans !== null ? out.fans :
+			const fansNow = out.fans !== null ? out.fans :
 				(out.status && out.status.fan != null ? out.status.fan : null);
 			if (out.fanQuota !== null && fansNow !== null) {
 				out.fansToQuota = out.fanQuota - fansNow;
@@ -954,7 +954,7 @@
 		 * @returns {number | null}
 		 */
 		absWeek(st) {
-			var w = this.weekInSeason(st);
+			const w = this.weekInSeason(st);
 			return w == null ? null : (st.season - 1) * 8 + w;
 		}
 
@@ -965,7 +965,7 @@
 		 */
 		isPlanWeek(st) {
 			if (!config.trueEnd || !Array.isArray(config.auditionPlan)) return false;
-			var w = this.weekInSeason(st || {});
+			const w = this.weekInSeason(st || {});
 			if (!st || st.season == null || w == null) return false;
 			return config.auditionPlan.some(function (p) { return p.season === st.season && p.week === w; });
 		}
@@ -976,7 +976,7 @@
 		 * @returns {ScSnapButton | null}
 		 */
 		findButtonByTex(snap, substr) {
-			var found = null;
+			let found = null;
 			(snap.buttons || []).forEach(function (b) {
 				if (found) return;
 				if (((b.texture || '').indexOf(substr) >= 0) ||
@@ -992,8 +992,8 @@
 		 */
 		trendRankOf(trend, mode) {
 			if (!trend) return null;
-			var code = { 1: 'vo', 2: 'da', 3: 'vi' }[mode];
-			var i = trend.indexOf(code);
+			const code = { 1: 'vo', 2: 'da', 3: 'vi' }[mode];
+			const i = trend.indexOf(code);
 			return i < 0 ? null : i + 1;
 		}
 
@@ -1010,14 +1010,14 @@
 		 * @returns {string | null}
 		 */
 		lastSeasonUnmetName(st) {
-			var prev = this.lastSeason;
+			const prev = this.lastSeason;
 			if (prev == null || !st || !st.status) return null;
-			var modeVal = st.status[{ 1: 'vo', 2: 'da', 3: 'vi' }[config.mode]];
-			var modeT = config.modeTarget[prev];
+			const modeVal = st.status[{ 1: 'vo', 2: 'da', 3: 'vi' }[config.mode]];
+			const modeT = config.modeTarget[prev];
 			if (modeVal != null && modeT != null && modeVal < modeT) {
 				return { 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode];
 			}
-			var mentT = config.mentalTarget[prev];
+			const mentT = config.mentalTarget[prev];
 			if (st.status.me != null && mentT != null && st.status.me < mentT) return 'radioWork';
 			return null;
 		}
@@ -1027,7 +1027,7 @@
 		 * @returns {string | null}
 		 */
 		decideFacilityName(st) {
-			var byName = {};
+			const byName = {};
 			(st.facilities || []).forEach(function (f) { byName[f.name] = f; });
 			// 約束の履行週は対象施設を最優先する。検出だけして選考に使わないと、
 			// メンタル不足で radioWork が勝って約束が破れてしまう (実 fixture で再現)。
@@ -1035,22 +1035,22 @@
 			if (st.promise && byName[st.promise.target]) return st.promise.target;
 			// 前シーズンのノルマに対して今の値が未達の項目は、約束の次に
 			// 優先する (今シーズンのノルマ未達やサポート配置数より優先)。
-			var carry = this.lastSeasonUnmetName(st);
+			const carry = this.lastSeasonUnmetName(st);
 			if (carry && byName[carry]) return carry;
-			var spec = { 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode];
-			var names = [spec, 'radioWork', 'talkWork'].filter(function (n) { return byName[n]; });
+			const spec = { 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode];
+			const names = [spec, 'radioWork', 'talkWork'].filter(function (n) { return byName[n]; });
 			if (!names.length) return spec;
 			// 必要度順 (優先順位の主キー。同順位ならサポート配置数で決める):
 			//   特化が modeTarget 未満なら特化、次にメンタルが mentalTarget
 			//   未満ならラジオ、全て満たせば SP (トーク)。
 			//   status が読めないときは特化を先頭にする。
-			var order;
+			let order;
 			if (!st.status) {
 				order = [spec, 'radioWork', 'talkWork'];
 			} else {
-				var modeVal = st.status[{ 1: 'vo', 2: 'da', 3: 'vi' }[config.mode]];
-				var modeT = config.modeTarget[st.season];
-				var mentT = config.mentalTarget[st.season];
+				const modeVal = st.status[{ 1: 'vo', 2: 'da', 3: 'vi' }[config.mode]];
+				const modeT = config.modeTarget[st.season];
+				const mentT = config.mentalTarget[st.season];
 				if (modeVal != null && modeT != null && modeVal < modeT) {
 					order = [spec, 'radioWork', 'talkWork'];
 				} else if (st.status.me != null && mentT != null && st.status.me < mentT) {
@@ -1059,11 +1059,11 @@
 					order = ['talkWork', spec, 'radioWork'];
 				}
 			}
-			var rank = {};
+			const rank = {};
 			order.forEach(function (n, i) { rank[n] = i; });
 			// 必要度順を優先し、同順位ならサポート配置数が多い方を選ぶ
 			names.sort(function (a, b) {
-				var d = rank[a] - rank[b];
+				const d = rank[a] - rank[b];
 				if (d !== 0) return d;
 				return (byName[b].supports || []).length - (byName[a].supports || []).length;
 			});
@@ -1079,9 +1079,9 @@
 		 * @returns {Promise<boolean>}
 		 */
 		async declinePromise(snap) {
-			var choices = talkDb.choices(snap);
-			var no = null;
-			for (var i = 0; i < choices.length; i++) {
+			const choices = talkDb.choices(snap);
+			let no = null;
+			for (let i = 0; i < choices.length; i++) {
 				if (choices[i].text.indexOf('いいよ') === -1) { no = choices[i]; break; }
 			}
 			if (!no) return false;
@@ -1097,11 +1097,11 @@
 		 * @returns {number | null}
 		 */
 		promiseWeeksAhead(snap) {
-			var KANJI = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5 };
-			var texts = (snap && snap.texts) || [];
-			for (var i = 0; i < texts.length; i++) {
-				var t = String((texts[i] && texts[i].text) || '');
-				var m = t.match(/([一二三四五])\s*週間後/);
+			const KANJI = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5 };
+			const texts = (snap && snap.texts) || [];
+			for (let i = 0; i < texts.length; i++) {
+				const t = String((texts[i] && texts[i].text) || '');
+				const m = t.match(/([一二三四五])\s*週間後/);
 				if (m) return KANJI[m[1]];
 				if (t.indexOf('来週') !== -1) return 1;
 			}
@@ -1115,13 +1115,13 @@
 		async promiseAction(snap) {
 			// True End 計画: 履行週が auditionPlan の週と被る約束は断る
 			if (config.trueEnd && Array.isArray(config.auditionPlan) && config.auditionPlan.length) {
-				var ahead = this.promiseWeeksAhead(snap);
+				const ahead = this.promiseWeeksAhead(snap);
 				if (ahead != null) {
-					var cur = this.absWeek(this.produceState(snap));
+					let cur = this.absWeek(this.produceState(snap));
 					if (cur == null) cur = this.absWeek(this.state || {});
 					if (cur != null) {
-						var due = cur + ahead;
-						var hit = config.auditionPlan.some(function (p) {
+						const due = cur + ahead;
+						const hit = config.auditionPlan.some(function (p) {
 							return (p.season - 1) * 8 + p.week === due;
 						});
 						if (hit && await this.declinePromise(snap)) {
@@ -1131,9 +1131,9 @@
 					}
 				}
 			}
-			var trouble = this.state && this.state.troubleRate != null ? this.state.troubleRate : null;
+			let trouble = this.state && this.state.troubleRate != null ? this.state.troubleRate : null;
 			if (trouble == null) {
-				var st = this.produceState(snap);
+				const st = this.produceState(snap);
 				if (st && st.troubleRate != null) trouble = st.troubleRate;
 			}
 			if (trouble != null && trouble > 0) {
@@ -1185,7 +1185,7 @@
 			// コミュ中はセミオート側に任せる
 			if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) return;
 			// 立ち寄った画面の snap を保持し、マージして state を更新する
-			var cur = this.classifyScreen(this.produceState(snap));
+			const cur = this.classifyScreen(this.produceState(snap));
 			if (cur) this.snaps[cur] = snap;
 			// ボードを離れたら縮小済みフラグを戻す (縮小状態は画面遷移でリセットされる)
 			if (cur !== 'skillboard') this.boardZoomed = false;
@@ -1193,7 +1193,7 @@
 			// オーディション画面にも同じ欄があり、古い audition snap の
 			// status で新しい schedule snap を上書きすると、メンタルが
 			// 目標を超えても古い値でラジオを選び続ける。schedule を後に置く。
-			var st = this.produceState([this.snaps.home, this.snaps.audition, this.snaps.schedule, this.snaps.skillboard].filter(Boolean));
+			const st = this.produceState([this.snaps.home, this.snaps.audition, this.snaps.schedule, this.snaps.skillboard].filter(Boolean));
 			// シーズンが替わったら、前シーズンの番号を保持する
 			// (前シーズンのノルマと今の値の比較に使う。decideFacilityName)。
 			// 週替わりでは保持しない。
@@ -1206,7 +1206,7 @@
 			if (cur === 'skillboard' && st.skillBoard) this.buildSkillTree(st.skillBoard);
 			// ガイダンス (マスク付きの推奨表示) が出ていたら、そのボタンに従う。
 			// 残り1週でファン数未達の時などに発生し、他はマスクで押せない (回避不可能)。
-			var guide = (snap.buttons || []).filter(function (b) {
+			const guide = (snap.buttons || []).filter(function (b) {
 				return typeof b.texture === 'string' && /^to_[a-z_]+_button\.png/.test(b.texture);
 			})[0];
 			if (guide) {
@@ -1218,7 +1218,7 @@
 			}
 			if (!cur) return;
 			if (S.ticks - this.lastActTick < 3) return; // 遷移待ち (連続タップ防止)
-			var acted = false;
+			let acted = false;
 			if (cur === 'home') acted = await this.homeAction(st);
 			else if (cur === 'schedule') acted = await this.scheduleAction(st, snap);
 			else if (cur === 'audition') acted = await this.auditionAction(st, snap);
@@ -1235,9 +1235,9 @@
 			// 休みの分岐は使わない。振り返り済みは finalsReflected で管理し、
 			// バトル開始でリセットする (準決勝と決勝で別々に1回ずつ)。
 			if (st.finals) {
-				var stageName = st.finals === 'final' ? '決勝' : '準決勝';
-				var fsp = this.knownSp(st);
-				var canReflect = config.skill && fsp != null && fsp >= config.skillSp &&
+				const stageName = st.finals === 'final' ? '決勝' : '準決勝';
+				const fsp = this.knownSp(st);
+				const canReflect = config.skill && fsp != null && fsp >= config.skillSp &&
 					!this.finalsReflected;
 				if (canReflect) {
 					// フラグはタップ成功後に立てる。ボタンが見つからず
@@ -1283,7 +1283,7 @@
 				blog('プロデュース: 休む (トラブル率が高かった)');
 				return true;
 			}
-			var sp = this.knownSp(st);
+			const sp = this.knownSp(st);
 			if (config.skill && sp != null && sp >= config.skillSp &&
 				this.skillWeekKey !== this.weekKeyOf(st)) {
 				this.skillWeekKey = this.weekKeyOf(st);
@@ -1305,7 +1305,7 @@
 			// ただし約束がある週は約束を優先し、休まない (履行が先)。
 			if (st.troubleRate != null && st.troubleRate > 8 && !st.promise) {
 				this.restPending = true;
-				var back = this.findButtonByTex(snap, 'back_button.png');
+				const back = this.findButtonByTex(snap, 'back_button.png');
 				if (back) {
 					await __scProbe.tap(back.center);
 					blog('プロデュース: トラブル率 ' + st.troubleRate + '% → 戻って休む');
@@ -1318,17 +1318,17 @@
 			// 約束の履行週はオーディション分岐をしない (約束の施設を履行する)。
 			// シーズン 1 は攻略情報に合わせてオーディションに行かない
 			// (ラジオ / トーク中心に基礎を固める)。
-			var rank = this.trendRankOf(st.trend, config.mode);
-			var mentalTarget = config.auditionMental[st.season];
-			var mentalOk = !(st.status && st.status.me != null && mentalTarget != null) ||
+			const rank = this.trendRankOf(st.trend, config.mode);
+			const mentalTarget = config.auditionMental[st.season];
+			const mentalOk = !(st.status && st.status.me != null && mentalTarget != null) ||
 				st.status.me > mentalTarget;
-			var quotaUnmet = st.fansToQuota == null || st.fansToQuota > 0;
+			const quotaUnmet = st.fansToQuota == null || st.fansToQuota > 0;
 			// True End 計画週は条件なし (シーズン/流行/メンタル/ノルマ不問) で行く。
 			// 約束週に行かないのは従来どおり (競合する約束は提案時点で断る)。
-			var planWeek = this.isPlanWeek(st);
+			const planWeek = this.isPlanWeek(st);
 			if (config.audition && !st.promise && this.auditionWeekKey !== this.weekKeyOf(st) &&
 				(planWeek || (st.season !== 1 && rank === 1 && mentalOk && quotaUnmet))) {
-				var tab = this.findButtonByTex(snap, 'on_audition.png');
+				const tab = this.findButtonByTex(snap, 'on_audition.png');
 				if (tab) {
 					await __scProbe.tap(tab.center);
 					blog(planWeek ? 'プロデュース: オーディションへ (True End 計画週)' :
@@ -1339,15 +1339,15 @@
 			// 施設を実行する。決定ボタンを押す前に、snap の選択中の施設が
 			// 意図した施設と一致するか確認する。ズレていたら施設タップから
 			// やり直す (再試行は 1 回のみ)。確認できないまま決定は押さない。
-			var name = this.decideFacilityName(st);
-			var fac = null;
+			const name = this.decideFacilityName(st);
+			let fac = null;
 			(st.facilities || []).forEach(function (f) { if (!fac && f.name === name) fac = f; });
 			if (!fac) return false;
-			var decided = false;
-			for (var attempt = 0; attempt < 2 && !decided; attempt++) {
+			let decided = false;
+			for (let attempt = 0; attempt < 2 && !decided; attempt++) {
 				await __scProbe.tap(fac.center);
 				await sleepMs(400);
-				var stNow = this.produceState(__scProbe.snapshot());
+				const stNow = this.produceState(__scProbe.snapshot());
 				if (stNow.selectedFacility === name) decided = true;
 				else blog('プロデュース: 選択中の施設が不一致 (意図: ' + name + ' / 実際: ' +
 					(stNow.selectedFacility || '不明') + ') → 施設タップからやり直し');
@@ -1370,7 +1370,7 @@
 		async auditionAction(st, snap) {
 			if (this.auditionWeekKey === this.weekKeyOf(st)) return false; // 今週は出場/見送り済み
 			// 出場前に、このタブにある振り返りボタンでスキル取得する
-			var sp = this.knownSp(st);
+			const sp = this.knownSp(st);
 			if (config.skill && sp != null && sp >= config.skillSp &&
 				this.auditionSkillWeek !== this.weekKeyOf(st)) {
 				this.auditionSkillWeek = this.weekKeyOf(st);
@@ -1378,23 +1378,23 @@
 				blog('プロデュース: オーディション前に振り返り (SP ' + sp + ')');
 				return true;
 			}
-			var rankVal = { f: 0, e: 1, d: 2, c: 3, b: 4, a: 5, s: 6 };
-			var myRank = st.idolRank != null ? rankVal[st.idolRank] : null;
+			const rankVal = { f: 0, e: 1, d: 2, c: 3, b: 4, a: 5, s: 6 };
+			const myRank = st.idolRank != null ? rankVal[st.idolRank] : null;
 			// 未開放と、出場条件 (アイドルランク) を満たさないものを除き、最高レベルを狙う
-			var cands = (st.auditions || []).filter(function (a) {
+			const cands = (st.auditions || []).filter(function (a) {
 				if (a.locked) return false;
 				if (a.level == null) return false;
-				var m = /アイドルランク([A-Za-z])以上/.exec(a.condition || '');
+				const m = /アイドルランク([A-Za-z])以上/.exec(a.condition || '');
 				if (m && myRank != null && rankVal[m[1].toLowerCase()] > myRank) return false;
 				return true;
 			});
 			cands.sort(function (a, b) { return (b.level - a.level) || (a.banner - b.banner); });
-			var target = cands[0];
+			const target = cands[0];
 			if (!target || this.auditionSwipes >= 6) {
 				// 出場できるものが無い / 見つからない週はレッスンタブへ戻る
 				this.auditionWeekKey = this.weekKeyOf(st);
 				this.auditionSwipes = 0;
-				var tab = this.findButtonByTex(snap, 'tab_2_on_lesson_work.png');
+				const tab = this.findButtonByTex(snap, 'tab_2_on_lesson_work.png');
 				if (tab) {
 					await __scProbe.tap(tab.center);
 					blog('プロデュース: オーディションは見送り (条件を満たすものが無い)');
@@ -1434,7 +1434,7 @@
 		 */
 		buildSkillTree(board) {
 			if (!board || !board.panels) return this.skillTree;
-			var nodes = board.panels.map(function (p) {
+			const nodes = board.panels.map(function (p) {
 				return {
 					id: p.id, group: p.group, index: p.index,
 					type: p.type, iconId: p.iconId, cost: p.cost, gold: p.gold,
@@ -1444,31 +1444,31 @@
 			// ズーム倍率の推定: 最近傍パネルとの距離の中央値 (既定ズームでは
 			// 斜め・縦とも約 84)。オフセット判定をこの倍率で割って正規化する
 			// ことで、縮小表示のスナップからでも同じグラフが得られる。
-			var unit = 1;
+			let unit = 1;
 			if (nodes.length >= 2) {
-				var nn = nodes.map(function (n) {
-					var best = Infinity;
+				const nn = nodes.map(function (n) {
+					let best = Infinity;
 					nodes.forEach(function (m) {
 						if (m === n) return;
-						var d = Math.hypot(m.center.x - n.center.x, m.center.y - n.center.y);
+						const d = Math.hypot(m.center.x - n.center.x, m.center.y - n.center.y);
 						if (d < best) best = d;
 					});
 					return best;
 				}).sort(function (a, b) { return a - b; });
-				var med = nn[Math.floor(nn.length / 2)];
+				const med = nn[Math.floor(nn.length / 2)];
 				if (med > 0 && isFinite(med)) unit = med / 84;
 			}
 			function isNeighbor(a, b) {
-				var dx = Math.abs(a.center.x - b.center.x) / unit;
-				var dy = Math.abs(a.center.y - b.center.y) / unit;
+				const dx = Math.abs(a.center.x - b.center.x) / unit;
+				const dy = Math.abs(a.center.y - b.center.y) / unit;
 				return (dx >= 70 && dx <= 76 && dy >= 40 && dy <= 44) || // 斜め
 					(dx <= 4 && dy >= 82 && dy <= 86); // 縦
 			}
 			/** @type {Record<string, string[]>} */
-			var edges = {};
+			const edges = {};
 			nodes.forEach(function (n) { edges[n.id] = []; });
-			for (var i = 0; i < nodes.length; i++) {
-				for (var j = i + 1; j < nodes.length; j++) {
+			for (let i = 0; i < nodes.length; i++) {
+				for (let j = i + 1; j < nodes.length; j++) {
 					if (isNeighbor(nodes[i], nodes[j])) {
 						edges[nodes[i].id].push(nodes[j].id);
 						edges[nodes[j].id].push(nodes[i].id);
@@ -1484,18 +1484,18 @@
 		 * @returns {ScForgetRow[] | null}
 		 */
 		forgetSkillRows(snap) {
-			var has = (snap.texts || []).some(function (t) {
+			const has = (snap.texts || []).some(function (t) {
 				return typeof t.text === 'string' && t.text.indexOf('忘れるスキルを選択') !== -1;
 			});
 			if (!has) return null;
-			var rows = (snap.buttons || []).filter(function (b) { return b.name === 'selectButton'; })
+			const rows = (snap.buttons || []).filter(function (b) { return b.name === 'selectButton'; })
 				.map(function (b) {
-					var attr = 0;
-					var cure = false;
+					let attr = 0;
+					let cure = false;
 					(snap.texts || []).forEach(function (t) {
 						if (!t.center || Math.abs(t.center.y - b.center.y) > 60 ||
 							t.center.x >= b.center.x) return;
-						var s = t.text || '';
+						const s = t.text || '';
 						if (s.indexOf('メンタルキュア') !== -1) cure = true;
 						if (/Vocal|ボーカル/.test(s)) attr = 1;
 						else if (/Dance|ダンス/.test(s)) attr = 2;
@@ -1513,13 +1513,13 @@
 		 * @returns {Promise<boolean>} 操作したら true
 		 */
 		async skillboardAction(st, snap) {
-			var board = st.skillBoard;
+			const board = st.skillBoard;
 			if (!board) return false;
 			// 1) 忘れるスキル選択ダイアログが出ていたら、メンタルキュアを
 			//    最優先で忘れ、無ければ mode 以外の属性のスキルを選ぶ
-			var rows = this.forgetSkillRows(snap);
+			const rows = this.forgetSkillRows(snap);
 			if (rows) {
-				var pick = null;
+				let pick = null;
 				rows.forEach(function (r) { if (!pick && r.cure) pick = r; });
 				if (!pick) rows.forEach(function (r) { if (!pick && r.attr !== 0 && r.attr !== config.mode) pick = r; });
 				if (!pick) rows.forEach(function (r) { if (!pick && r.attr === 0) pick = r; });
@@ -1537,7 +1537,7 @@
 				return true;
 			}
 			// 2) パネル選択中 (acquireButton が出ている) なら習得する
-			var hasAcquire = (snap.buttons || []).some(function (b) { return b.name === 'acquireButton'; });
+			const hasAcquire = (snap.buttons || []).some(function (b) { return b.name === 'acquireButton'; });
 			if (hasAcquire) {
 				await __scProbe.tap('acquireButton');
 				blog('プロデュース: パネルを習得');
@@ -1550,7 +1550,7 @@
 			//    されるため、訪問ごとに押す (boardZoomed はボードを離れると戻る)。
 			if (!this.boardZoomed) {
 				this.boardZoomed = true;
-				var hasZoomOut = (snap.buttons || []).some(function (b) { return b.name === 'zoomOutButton'; });
+				const hasZoomOut = (snap.buttons || []).some(function (b) { return b.name === 'zoomOutButton'; });
 				if (hasZoomOut) {
 					await __scProbe.tap('zoomOutButton');
 					blog('プロデュース: スキルボードを縮小');
@@ -1558,10 +1558,10 @@
 				}
 			}
 			// 4) 候補パネルをタップして選択する (次 tick で acquireButton が出る)
-			var sp = board.sp != null ? board.sp : 0;
-			var specIconId = 10000 + config.mode; // 10001 vo / 10002 da / 10003 vi
+			const sp = board.sp != null ? board.sp : 0;
+			const specIconId = 10000 + config.mode; // 10001 vo / 10002 da / 10003 vi
 			function priority(p) {
-				var isSpecLive = p.type === 'live' && p.iconId === specIconId;
+				const isSpecLive = p.type === 'live' && p.iconId === specIconId;
 				if (st.season != null && st.season >= 3) {
 					if (p.type === 'limit') return 0;
 					if (isSpecLive) return 1;
@@ -1576,14 +1576,14 @@
 			// 開放できるのは white (前提を満たした) パネルだけ。gray (前提未達) や
 			// 取得済み (オーバーレイなし) を叩いても acquireButton は出ず、
 			// 次 tick でも同じパネルが選ばれて叩き続けることになる。
-			var cands = board.panels.filter(function (p) {
+			const cands = board.panels.filter(function (p) {
 				return p.white && !p.locked && p.cost != null && p.cost <= sp && p.onScreen;
 			});
 			cands.sort(function (a, b) {
 				return (priority(a) - priority(b)) ||
 					((b.gold ? 1 : 0) - (a.gold ? 1 : 0)) || (a.cost - b.cost);
 			});
-			var target = cands[0];
+			const target = cands[0];
 			if (!target) {
 				await __scProbe.tap('backButton');
 				blog('プロデュース: 振り返り終了 (取得できるパネルなし)');
@@ -1595,7 +1595,7 @@
 		}
 	}
 	/** @type {Produce} */
-	var produce = new Produce();
+	const produce = new Produce();
 
 
 	// ------------------------------------------------------------ tick フック
@@ -1626,7 +1626,7 @@
 	 * @returns {Promise<void>}
 	 */
 	async function runTickFns(snap) {
-		for (var entry of S.tickFns) {
+		for (let entry of S.tickFns) {
 			try { await entry[1](snap, S.ticks); }
 			catch (e) { blog('onTick "' + entry[0] + '" で例外: ' + (e && e.message || e)); }
 		}
@@ -1635,7 +1635,7 @@
 	// ------------------------------------------------------------ HLUI 連携
 	// __scHLUI がある時だけ: start で sc-auto タブを開き、5 tick おきに
 	// 現在の状態を writeUi で出す。無い環境では何もしない。
-	var hluiTab = null;
+	let hluiTab = null;
 	function hluiApi() {
 		try {
 			if (typeof __scHLUI !== 'undefined' && __scHLUI) return __scHLUI;
@@ -1643,7 +1643,7 @@
 		} catch (e) { return null; }
 	}
 	function hluiInit() {
-		var h = hluiApi();
+		const h = hluiApi();
 		if (!h) return;
 		try {
 			hluiTab = h.Tab('sc-auto');
@@ -1655,8 +1655,8 @@
 		if (!force && S.ticks % 5 !== 0) return;
 		try {
 			if (hluiTab.state()) { hluiTab = null; return; }
-			var st = produce.state;
-			var lines = [
+			const st = produce.state;
+			const lines = [
 				{ text: 'sc-auto', tag: 'h2' },
 				{ text: '状態: ' + (S.running ? '実行中' : '停止') + ' / ticks: ' + S.ticks, tag: 'p', id: 'auto-status' },
 			];
@@ -1667,7 +1667,7 @@
 			} else {
 				lines.push({ text: 'produceState: 未取得', tag: 'p', id: 'auto-produce' });
 			}
-			var last = S.log.length ? S.log[S.log.length - 1] : null;
+			const last = S.log.length ? S.log[S.log.length - 1] : null;
 			lines.push({ text: '最新ログ: ' + (last ? last.at + ' ' + last.msg : 'なし'), tag: 'p', id: 'auto-log' });
 			hluiTab.writeUi(lines);
 		} catch (e) { /* noop */ }
@@ -1743,7 +1743,7 @@
 	}
 
 	// ------------------------------------------------------------ バッジ UI
-	var badge = null;
+	let badge = null;
 	function renderBadge() {
 		try {
 			if (!badge) {
