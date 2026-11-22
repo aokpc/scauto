@@ -641,10 +641,15 @@
 				const reads = [];
 				let allRead = true;
 				for (const e of skills) {
-					const a = attrOf(e);
-					if (a === null) { allRead = false; break; }
 					const d = await this.readCardDetail(e);
 					if (!d) { allRead = false; break; }
+					// 属性は手札アイコン (10001〜10003) から引くが、フェスの
+					// 10018 等アイコンだけでは分からない札がある。その場合は
+					// 詳細パネルの属性アイコンから補う。どちらでも分から
+					// なければ従来どおり読み全体を棄却する (このチェックで
+					// フェスの手札は詳細読みが丸ごと止まっていた)
+					const a = attrOf(e) || d.attr;
+					if (a === null) { allRead = false; break; }
 					let pv = this.gaugePreviews(snapNow());
 					// プレビューが選択に追いついていない (増加幅が負 = 前の
 					// 表示のまま) なら少し待って読み直し、それでも負なら
@@ -855,7 +860,7 @@
 		 * アピール」) / ステータス行 (「180」「50 + 10%」= 使用者の基礎
 		 * 能力値とバフ合計%) を取り出す。読めなければ null。
 		 * @param {ScSnapshot} snap
-		 * @returns {{name: string|null, multiplier: number, base: number, buff: number, effect: string|null}|null}
+		 * @returns {{name: string|null, multiplier: number, base: number, buff: number, effect: string|null, attr: number|null}|null}
 		 */
 		parseCardDetail(snap) {
 			const base = (snap.images || []).find(function (e) {
@@ -877,8 +882,14 @@
 				}
 				if (name === null) name = t.text;
 			});
+			let attr = null;
+			(snap.images || []).forEach(function (im) {
+				if (typeof im.path !== 'string' || im.path.indexOf(root + '/') !== 0) return;
+				const am = /skillcard_icon_status_(vocal|dance|visual)\.png/.exec(im.file || '');
+				if (am) attr = { vocal: 1, dance: 2, visual: 3 }[am[1]];
+			});
 			if (mult === null || baseVal === null) return null;
-			return { name: name, multiplier: mult, base: baseVal, buff: buff, effect: effect };
+			return { name: name, multiplier: mult, base: baseVal, buff: buff, effect: effect, attr: attr };
 		}
 		/**
 		 * 手札の札 (skillIcon ノード) をタップして詳細を読む。

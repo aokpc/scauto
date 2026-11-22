@@ -1418,4 +1418,58 @@ console.log('ok FE: フェス全観客札の合計スコア');
   console.log('ok FJ2: ターン表示中は待つ');
 }
 
+// FK. フェスの手札には 10001〜10003 以外のアイコン (10018 等) の札が
+//     混ざる。アイコンから属性が分からない札は詳細パネルの属性アイコン
+//     (skillcard_icon_status_*) から補い、詳細読みを止めない
+{
+  sandbox.__scBattle.config.gamemode = 0;
+  sandbox.__scBattle.config.cardDetail = true;
+  sandbox.__scBattle.config.stats = { vo: 100, da: 100, vi: 100 };
+  sandbox.__scBattle.config.trend = null;
+  util.mode = 2;
+  const cardDetailsFK = [
+    { name: 'ボーカルアピール', effect: 'Vocal3倍アピール', status: '100', attrIcon: 'skillcard_icon_status_vocal.png' },
+    { name: 'ダンスアピールIV', effect: 'Dance2.5倍アピール', status: '630', attrIcon: 'skillcard_icon_status_dance.png' },
+    { name: 'ビジュアルアピール', effect: 'Visual1倍アピール', status: '100', attrIcon: 'skillcard_icon_status_visual.png' },
+  ];
+  const detailSnapFK = () => {
+    const last = taps[taps.length - 1];
+    const idx = Math.round((last.x - 423.45) / 100);
+    const d = cardDetailsFK[idx];
+    return {
+      images: [
+        { file: 'skill_detail_base.png', path: '(render-hook root)/0/0/6/0/0/0/0', center: { x: 451, y: 210 }, bounds: { x: 305, y: 134, width: 292, height: 152 } },
+        { file: d.attrIcon, path: '(render-hook root)/0/0/6/0/0/4/0', center: { x: 527, y: 376 } },
+      ],
+      texts: [
+        { text: d.name, path: '(render-hook root)/0/0/6/0/0/2', center: { x: 381, y: 215 } },
+        { text: d.effect, path: '(render-hook root)/0/0/6/0/0/3', center: { x: 389, y: 238 } },
+        { text: d.status, path: '(render-hook root)/0/0/6/0/0/4/1', center: { x: 469, y: 154 } },
+      ],
+      coordinate: { logical: { width: 1136, height: 640 } },
+    };
+  };
+  sandbox.__scProbe.snapshotWithTree = detailSnapFK;
+  sandbox.__scProbe.snapshot = detailSnapFK;
+  taps.length = 0; runCalls.length = 0;
+  util.lastfail = Date.now() - 2000;
+  await drive(util.run1turn({
+    images: ICONS,
+    tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10018.png', 'active_skills/icon/10003.png']),
+  }));
+  // 計算式: Vo 100x3=300 / Da(10018) 630x2.5x2(Excellent)=3150 / Vi 100x1=100
+  assert.deepEqual(taps, [
+    { x: 423.45, y: 584.93 }, { x: 523.45, y: 584.93 }, { x: 623.45, y: 584.93 },
+    { x: 523.45, y: 584.93 }, // 勝ち札 (10018 の Da 札) の打ち直し
+    { x: 140, y: 220 },
+  ], 'FK: 10018 の札も詳細読みして選ぶ');
+  assert.equal(util.cardReads[0].attr, 2, 'FK: 属性は詳細パネルから補った');
+  assert.equal(util.cardReads[0].detail.name, 'ダンスアピールIV', 'FK: 詳細が読めている');
+  sandbox.__scBattle.config.cardDetail = false;
+  sandbox.__scBattle.config.stats = null;
+  sandbox.__scProbe.snapshot = keepSnap;
+  sandbox.__scProbe.snapshotWithTree = keepSnapTree;
+  console.log('ok FK: 未知アイコンの札は詳細の属性で読む');
+}
+
 console.log('BATTLE GATES TESTS PASSED');

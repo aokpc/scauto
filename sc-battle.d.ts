@@ -105,6 +105,8 @@ interface ScBattleCardDetail {
   buff: number;
   /** 倍率を含む効果文 (全観客/全審査員アピールの判定に使う) */
   effect: string | null;
+  /** 詳細パネルの属性アイコンから読んだ属性 (1=Vo / 2=Da / 3=Vi)。無ければ null */
+  attr: number | null;
 }
 
 /** フェスのコンサート画面から読んだ情報 (fesInfoFromSnap の戻り) */
