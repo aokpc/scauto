@@ -308,6 +308,21 @@
 			}
 
 			this.run1turn.locked = true;
+			// 演出オーバーレイ (パッシブスキルのカットイン / ターン
+			// 表示) が出ている間はゲーム側がタップを受け付けず、
+			// そのまま叩くと壊れる。演出が終わるまで待ち、終わった
+			// 時点のスナップで進める
+			if (this.overlayBlockingShown(snap)) {
+				const fresh = await this.waitOverlayEnd();
+				if (!fresh || !fresh.images.find(e => e.file.startsWith("active_skills/icon/1000")) ||
+					!treePath(fresh.tree, currentPaths().skillLayer).visible) {
+					this.lastfail = Date.now();
+					this.run1turn.locked = false;
+					blog('演出の終了を確認できず、このターンは見送る');
+					return;
+				}
+				snap = fresh;
+			}
 			for (let ji = 0; ji < 3; ji++) {
 				const gauge = treePath(snap.tree, pathOf(currentPaths().judgeGauge, ji));
 				this.state.judge[ji + 1].interesting = gauge.bounds.x > 0 ? gauge.bounds.width : 100
@@ -323,8 +338,7 @@
 				} else {
 					// 'la': 思い出の増加幅を先に読み、スキル札の増加幅と
 					// 合わせて LA の対象審査員と打ち手を skill 側で決める
-					// フェスでは思い出選択中もゲージの増加幅が出ない (実機で
-					// 確認: プレビュー幅は常に 0) ため、専用ルールで判定する
+					// フェスでは専用ルール (fesMemoryTarget) で判定する
 					const fesMem = config.gamemode === 1 ? this.fesMemoryTarget() : null;
 					if (fesMem !== null) {
 						if (await this.selectMemory()) {
@@ -344,6 +358,50 @@
 			}
 
 			this.run1turn.locked = false;
+		}
+		/**
+		 * パッシブスキルのカットイン演出が出ているか。演出中は
+		 * passive_skill_base_boke.png (ボケ背景) / _normal.png (帯) と
+		 * concert_flash_line.png の全画面オーバーレイが被さり、
+		 * ゲーム側がタップを受け付けない。
+		 * @param {ScSnapshot} snap
+		 */
+		passiveCutinShown(snap) {
+			return !!(snap && snap.images && snap.images.some(function (e) {
+				return e.file && e.file.indexOf('passive_skill_base') === 0;
+			}));
+		}
+		/**
+		 * ターン表示演出 (concert_turn_disp: 帯と星の全画面アニメ)
+		 * が出ているか。これも表示中はタップがブロックされる。
+		 * @param {ScSnapshot} snap
+		 */
+		turnDispShown(snap) {
+			return !!(snap && snap.images && snap.images.some(function (e) {
+				return (e.file && e.file.indexOf('concert_turn_disp') >= 0) ||
+					(e.path && e.path.indexOf('concert_turn_disp') >= 0);
+			}));
+		}
+		/**
+		 * タップをブロックする演出オーバーレイが出ているか
+		 * (パッシブカットイン / ターン表示)。
+		 * @param {ScSnapshot} snap
+		 */
+		overlayBlockingShown(snap) {
+			return this.passiveCutinShown(snap) || this.turnDispShown(snap);
+		}
+		/**
+		 * 演出オーバーレイが終わるまで待ち、終わった時点のスナップを
+		 * 返す。約 10 秒待っても終わらなければ null。
+		 * @returns {Promise<ScSnapshotWithTree|null>}
+		 */
+		async waitOverlayEnd() {
+			for (let i = 0; i < 50; i++) {
+				await sleep(200);
+				const snap = snapNow();
+				if (snap && !this.overlayBlockingShown(snap)) return snap;
+			}
+			return null;
 		}
 		/**
 		 * LA 可能な審査員のうち、流行順位が最も高い者を返す。config.trend

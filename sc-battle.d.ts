@@ -210,6 +210,10 @@ declare class BattleUtil {
   parseFesJudgeDetail(snap: ScSnapshot): ScBattleFesJudgeDetail | null;
   /** フェス専用の思い出発動判定。撃つなら対象の審査員番号、撃たないなら null */
   fesMemoryTarget(): number | null;
+  passiveCutinShown(snap: ScSnapshot): boolean;
+  turnDispShown(snap: ScSnapshot): boolean;
+  overlayBlockingShown(snap: ScSnapshot): boolean;
+  waitOverlayEnd(): Promise<ScSnapshotWithTree | null>;
   readJudgeInterests(): Promise<(ScBattleJudgeInfo | null)[] | null>;
   selectionShown(snap: ScSnapshot): boolean;
   waitSelected(): Promise<boolean>;
