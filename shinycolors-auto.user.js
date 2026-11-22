@@ -163,10 +163,10 @@
 		// ---- プロデュース自動化 (W.I.N.G. フローチャート実行)
 		produce: false,   // 有効 / 無効
 		mode: 2,         // 特化型: 1 vocal / 2 dance / 3 visual (ユーザーが指定。sc-battle と合わせる)
-		mentalTarget: { 1: 150, 2: 250, 3: 300, 4: 350 }, // メンタルがこれ未満ならラジオ
-		modeTarget: { 1: 100, 2: 250, 3: 400, 4: 550 }, // 特化がこれ未満なら特化
-		auditionMental: { 1: 150, 2: 250, 3: 300, 4: 350 }, // メンタルがこれ以下ならオーディションに行かない
-		spTarget: 30,    // SP がこれ未満ならトーク
+		mentalTarget: { 1: 250, 2: 300, 3: 300, 4: 300 }, // メンタルがこれ未満ならラジオ
+		modeTarget: { 1: 60, 2: 250, 3: 450, 4: 550 }, // 特化がこれ未満なら特化
+		auditionMental: { 1: 250, 2: 300, 3: 300, 4: 300 }, // メンタルがこれ以下ならオーディションに行かない
+		spTarget: 40,    // SP がこれ未満ならトーク
 		audition: true,  // 特化が流行 1 位の週はオーディションへ
 		trueEnd: false,  // True End 狙い: auditionPlan の週は条件なしでオーディションへ
 		// 行くべきオデのリスト [{ season, week }] (week はシーズン内の週 1..8)。
@@ -1344,13 +1344,13 @@
 			(st.facilities || []).forEach(function (f) { if (!fac && f.name === name) fac = f; });
 			if (!fac) return false;
 			let decided = false;
-			for (let attempt = 0; attempt < 2 && !decided; attempt++) {
+			for (let attempt = 0; attempt < 1 && !decided; attempt++) {
 				await __scProbe.tap(fac.center);
 				await sleepMs(400);
 				const stNow = this.produceState(__scProbe.snapshot());
 				if (stNow.selectedFacility === name) decided = true;
 				else blog('プロデュース: 選択中の施設が不一致 (意図: ' + name + ' / 実際: ' +
-					(stNow.selectedFacility || '不明') + ') → 施設タップからやり直し');
+					(stNow.selectedFacility || '不明') + ') → break');
 			}
 			if (!decided) {
 				blog('プロデュース: 選択中の施設を確認できず、決定ボタンは押さない');
