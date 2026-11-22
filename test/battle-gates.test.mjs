@@ -1317,4 +1317,105 @@ console.log('ok FE: フェス全観客札の合計スコア');
   console.log('ok FI: 増加幅が負なら読みを棄却');
 }
 
+// FJ. パッシブスキルのカットイン演出中はタップがブロックされるので、
+//     演出が終わるまで待ってから通常どおり打つ (彼の実機スナップ:
+//     passive_skill_base_normal.png + フラッシュラインのオーバーレイ)
+{
+  sandbox.__scBattle.config.gamemode = 0;
+  sandbox.__scBattle.config.cardDetail = true;
+  sandbox.__scBattle.config.stats = { vo: 100, da: 100, vi: 100 };
+  sandbox.__scBattle.config.trend = null;
+  util.mode = 2;
+  const cutinSnap = {
+    images: ICONS.concat([{ file: 'passive_skill_base_normal.png', path: '(render-hook root)/0/0/14/2', center: { x: 530, y: 450 } }]),
+    texts: [], tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+    coordinate: { logical: { width: 1136, height: 640 } },
+  };
+  assert.equal(util.passiveCutinShown(cutinSnap), true, 'FJ: カットインを検出する');
+  assert.equal(util.passiveCutinShown({ images: ICONS, texts: [] }), false, 'FJ: 通常画面はカットインではない');
+  const fullSnapFJ = {
+    images: ICONS, texts: [],
+    tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+    coordinate: { logical: { width: 1136, height: 640 } },
+  };
+  let pollsFJ = 0;
+  const gatedSnap = () => {
+    pollsFJ++;
+    if (pollsFJ <= 2) return cutinSnap;
+    const last = taps[taps.length - 1];
+    const isCardTap = !!last && last.y === 584.93 &&
+      [423.45, 523.45, 623.45].includes(last.x);
+    if (!isCardTap) return fullSnapFJ;
+    const d = detailSnap();
+    // 実機のスナップには手札アイコンも含まれる (detailSnap 単体は詳細のみ)
+    return Object.assign({}, d, { images: ICONS.concat(d.images) });
+  };
+  sandbox.__scProbe.snapshotWithTree = gatedSnap;
+  sandbox.__scProbe.snapshot = gatedSnap;
+  taps.length = 0; runCalls.length = 0;
+  util.lastfail = Date.now() - 2000;
+  await drive(util.run1turn(cutinSnap));
+  assert.ok(pollsFJ >= 3, 'FJ: 演出が終わるまで待った');
+  assert.deepEqual(taps, [
+    { x: 423.45, y: 584.93 }, { x: 523.45, y: 584.93 }, { x: 623.45, y: 584.93 },
+    { x: 423.45, y: 584.93 }, // 勝ち札 (Vo) の打ち直し
+    { x: 140, y: 220 },
+  ], 'FJ: 演出終了後に通常どおり打つ');
+  sandbox.__scBattle.config.cardDetail = false;
+  sandbox.__scBattle.config.stats = null;
+  sandbox.__scProbe.snapshot = keepSnap;
+  sandbox.__scProbe.snapshotWithTree = keepSnapTree;
+  console.log('ok FJ: カットイン中は待つ');
+}
+
+// FJ2. ターン表示演出 (concert_turn_disp) もタップをブロックするので
+//      同じく終わるまで待つ (彼の実機スナップ /fesMatchConcert)
+{
+  sandbox.__scBattle.config.gamemode = 0;
+  sandbox.__scBattle.config.cardDetail = true;
+  sandbox.__scBattle.config.stats = { vo: 100, da: 100, vi: 100 };
+  sandbox.__scBattle.config.trend = null;
+  util.mode = 2;
+  const turnDispSnap = {
+    images: ICONS.concat([{ file: 'ae/grade_fes/concert_turn_disp/images/band_base_pink.png', path: '(render-hook root)/0/0/13/0/0/0/0/0', center: { x: 511, y: 409 } }]),
+    texts: [], tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+    coordinate: { logical: { width: 1136, height: 640 } },
+  };
+  assert.equal(util.turnDispShown(turnDispSnap), true, 'FJ2: ターン表示を検出する');
+  assert.equal(util.overlayBlockingShown(turnDispSnap), true, 'FJ2: オーバーレイ判定');
+  assert.equal(util.overlayBlockingShown({ images: ICONS, texts: [] }), false, 'FJ2: 通常画面は素通り');
+  const fullSnapFJ2 = {
+    images: ICONS, texts: [],
+    tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+    coordinate: { logical: { width: 1136, height: 640 } },
+  };
+  let pollsFJ2 = 0;
+  const gatedSnap2 = () => {
+    pollsFJ2++;
+    if (pollsFJ2 <= 2) return turnDispSnap;
+    const last = taps[taps.length - 1];
+    const isCardTap = !!last && last.y === 584.93 &&
+      [423.45, 523.45, 623.45].includes(last.x);
+    if (!isCardTap) return fullSnapFJ2;
+    const d = detailSnap();
+    return Object.assign({}, d, { images: ICONS.concat(d.images) });
+  };
+  sandbox.__scProbe.snapshotWithTree = gatedSnap2;
+  sandbox.__scProbe.snapshot = gatedSnap2;
+  taps.length = 0; runCalls.length = 0;
+  util.lastfail = Date.now() - 2000;
+  await drive(util.run1turn(turnDispSnap));
+  assert.ok(pollsFJ2 >= 3, 'FJ2: 演出が終わるまで待った');
+  assert.deepEqual(taps, [
+    { x: 423.45, y: 584.93 }, { x: 523.45, y: 584.93 }, { x: 623.45, y: 584.93 },
+    { x: 423.45, y: 584.93 },
+    { x: 140, y: 220 },
+  ], 'FJ2: ターン表示の終了後に通常どおり打つ');
+  sandbox.__scBattle.config.cardDetail = false;
+  sandbox.__scBattle.config.stats = null;
+  sandbox.__scProbe.snapshot = keepSnap;
+  sandbox.__scProbe.snapshotWithTree = keepSnapTree;
+  console.log('ok FJ2: ターン表示中は待つ');
+}
+
 console.log('BATTLE GATES TESTS PASSED');
