@@ -213,6 +213,7 @@ declare class BattleUtil {
   readJudgeInterests(): Promise<(ScBattleJudgeInfo | null)[] | null>;
   selectionShown(snap: ScSnapshot): boolean;
   waitSelected(): Promise<boolean>;
+  waitCardSelected(): Promise<boolean>;
   /** 思い出の詳細テキスト「思い出アピール」が出るまで待つ (選択切替の競合対策) */
   waitMemorySelected(): Promise<boolean>;
   closeJudgeDetail(): Promise<boolean>;

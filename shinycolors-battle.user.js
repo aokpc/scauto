@@ -587,7 +587,17 @@
 					if (a === null) { allRead = false; break; }
 					const d = await this.readCardDetail(e);
 					if (!d) { allRead = false; break; }
-					const pv = this.gaugePreviews(snapNow());
+					let pv = this.gaugePreviews(snapNow());
+					// プレビューが選択に追いついていない (増加幅が負 = 前の
+					// 表示のまま) なら少し待って読み直し、それでも負なら
+					// この読みは壊れているのでフォールバックに倒す
+					if (pv && pv.some(function (p) { return p && p.increase < 0; })) {
+						await sleep(300);
+						pv = this.gaugePreviews(snapNow());
+						if (pv && pv.some(function (p) { return p && p.increase < 0; })) {
+							allRead = false; break;
+						}
+					}
 					reads.push({
 						e: e, attr: a, detail: d, previews: pv,
 						score: d.base * (1 + d.buff / 100) * d.multiplier * (a === target ? 2 : 1)
@@ -817,12 +827,16 @@
 		 * @param {ScTreeNode} iconNode skill() が集めた skillIcon ノード
 		 */
 		async readCardDetail(iconNode) {
-			await __scProbe.tap(bound2center(iconNode.bounds));
-			console.log("A");
-
-			if (!await this.waitSelected()) return null;
-			const snap = snapNow();
-			return snap ? this.parseCardDetail(snap) : null;
+			const pt = bound2center(iconNode.bounds);
+			for (let attempt = 0; attempt < 2; attempt++) {
+				await __scProbe.tap(pt);
+				console.log("A");
+				if (!await this.waitCardSelected()) continue;
+				const snap = snapNow();
+				const d = snap ? this.parseCardDetail(snap) : null;
+				if (d) return d;
+			}
+			return null;
 		}
 		/**
 		 * 審査員ゲージの現在幅とプレビュー幅を読む。ゲージ (interestingGauge)
@@ -862,12 +876,14 @@
 			return found ? out : null;
 		}
 		/**
-		 * フェス専用の思い出アピール発動判定。フェスでは思い出を
-		 * 選択しても審査員ゲージの増加幅 (プレビュー) が出ないため、
-		 * 'la' の増加幅判定では永遠に撃てない。そこで、思い出ゲージが
-		 * 100% のとき、いずれかの審査員のゲージが 50% 以上か、残り
-		 * 2 ターン以内なら撃つ (全審査員へのアピールポイントと行動
-		 * 評価 +500 を取り切る)。対象はゲージが最も進んでいる審査員
+		 * フェス専用の思い出アピール発動判定。思い出の選択画面にも
+		 * プレビューは出る (実機 fixture で増加幅が全て 0 だったのは
+		 * 思い出ゲージが溜まっていなかったためで、プレビュー自体は
+		 * ある)。ただしフェスでは思い出を「仕留め」以外でも撃つ価値
+		 * があるため、専用ルールで撃つ: 思い出ゲージが 100% のとき、
+		 * いずれかの審査員のゲージが 50% 以上か、残り 2 ターン以内
+		 * なら撃つ (全審査員へのアピールポイントと行動評価 +500 を
+		 * 取り切る)。対象はゲージが最も進んでいる審査員
 		 * (満杯に最も近く、その審査員のアピール特別ボーナスも得る)。
 		 * @returns {number|null} 対象の審査員番号。撃たないなら null
 		 */
@@ -1203,6 +1219,24 @@
 			for (let i = 0; i < 6; i++) {
 				const snap = snapNow();
 				if (snap && this.selectionShown(snap)) return true;
+				await sleep(150);
+			}
+			return false;
+		}
+		/**
+		 * 札タップ後にスキル詳細 (skill_detail_base.png) 自体が出るまで
+		 * 待つ (出なければ false)。汎用の waitSelected はターゲット矢印や
+		 * 前の札の詳細パネルが残っているだけでも通ってしまい、タップが
+		 * 効いていないのに前の札の詳細とプレビューを読み続けて壊れる
+		 * (増加幅が負になる等) ため、詳細読みではこちらで確認する。
+		 * @returns {Promise<boolean>}
+		 */
+		async waitCardSelected() {
+			for (let i = 0; i < 6; i++) {
+				const snap = snapNow();
+				if (snap && (snap.images || []).some(function (e) {
+					return e.file === 'skill_detail_base.png';
+				})) return true;
 				await sleep(150);
 			}
 			return false;

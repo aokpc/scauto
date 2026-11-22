@@ -579,7 +579,8 @@ await drive(util.run1turn({
   tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
 }));
 assert.deepEqual(taps, [
-  { x: 423.45, y: 584.93 }, // 詳細読みを試みて失敗
+  { x: 423.45, y: 584.93 }, // 詳細読みを試みる
+  { x: 423.45, y: 584.93 }, // 詳細が出ないので同じ札を打ち直し、それでも読めず失敗
   { x: 523.45, y: 584.93 }, // 従来経路で Da 札
   { x: 140, y: 220 },
 ], 'T: 詳細が読めなければ従来経路');
@@ -587,6 +588,40 @@ sandbox.__scBattle.config.cardDetail = false;
 sandbox.__scProbe.snapshot = keepSnap;
 sandbox.__scProbe.snapshotWithTree = keepSnapTree;
 console.log('ok T: 詳細読み失敗時はフォールバック');
+
+// FH. 札タップが効かず詳細が出ない場合、同じ札を打ち直してから読む。
+//     1 回目は矢印のみ (詳細ベース無し)、2 回目で詳細が出るケース
+sandbox.__scBattle.config.cardDetail = true;
+sandbox.__scBattle.config.stats = { vo: 100, da: 100, vi: 100 };
+sandbox.__scBattle.config.trend = null;
+let seenTapsFH = 0;
+let card1TapsFH = 0;
+const lateDetailSnap = () => {
+  while (seenTapsFH < taps.length) {
+    const t = taps[seenTapsFH++];
+    if (t.x === 423.45 && t.y === 584.93) card1TapsFH++;
+  }
+  return card1TapsFH >= 2 ? detailSnap() : arrowSnap();
+};
+sandbox.__scProbe.snapshotWithTree = lateDetailSnap;
+sandbox.__scProbe.snapshot = lateDetailSnap;
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn({
+  images: ICONS,
+  tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+}));
+assert.deepEqual(taps, [
+  { x: 423.45, y: 584.93 }, // 1 回目: 詳細が出ない
+  { x: 423.45, y: 584.93 }, // 打ち直しで詳細が出て読める
+  { x: 523.45, y: 584.93 }, { x: 623.45, y: 584.93 },
+  { x: 423.45, y: 584.93 }, // 勝ち札 (Vo) の打ち直し
+  { x: 140, y: 220 },
+], 'FH: 詳細が出なければ札を打ち直して読む');
+sandbox.__scBattle.config.cardDetail = false;
+sandbox.__scProbe.snapshot = keepSnap;
+sandbox.__scProbe.snapshotWithTree = keepSnapTree;
+console.log('ok FH: 詳細が出なければ札を打ち直す');
 
 // U. 審査員詳細: 在席中の審査員をタップして興味値の実数 (現在/最大) を読む
 sandbox.__scBattle.config.gamemode = 0;
@@ -1246,6 +1281,40 @@ console.log('ok FE: フェス全観客札の合計スコア');
   sandbox.__scProbe.tap = keepTapA;
   sandbox.__scProbe.snapshotWithTree = keepSnapTreeA;
   console.log('ok AA: デッキ取得リトライ');
+}
+
+// FI. 詳細は読めても増加幅が負 (プレビューが選択に追いついていない)
+//     なら少し待って読み直し、それでも負なら壊れた読みとして
+//     フォールバック (従来経路) に倒す
+{
+  sandbox.__scBattle.config.gamemode = 0;
+  sandbox.__scBattle.config.cardDetail = true;
+  sandbox.__scBattle.config.stats = { vo: 100, da: 500, vi: 100 };
+  sandbox.__scBattle.config.trend = null;
+  util.mode = 2;
+  const negSnap = () => {
+    const s = detailSnapZ();
+    s.tree = gaugeTreeZ({ 0: -5, 1: 0, 2: 0 });
+    return s;
+  };
+  sandbox.__scProbe.snapshotWithTree = negSnap;
+  sandbox.__scProbe.snapshot = negSnap;
+  taps.length = 0; runCalls.length = 0;
+  util.lastfail = Date.now() - 2000;
+  await drive(util.run1turn({
+    images: ICONS,
+    tree: buildTreeCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+  }));
+  assert.deepEqual(taps, [
+    { x: 423.45, y: 584.93 }, // 札詳細は読めたが増加幅が負で棄却
+    { x: 523.45, y: 584.93 }, // 従来経路で Da 札
+    { x: 140, y: 220 },
+  ], 'FI: 増加幅が負ならフォールバック');
+  sandbox.__scBattle.config.cardDetail = false;
+  sandbox.__scBattle.config.stats = null;
+  sandbox.__scProbe.snapshot = keepSnap;
+  sandbox.__scProbe.snapshotWithTree = keepSnapTree;
+  console.log('ok FI: 増加幅が負なら読みを棄却');
 }
 
 console.log('BATTLE GATES TESTS PASSED');

@@ -98,6 +98,7 @@ function makeWorld() {
   sandbox.__scAuto.config.produce = true;
   sandbox.__scAuto.config.modeTarget = { 1: 150, 2: 250, 3: 300, 4: 350 };
   sandbox.__scAuto.config.mentalTarget = { 1: 150, 2: 250, 3: 300, 4: 350 };
+  sandbox.__scAuto.config.auditionMental = { 1: 150, 2: 250, 3: 300, 4: 350 };
   world.auto = sandbox.__scAuto;
   world.status = () => sandbox.__scAuto.status();
   // while ループ方式: poll スリープ (pollMs=700) を 1 つ解放すると 1 tick
@@ -1057,34 +1058,32 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok AJ1: selectedFacility (詳細パネル base_N)');
 }
 {
-  // 選択がズレたまま (タップが効かない) なら施設タップを 1 回だけ
-  // やり直し (計 2 回)、決定ボタンは押さない
+  // 選択がズレたまま (タップが効かない) なら施設タップ 1 回のみ
+  // (再試行なし)、決定ボタンは押さない
   const w = makeWorld();
   w.auto.start();
   w.noSelectTimes = 99;
   w.currentSnap = loadFixture('produce-schedule.json');
   await w.tick(1);
-  for (let i = 0; i < 100 && w.taps.length < 2; i++) await flush(); // やり直しループの完了待ち
+  for (let i = 0; i < 100 && w.taps.length < 1; i++) await flush(); // 処理の完了待ち
   const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
-  assert.equal(w.taps.length, 2, 'AJ2: 施設タップ 2 回 (再試行 1 回) で打ち止め');
+  assert.equal(w.taps.length, 1, 'AJ2: 施設タップ 1 回のみ (再試行なし)');
   assert.ok(w.taps.every((t) => t && t.x === dance.center.x && t.y === dance.center.y), 'AJ2: 全部 danceLesson のタップ');
   assert.ok(!w.taps.includes('decisionButton'), 'AJ2: 決定ボタンは押さない');
   console.log('ok AJ2: 選択不一致なら決定しない');
 }
 {
-  // 1 回目のタップが効かず 2 回目で一致したら、決定まで進む
+  // 1 回目のタップで一致したら、決定まで進む
   const w = makeWorld();
   w.auto.start();
-  w.noSelectTimes = 1;
   w.currentSnap = loadFixture('produce-schedule.json');
   await w.tick(1);
-  for (let i = 0; i < 100 && w.taps.length < 3; i++) await flush(); // やり直しループの完了待ち
+  for (let i = 0; i < 100 && w.taps.length < 2; i++) await flush(); // 処理の完了待ち
   const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
-  assert.equal(w.taps.length, 3, 'AJ3: 施設タップ x2 + 決定');
-  assert.deepEqual(w.taps[0], dance.center, 'AJ3: 1 回目');
-  assert.deepEqual(w.taps[1], dance.center, 'AJ3: 2 回目 (やり直し)');
-  assert.equal(w.taps[2], 'decisionButton', 'AJ3: 一致後に決定');
-  console.log('ok AJ3: ズレたら施設タップからやり直し');
+  assert.equal(w.taps.length, 2, 'AJ3: 施設タップ + 決定');
+  assert.deepEqual(w.taps[0], dance.center, 'AJ3: 施設タップ');
+  assert.equal(w.taps[1], 'decisionButton', 'AJ3: 一致後に決定');
+  console.log('ok AJ3: 一致したら決定まで進む');
 }
 
 console.log('PRODUCE-AUTO TESTS PASSED');
