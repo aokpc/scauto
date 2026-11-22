@@ -1,11 +1,11 @@
-// __scAuto のプロデュース自動化 (W.I.N.G. フローチャート実行) の検証
+// sc-wing のプロデュース自動化 (W.I.N.G. フローチャート実行) の検証
 // 実スナップ (test/fixtures/) と、その加工フィクスチャで画面別アクションを確認する
 // node test/produce-auto.test.mjs
 import assert from 'node:assert';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const src = fs.readFileSync(new URL('../shinycolors-auto.user.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../shinycolors-wing.user.js', import.meta.url), 'utf8');
 const loadFixture = (name) =>
   JSON.parse(fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8'));
 
@@ -92,15 +92,13 @@ function makeWorld() {
   vm.runInContext(src, sandbox);
   // シナリオは特化 dance (mode=2) 前提で書かれている。ファイル側の既定値に
   // 依存しないようここで明示する (個別シナリオは start({ mode }) で上書き可)
-  sandbox.__scAuto.config.mode = 2;
+  sandbox.__scWing.config.mode = 2;
   // 閾値テーブルもファイル既定値に依存しないよう明示する (mode と同じ方針)
-  // produce も既定が false になった (開始は startAuto ツールが明示する) ので同様に固定
-  sandbox.__scAuto.config.produce = true;
-  sandbox.__scAuto.config.modeTarget = { 1: 150, 2: 250, 3: 300, 4: 350 };
-  sandbox.__scAuto.config.mentalTarget = { 1: 150, 2: 250, 3: 300, 4: 350 };
-  sandbox.__scAuto.config.auditionMental = { 1: 150, 2: 250, 3: 300, 4: 350 };
-  world.auto = sandbox.__scAuto;
-  world.status = () => sandbox.__scAuto.status();
+  sandbox.__scWing.config.modeTarget = { 1: 150, 2: 250, 3: 300, 4: 350 };
+  sandbox.__scWing.config.mentalTarget = { 1: 150, 2: 250, 3: 300, 4: 350 };
+  sandbox.__scWing.config.auditionMental = { 1: 150, 2: 250, 3: 300, 4: 350 };
+  world.auto = sandbox.__scWing;
+  world.status = () => sandbox.__scWing.status();
   // while ループ方式: poll スリープ (pollMs=700) を 1 つ解放すると 1 tick
   // 進む。tick 内の sleep (施設確認 400ms / 決定後 2000ms 等) は全て解放して
   // tick の完了まで進める (poll スリープだけは次の tick 用に残す)。

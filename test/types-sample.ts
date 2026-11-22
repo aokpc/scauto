@@ -98,18 +98,18 @@ void main;
 
 // ---- sc-auto.d.ts の利用サンプル ----
 const autoStatus: ScAutoStatus = __scAuto.status();
-const pst: ScProduceState = __scAuto.produceState();
+const pst: ScProduceState = __scWing.produceState();
 const fansLeft: number | null = pst.fansToQuota;
 const panelState: 'acquired' | 'ready' | 'blocked' | undefined =
   pst.skillBoard?.panels[0]?.state;
-__scAuto.config.auditionPlan = [{ season: 3, week: 1 }];
-const tree: ScSkillTree | null = __scAuto.produce.skillTree;
+__scWing.config.auditionPlan = [{ season: 3, week: 1 }];
+const tree: ScSkillTree | null = __scWing.produce.skillTree;
 const snapForPromise = __scProbe.snapshot();
 const weeks: number | null = snapForPromise
-  ? __scAuto.produce.promiseWeeksAhead(snapForPromise)
+  ? __scWing.produce.promiseWeeksAhead(snapForPromise)
   : null;
 const forgetRows: ScForgetRow[] | null = snapForPromise
-  ? __scAuto.produce.forgetSkillRows(snapForPromise)
+  ? __scWing.produce.forgetSkillRows(snapForPromise)
   : null;
 void autoStatus; void fansLeft; void panelState; void tree; void weeks;
 void forgetRows;

@@ -1,4 +1,4 @@
-// __scAuto.produceState() の検証: 実スナップショット 4 枚で確認する。
+// __scWing.produceState() の検証: 実スナップショット 4 枚で確認する。
 // node --test test/produce-state.test.mjs
 // スナップは test/fixtures/ のコピー (2026-11-16 取得・シーズン1週1) を使う。
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import vm from 'node:vm';
 
-const src = readFileSync(new URL('../shinycolors-auto.user.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../shinycolors-wing.user.js', import.meta.url), 'utf8');
 
 class El {
   constructor() { this.style = {}; this.children = []; }
@@ -37,8 +37,8 @@ sandbox.unsafeWindow = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(src, sandbox);
 
-const produceState = sandbox.__scAuto.produceState;
-assert.equal(typeof produceState, 'function', '__scAuto.produceState が公開されている');
+const produceState = sandbox.__scWing.produceState;
+assert.equal(typeof produceState, 'function', '__scWing.produceState が公開されている');
 
 function load(name) {
   return JSON.parse(readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8'));

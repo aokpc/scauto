@@ -1,0 +1,1480 @@
+// ==UserScript==
+// @name         sc-wing (ShinyColors W.I.N.G. produce automation via __scProbe) [template]
+// @namespace    local.sc-wing
+// @version      0.1.0
+// @description  __scProbe を使ってシャニマスのプロデュース (W.I.N.G.) を自動化
+// @match        https://shinycolors.enza.fun/*
+// @run-at       document-idle
+// @grant        none
+// ==/UserScript==
+
+/// <reference path="./sc-probe.d.ts" />
+/// <reference path="./sc-wing.d.ts" />
+
+(function () {
+	'use strict';
+	if (typeof unsafeWindow === "object") {
+		var window = unsafeWindow;
+	} else {
+		var window = globalThis.window;
+	}
+	// プロデュース関連の文脈。sc-auto が登録済みなら何もしない
+	// (二重登録防止)。sc-wing 単体でも動くよう、無いものだけ足す。
+	const WING_CONTEXTS = [
+		{
+			name: "battle",
+			conditions: [{ button: "passiveSkillListBase" }],
+			priority: -1
+		},
+		{
+			name: "produce",
+			conditions: [{ path: "/produce" }],
+			priority: 0
+		},
+		{
+			name: "produce-talk",
+			conditions: [{ path: "/produce" }, { or: [{ image: "images/event/text_frame/00" }, { button: "fast4Button" }, { textUnder: ["(render-hook root)/0/0/0/0/6/1/2"] }] }],
+			priority: 1
+		},
+		{
+			name: "produce-home",
+			conditions: [{ hasContext: "produce" }, { textUnder: ["(render-hook root)/0/0/0/0/0/2/22/3", "プロデュース"] }],
+			priority: 2
+		},
+		{
+			name: "produce-schedule",
+			conditions: [{ hasContext: "produce" }, { image: "action_table_action_button_1_no_gauge.png" }],
+			priority: 2
+		},
+		{
+			name: "produce-audition",
+			conditions: [{ hasContext: "produce" }, { image: "action_select_base_audition.png" }],
+			priority: 2
+		},
+		{
+			name: "produce-skillboard",
+			conditions: [{ hasContext: "produce" }, { image: "skill_panel_base.png" }],
+			priority: 3
+		}
+	];
+	if (Array.isArray(__scProbe.contexts)) {
+		const have = {};
+		__scProbe.contexts.forEach(function (c) { have[c.name] = true; });
+		WING_CONTEXTS.forEach(function (c) { if (!have[c.name]) __scProbe.contexts.push(c); });
+	} else {
+		__scProbe.contexts = WING_CONTEXTS.slice();
+	}
+
+	const VERSION = '0.1.0';
+
+	/** @type {ScWingConfig} */
+	const config = {
+		pollMs: 700,     // snapshot を取る間隔
+		maxMinutes: 30,  // ハードリミット (分)。過ぎたら自動停止
+		mode: 2,         // 特化型: 1 vocal / 2 dance / 3 visual (ユーザーが指定。sc-battle と合わせる)
+		mentalTarget: { 1: 250, 2: 300, 3: 300, 4: 300 }, // メンタルがこれ未満ならラジオ
+		modeTarget: { 1: 60, 2: 250, 3: 450, 4: 550 }, // 特化がこれ未満なら特化
+		auditionMental: { 1: 250, 2: 300, 3: 300, 4: 300 }, // メンタルがこれ以下ならオーディションに行かない
+		spTarget: 40,    // SP がこれ未満ならトーク
+		audition: true,  // 特化が流行 1 位の週はオーディションへ
+		trueEnd: false,  // True End 狙い: auditionPlan の週は条件なしでオーディションへ
+		// 行くべきオデのリスト [{ season, week }] (week はシーズン内の週 1..8)。
+		// 攻略情報 (Wiki TrueEnd攻略 / ぜおん氏チャート) からの既定値:
+		// S2 は +1万を1回、S3 は +4万 (1〜2週) と +5万×2、S4 は +10万×2 と +5万×2。
+		// 週指定がガイドに無いものは間隔を空けて配置した (編集可)。
+		auditionPlan: [
+			{ season: 2, week: 6 }, // +1万「夕方ワイドアイドル一番！」
+			{ season: 3, week: 1 }, // +4万「SPOT LIGHTのせいにして…」
+			{ season: 3, week: 4 }, // +5万「踊っていいとも？増刊号」
+			{ season: 3, week: 7 }, // +5万「踊っていいとも？増刊号」
+			{ season: 4, week: 2 }, // +10万「THE LEGEND」
+			{ season: 4, week: 4 }, // +10万「THE LEGEND」
+			{ season: 4, week: 6 }, // +5万「オールアイドル感謝FESTIVAL」
+			{ season: 4, week: 7 }, // +5万「オールアイドル感謝FESTIVAL」
+		],
+		skill: true,     // SP が貯まったら振り返りでパネル取得
+		skillSp: 50,     // 振り返りに行く SP の目安
+	};
+
+	/** @type {ScWingState} */
+	const S = {
+		running: false,
+		loopGen: 0,      // ループ世代 (start/stop で増やし、古いループを終了させる)
+		startedAt: 0,
+		ticks: 0,
+		log: [],         // {at, msg} 直近100件
+		stopReason: null,
+	};
+
+	function now() { return Date.now(); }
+	function sleepMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+	function ts() { return new Date().toTimeString().slice(0, 8); }
+	const console = __scProbe.getConsole();
+	function blog(msg) {
+		S.log.push({ at: ts(), msg: msg });
+		if (S.log.length > 100) S.log.shift();
+		try { console.log('[sc-wing]', msg); } catch (e) { /* noop */ }
+		renderBadge();
+	}
+
+	function probe() {
+		const p = window.__scProbe;
+		return (p && typeof p.snapshot === 'function' &&
+			typeof p.tap === 'function') ? p : null;
+	}
+
+	// コミュの選択肢 (select_frame) を {text, center} で取り出す。
+	// sc-auto の TalkDb.choices と同じ抽出 (約束の辞退判定で使う)。
+	/**
+	 * @param {ScSnapshot} snap
+	 * @returns {ScTalkChoice[]}
+	 */
+	function talkChoices(snap) {
+		const out = [];
+		const btns = (snap && snap.buttons) || [];
+		for (let i = 0; i < btns.length; i++) {
+			const b = btns[i];
+			if (b.texture && b.texture.indexOf('images/event/select_frame/') === 0 &&
+				b.labels && b.labels.length && b.center) {
+				out.push({ text: b.labels[0], center: b.center });
+			}
+		}
+		return out;
+	}
+
+	// ------------------------------------------------------------ プロデュース自動化
+	// 攻略情報 (W.I.N.G.編) をフローチャートにして実行する。
+	//
+	//   ※ どの画面でも、ガイダンス (produce_guidance のマスク付き推奨表示:
+	//      recommend_*.png + to_*_button.png) が出ていたら最優先でそのボタン
+	//      を押す。他のボタンはマスクで押せない (回避不可能)。
+	//      残り1週でファン数未達の時は、この強制イベントに乗る
+	//      (例: recommend_audition → recommend_reflection)。
+	//   [ホーム] ── restPending ──→ btnRest (休む)
+	//      │
+	//      ├─ SP が skillSp 以上 & 今週まだ振り返り未訪問 ─→ reflectionButton
+	//      └─ produceButton ─→ [スケジュール]
+	//                              ├─ トラブル率 > 8% ─→ 戻る (restPending を立ててホームで休む)
+	//                              ├─ シーズン 2 以降 & 特化 (mode) が流行 1 位
+	//                              │     & ノルマ未達 & メンタル > オーディション条件
+	//                              │     (auditionMental) ─→ オーディションタブ
+	//                              │     ─→ [オーディション]
+	//                              │            出場前に SP が skillSp 以上 & 今週まだなら
+	//                              │            このタブの振り返りボタン
+	//                              │            (skillBoardControllButton) でスキル取得
+	//                              │            未開放でなく条件を満たす最高レベルに決定で出場
+	//                              │            (カルーセルは arrowNext で送る)
+	//                              └─ 施設候補 (特化レッスン / ラジオ / トーク) の中から
+	//                                   サポート配置数が最大の施設を優先し、同数なら
+	//                                   必要度順 (特化 < modeTarget → 特化、
+	//                                   メンタル < mentalTarget → ラジオ、
+	//                                   全て満たせばトーク)
+	//                                   ※ 雑誌には行かない (ファンはオーディションで稼ぐ)
+	//                                   └─ 施設タップ → decisionButton で実行
+	//   [スキルボード] 取得可能パネルを優先順でタップして選択 (序盤: 特化ライブ >
+	//      上限UP / 中盤以降: 上限UP > 特化ライブ > 他ライブ > パッシブ) →
+	//      acquireButton (習得する)。ライブスキルが4つ埋まっていると
+	//      「忘れるスキルを選択」ダイアログが出るので、mode 以外の属性の
+	//      スキルを選ぶ (無ければ属性なし、それも無ければ取得をキャンセル)。
+	//      取得できるものが無ければ backButton で戻る。
+	//   コミュ・選択肢・OK/次へ・バトルはセミオート側 (tick 前段) が処理する。
+	//
+	// state は「立ち寄った4画面の最新 snap」を保持して produceState に
+	// マージさせることで更新する (画面ごとに読める項目が違うため)。
+	// 例: トラブル率はスケジュールで、流行はホーム/オデで、SP はボードで読む。
+	// プロデュース関連の実装クラス。生成したインスタンスを produce として
+	// 公開する (__scWing.produce / __scWing.produceState)。
+	/** W.I.N.G. プロデュース自動化の実装クラス (型は sc-auto.d.ts) */
+	class Produce {
+		static FAN_QUOTA = { 1: 1000, 2: 10000, 3: 50000, 4: 100000 };
+		static FACILITY_BY_TEXTURE = {
+			1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson',
+			4: 'radioWork', 5: 'talkWork', 6: 'magazineWork',
+		};
+
+		constructor() {
+			// 立ち寄った4画面の最新 snap を保持し、produceState にマージして state 更新する
+			this.snaps = { home: null, schedule: null, audition: null, skillboard: null };
+			/** @type {ScProduceState | null} */
+			this.state = null;          // 直近のマージ済み produceState
+			this.lastActTick = -99;     // 最後にプロデュース操作をした tick (連続タップ防止)
+			this.restPending = false;   // トラブル率 > 8 を見たのでホームで休む
+			this.auditionWeekKey = null; // オーディション実施/見送り済みの週 (season:weeksLeft)
+			this.auditionSwipes = 0;
+			this.skillWeekKey = null;   // 振り返り訪問済みの週
+			this.finalsReflected = false;   // 決勝期間で振り返り済みか (バトル開始でリセット)
+			this.auditionSkillWeek = null;   // オデ前の振り返りを実施した週
+			/** @type {ScSkillTree | null} */
+			this.skillTree = null;      // スキルボードの依存グラフ (buildSkillTree が保存)
+			this.boardZoomed = false;   // このボード訪問で縮小ボタンを押したか
+			/** @type {{ season: number | null, status: ScProduceStatus | null } | null} */
+			this.lastSeason = null;     // 前シーズンの番号 (シーズン替わり時に保持)
+		}
+
+		// ---- 状態読み取り (produceState) ----
+		// W.I.N.G. プロデュース画面の状態読み取り。produceState(snap) または
+		// produceState([snap, ...]) で複数画面をマージできる。引数なしなら
+		// snapshot() を取る。画面ごとに読める項目だけを返し、無い項目は null / []。
+		// 例外は投げない。
+		// ユーザー確定ルール (2026-11-16):
+		//  - 施設名は action_table_action_button_N_no_gauge.png の番号で同定:
+		//    1=vocal, 2=dance, 3=visual, 4=radio, 5=talk, 6=雑誌
+		//  - ヘッダー数値はファンノルマまでの残り: fans = quota[season] - headerNumber
+		//    ノルマ: S1 1,000 / S2 10,000 / S3 50,000 / S4 100,000
+		//  - 体力ゲージは読まない: トラブル率で判断し、8% を超えたら休む
+		//    (stamina フィールドは意図的に無い)
+		//  - 増加量表示 (+2000 等のダミー) は使わない。現在値のみ。
+		/**
+		 * @param {ScSnapshot | ScSnapshot[] | null} [snapOrSnaps]
+		 * @returns {ScProduceState}
+		 */
+		produceState(snapOrSnaps) {
+			if (snapOrSnaps === undefined) {
+				const p = probe();
+				snapOrSnaps = p ? p.snapshot() : null;
+			}
+			const snaps = Array.isArray(snapOrSnaps) ? snapOrSnaps : [snapOrSnaps];
+			const out = {
+				season: null, weeksLeft: null, idolRank: null,
+				tension: null, // { grade: 's', level: 3 }
+				memoryLevel: null, memoryNext: null,
+				trend: null, // ['da','vo','vi'] (1位→3位)
+				finals: null, // 'semifinal' | 'final' (決勝期間は produceButton のタグ画像から判定)
+				promise: null, // { target, screen: 'home'|'schedule' } 約束の履行対象 (マーカーから判定)
+				headerNumber: null, // 今シーズンのファンノルマまでの残り (ユーザー確定)
+				fanQuota: null, // シーズンのファンノルマ
+				fans: null, // fanQuota − headerNumber (ホーム画面でも導ける)
+				fansToQuota: null, // ノルマまでの残り (fanQuota − 現在のファン数)
+				// 体力ゲージは読まない (ユーザーの方針 2026-11-16)。
+				// 代わりに troubleRate で判断し、8% を超えたら休む。stamina フィールド無し。
+				status: null, // { vo, da, vi, me, sp, fan }
+				troubleRate: null,
+				facilities: [], // { slot, name, center, supports: [{id, bond|null}], promise }
+				selectedFacility: null, // 選択中の施設名 (詳細パネルの action_table_base_N から判定)
+				noticeBalloon: false, // icon_notice_balloon.png の有無 (意味は未確定)
+				detailBond: null, // 選択中施設の詳細パネルの絆ゲージ (施設は selectedFacility で対応付け)
+				auditions: [], // { banner, level, condition, recommended: null, locked, visible, center }
+				skillBoard: null, // { sp, panels: [{ type, icon, iconId, cost, gold, locked, white, center, onScreen }] }
+				screens: [],
+				warnings: [],
+			};
+			if (!snaps || !snaps.length) { out.warnings.push('snapshot がありません'); return out; }
+
+			snaps.forEach(function (snap) {
+				if (!snap || typeof snap !== 'object') return;
+				const texts = Array.isArray(snap.texts) ? snap.texts : [];
+				const images = Array.isArray(snap.images) ? snap.images : [];
+				const buttons = Array.isArray(snap.buttons) ? snap.buttons : [];
+
+				// ---- 共通ヘルパー ----
+				// ゲームの数値表記は 1,000 以上でカンマ付きになる (例: ファン数 "12,345")。
+				// カンマを許容しないと Fan が読めず status が丸ごと null になる。
+				function isDigitText(t) { return t && typeof t.text === 'string' && /^\d[\d,]*$/.test(t.text.trim()); }
+				function parseDigitText(s) { return parseInt(String(s).trim().replace(/,/g, ''), 10); }
+				function findText(re) {
+					for (let i = 0; i < texts.length; i++) {
+						const m = typeof texts[i].text === 'string' && texts[i].text.match(re);
+						if (m) return { entry: texts[i], match: m };
+					}
+					return null;
+				}
+				function findImage(re) {
+					for (let i = 0; i < images.length; i++) {
+						if (typeof images[i].file === 'string' && re.test(images[i].file)) return images[i];
+					}
+					return null;
+				}
+				function nearestDigitText(x, y, dxMin, dxMax, dyMax) {
+					let best = null; let bestD = Infinity;
+					texts.forEach(function (t) {
+						if (!isDigitText(t) || !t.center) return;
+						const dx = t.center.x - x; const dy = t.center.y - y;
+						if (dx < dxMin || dx > dxMax || Math.abs(dy) > dyMax) return;
+						const d = Math.abs(dx) + Math.abs(dy);
+						if (d < bestD) { bestD = d; best = t; }
+					});
+					return best ? parseDigitText(best.text) : null;
+				}
+
+				// ---- プロデュースホーム ----
+				// シーズン/週/ヘッダーは全プロデュース画面共通のヘッダー領域に出る。
+				// 画面種別の判定はホーム固有の要素 (流行画像 / produceButton) で行う。
+				if (findImage(/^produce_top_trend_[a-z_]+\.png$/) &&
+					buttons.some(function (b) { return b.name === 'produceButton'; })) {
+					markScreen('home');
+				}
+				const season = findText(/^シーズン\s*(\d+)/);
+				if (season) { out.season = parseInt(season.match[1], 10); }
+				// 決勝期間は produceButton 自体が準決勝/決勝の入口になり、タグ画像が付く
+				// (produce_top_btn_tag_final.png / _text_final.png、準決勝も同じ位置)。
+				// 判定はラベル (text) を優先する: タグは装飾で、準決勝でも final の
+				// 可能性があるため (準決勝の実サンプルは未取得)。
+				const finalsImg = findImage(/^produce_top_btn_text_(semi_?final|final)\.png$/) ||
+					findImage(/^produce_top_btn_tag_(semi_?final|final)\.png$/);
+				if (finalsImg) out.finals = /semi/.test(finalsImg.file) ? 'semifinal' : 'final';
+				// 約束マーカー (ホーム): icon_promise_l.png は履行週にだけ出て、履行対象の
+				// ボタンに重なる (休み→btnRest、レッスン→produceButton)。子インデックスは
+				// 一定しないので画像で探し、重なり面積が最大のボタンを対象とする。
+				const promiseImg = findImage(/^icon_promise_l\.png$/);
+				if (promiseImg && promiseImg.bounds &&
+					(!out.promise || out.promise.screen !== 'schedule')) {
+					let pBest = null; let pArea = 0;
+					buttons.forEach(function (b) {
+						if (!b || !b.bounds) return;
+						if (b.name !== 'produceButton' && b.name !== 'btnRest' &&
+							b.name !== 'reflectionButton') return;
+						const ox = Math.min(promiseImg.bounds.x + promiseImg.bounds.width,
+							b.bounds.x + b.bounds.width) - Math.max(promiseImg.bounds.x, b.bounds.x);
+						const oy = Math.min(promiseImg.bounds.y + promiseImg.bounds.height,
+							b.bounds.y + b.bounds.height) - Math.max(promiseImg.bounds.y, b.bounds.y);
+						if (ox > 0 && oy > 0 && ox * oy > pArea) { pArea = ox * oy; pBest = b.name; }
+					});
+					if (pBest) out.promise = { target: pBest, screen: 'home' };
+				}
+				const weekImg = findImage(/^text_week_(\d+)\.png$/);
+				if (weekImg) { out.weeksLeft = parseInt(weekImg.file.match(/^text_week_(\d+)\.png$/)[1], 10); }
+				const rankImg = findImage(/^icon_idol_rank_([a-z])\.png$/);
+				if (rankImg) out.idolRank = rankImg.file.match(/^icon_idol_rank_([a-z])\.png$/)[1];
+				const tensionImg = findImage(/^icon_tension_([a-z])_(\d+)\.png$/);
+				if (tensionImg) {
+					const tm = tensionImg.file.match(/^icon_tension_([a-z])_(\d+)\.png$/);
+					out.tension = { grade: tm[1], level: parseInt(tm[2], 10) };
+				}
+				const memImg = findImage(/^text_memory_appeal_level_(\d+)\.png$/);
+				if (memImg) out.memoryLevel = parseInt(memImg.file.match(/^text_memory_appeal_level_(\d+)\.png$/)[1], 10);
+				const ato = findText(/^あと$/);
+				if (ato && ato.entry.center) {
+					const nx = nearestDigitText(ato.entry.center.x, ato.entry.center.y, 0, 60, 10);
+					if (nx !== null) out.memoryNext = nx;
+				}
+				const trendImg = findImage(/^produce_top_trend_([a-z_]+)\.png$/);
+				if (trendImg) {
+					out.trend = trendImg.file.match(/^produce_top_trend_([a-z_]+)\.png$/)[1].split('_');
+				}
+				let headerNum = null;
+				texts.forEach(function (t) {
+					// ヘッダー数値は bounds 高さ 34。スキル画面のコスト文字 (高さ ~20) が
+					// 同じ領域に入ることがあるので高さで区別する。
+					if (isDigitText(t) && t.center && t.center.y < 70 && t.center.x > 700 && t.center.x < 850 &&
+						t.bounds && t.bounds.height >= 30) {
+						headerNum = parseDigitText(t.text);
+					}
+				});
+				if (headerNum !== null) out.headerNumber = headerNum;
+				// 体力ゲージは読まない (ユーザーの方針 2026-11-16)。
+				// 代わりにトラブル率で判断し、8% を超えたら休む。
+				// stamina フィールドは意図的に無し。troubleRate がその代理。
+
+				// ---- ステータスパネル (行動選択画面) ----
+				// icon_status_vocal/dance/visual/mental/sp/fan.png の右隣の数値が現在値。
+				// 増加量 (+21 等) は別行・別アイコン配置なので混ざらない。
+				const statusKeys = [
+					['vocal', 'vo'], ['dance', 'da'], ['visual', 'vi'],
+					['mental', 'me'], ['sp', 'sp'], ['fan', 'fan'],
+				];
+				const status = {}; let statusFound = 0;
+				statusKeys.forEach(function (kv) {
+					// 同名アイコンが複数ある画面がある (オーディション一覧では各エントリーの
+					// 推奨パラメータ欄にも icon_status_* が並ぶ)。右隣に数値テキストを持つ
+					// ものを1つ選ぶ。カルーセルの推奨欄は '---' しか無いので拾われない。
+					const icons = images.filter(function (im) {
+						return typeof im.file === 'string' &&
+							new RegExp('^icon_status_' + kv[0] + '\\.png$').test(im.file);
+					});
+					for (let j = 0; j < icons.length; j++) {
+						const icon = icons[j];
+						if (!icon.center) continue;
+						// fan の値はアイコンから約 141px 右 (他は約 76px)。dxMax は 160 まで許す。
+						// 増加量テキストは別行 (dy 約 -45) なので dyMax 15 で混ざらない。
+						const v = nearestDigitText(icon.center.x, icon.center.y, 0, 160, 15);
+						if (v !== null) { status[kv[1]] = v; statusFound++; break; }
+					}
+				});
+				if (statusFound === 6) { out.status = status; markScreen('schedule'); }
+				const troubleBase = findImage(/^trouble_rate_base\.png$/);
+				if (troubleBase && troubleBase.center) {
+					const tr = nearestDigitText(troubleBase.center.x, troubleBase.center.y, -60, 60, 40);
+					if (tr !== null) out.troubleRate = tr;
+				}
+
+				// ---- 施設 (行動選択・レッスン/お仕事タブ) ----
+				// スロットボタン 6 個は y 約 460〜490 の横並び。path の /3/N がスロット番号。
+				const slotBtns = buttons.filter(function (b) {
+					return b && b.center && b.center.y >= 400 && b.center.y <= 550 &&
+						b.center.x >= 250 && b.center.x <= 1100 &&
+						(typeof b.name === 'string' || (typeof b.path === 'string' && /\/3\/\d+$/.test(b.path)));
+				}).sort(function (a, b) { return a.center.x - b.center.x; });
+				if (slotBtns.length === 6) {
+					markScreen('schedule');
+					out.facilities = slotBtns.map(function (b, i) {
+						let slot = i;
+						const pm = typeof b.path === 'string' && b.path.match(/\/3\/(\d+)$/);
+						if (pm) slot = parseInt(pm[1], 10);
+						// 施設名はテクスチャ番号で同定 (ユーザー確定ルール)。
+						// action_table_action_button_N_no_gauge.png がスロット中心と同 x にある。
+						let name = (typeof b.name === 'string' ? b.name : null);
+						let texNum = null;
+						images.forEach(function (im) {
+							const tm = typeof im.file === 'string' &&
+								im.file.match(/^action_table_action_button_(\d+)_no_gauge\.png$/);
+							if (tm && im.center && Math.abs(im.center.x - b.center.x) < 30 &&
+								Math.abs(im.center.y - b.center.y) < 60) {
+								texNum = parseInt(tm[1], 10);
+							}
+						});
+						if (texNum !== null && Produce.FACILITY_BY_TEXTURE[texNum]) name = Produce.FACILITY_BY_TEXTURE[texNum];
+						const supports = [];
+						images.forEach(function (im) {
+							const m = typeof im.file === 'string' && im.file.match(/^images\/content\/characters\/icon_circle\/(\d+)\.png$/);
+							if (!m || !im.center) return;
+							if (Math.abs(im.center.x - b.center.x) > 73 || im.center.y < b.center.y) return;
+							let bond = null;
+							images.forEach(function (g) {
+								const gm = typeof g.file === 'string' && g.file.match(/^friendship_gage_(\d+)_s\.png$/);
+								if (gm && g.center && Math.abs(g.center.x - im.center.x) < 30 && Math.abs(g.center.y - im.center.y) < 30) {
+									bond = parseInt(gm[1], 10);
+								}
+							});
+							supports.push({ id: parseInt(m[1], 10), bond: bond });
+						});
+						supports.sort(function (a, b2) { return a.id - b2.id; });
+						// 約束マーカー (スケジュール): promise_icon_s.png が履行対象の施設
+						// ボタンのサブツリー内・左上に出る (タブ左端の同画像は対象外)。
+						const promised = images.some(function (im) {
+							if (im.file !== 'promise_icon_s.png') return false;
+							if (typeof im.path === 'string' && typeof b.path === 'string' &&
+								im.path.indexOf(b.path + '/') === 0) return true;
+							if (!im.center) return false;
+							const pdx = im.center.x - b.center.x; const pdy = im.center.y - b.center.y;
+							return pdx >= -110 && pdx <= 0 && pdy >= -90 && pdy <= 0;
+						});
+						return { slot: slot, name: name, texture: texNum, center: b.center, supports: supports, promise: promised };
+					});
+					const promisedFac = out.facilities.filter(function (f) { return f.promise; })[0];
+					if (promisedFac) out.promise = { target: promisedFac.name, screen: 'schedule' };
+					out.noticeBalloon = !!findImage(/^icon_notice_balloon\.png$/);
+					const detailGage = findImage(/^friendship_gage_(\d+)\.png$/);
+					if (detailGage) out.detailBond = parseInt(detailGage.file.match(/^friendship_gage_(\d+)\.png$/)[1], 10);
+					// 選択中の施設は詳細パネルの土台テクスチャ番号で同定する
+					// (実サンプルで確認: Vi 選択中は action_table_base_3.png、
+					// 未タップの初期表示は base_1)。
+					const detailBase = findImage(/^action_table_base_(\d+)\.png$/);
+					if (detailBase) {
+						const selNum = parseInt(detailBase.file.match(/^action_table_base_(\d+)\.png$/)[1], 10);
+						if (Produce.FACILITY_BY_TEXTURE[selNum]) out.selectedFacility = Produce.FACILITY_BY_TEXTURE[selNum];
+					}
+				}
+
+				// ---- オーディション一覧 ----
+				// バナー 4 枚はカルーセルで画面外にも並ぶ (x>1136)。1 枚のスナップから全件読める。
+				const banners = images.filter(function (im) {
+					return typeof im.file === 'string' &&
+						/^images\/content\/produce_auditions\/banner\/(\d+)\.jpg$/.test(im.file);
+				}).sort(function (a, b) { return a.center.x - b.center.x; });
+				if (banners.length) {
+					markScreen('audition');
+					out.auditions = banners.map(function (bn) {
+						const num = parseInt(bn.file.match(/banner\/(\d+)\.jpg$/)[1], 10);
+						const bx = bn.center.x; const by = bn.center.y;
+						let level = null; let condition = null; let recCount = 0;
+						texts.forEach(function (t) {
+							if (!t.center) return;
+							const dx = t.center.x - bx; const dy = t.center.y - by;
+							if (isDigitText(t) && dx >= 150 && dx <= 400 && dy >= -30 && dy <= 60) {
+								level = parseDigitText(t.text);
+							}
+							if (typeof t.text === 'string' && t.text.indexOf('アイドルランク') !== -1 &&
+								dx >= 200 && dx <= 400 && dy >= -60 && dy <= 30) {
+								condition = t.text;
+							}
+							if (t.text === '---' && dx >= 0 && dx <= 400 && dy >= 80 && dy <= 160) recCount++;
+						});
+						// 未開放のエントリには audition_content_base_mask.png と
+						// rule_dialog (出場条件の説明) が付く (実機確認: banner 004)
+						const parent = bn.path ? bn.path.slice(0, bn.path.lastIndexOf('/')) : '';
+						const locked = images.some(function (im) {
+							return im.file === 'audition_content_base_mask.png' && parent &&
+								im.path && im.path.indexOf(parent + '/') === 0;
+						});
+						return {
+							banner: num, level: level, condition: condition,
+							recommended: null, // 推奨パラメータは '---' で読めない (recCount: 4 件確認)
+							locked: locked, // 未開放 (マスク + ルールダイアログ付き)
+							visible: bx >= 0 && bx <= 1136 && by >= 0 && by <= 640,
+							center: bn.center,
+						};
+					});
+					// 流行は trend_icon の x 順 (ホームのファイル名順と一致)
+					const trendIcons = images.filter(function (im) {
+						return typeof im.file === 'string' && /^trend_icon_(dance|vocal|visual)\.png$/.test(im.file);
+					}).sort(function (a, b) { return a.center.x - b.center.x; });
+					if (trendIcons.length === 3) {
+						const map = { dance: 'da', vocal: 'vo', visual: 'vi' };
+						out.trend = trendIcons.map(function (im) {
+							return map[im.file.match(/^trend_icon_(dance|vocal|visual)\.png$/)[1]];
+						});
+					}
+				}
+
+				// ---- スキルボード (振り返り) ----
+				const bases = images.filter(function (im) {
+					return im.file === 'skill_panel_base.png' || im.file === 'skill_panel_base_gold.png';
+				});
+				if (bases.length) {
+					markScreen('skill');
+					const spIcon = findImage(/^icon_status_sp\.png$/);
+					let sp = null;
+					if (spIcon && spIcon.center) sp = nearestDigitText(spIcon.center.x, spIcon.center.y, 0, 150, 12);
+					const panels = bases.map(function (base) {
+						const c = base.center;
+						let icon = null;
+						images.forEach(function (im) {
+							if (typeof im.file === 'string' && /skills\/icon\//.test(im.file) && im.center &&
+								Math.abs(im.center.x - c.x) < 30 && Math.abs(im.center.y - c.y) < 30) icon = im;
+						});
+						let type = null; let iconId = null;
+						if (icon) {
+							const im2 = icon.file.match(/^(active|passive|limit_break)_skills\/icon\/(\d+)\.png$/);
+							if (im2) {
+								type = im2[1] === 'active' ? 'live' : im2[1] === 'passive' ? 'passive' : 'limit';
+								iconId = parseInt(im2[2], 10);
+							}
+						}
+						let cost = null; let bestCostD = Infinity;
+						texts.forEach(function (t) {
+							if (isDigitText(t) && t.center) {
+								// コストはパネル中心の右下 (+13px, +30px 付近)。最も近いものを1つだけ取る。
+								// 隣の SP 表示 '0' (左側) を拾わないよう dx >= 0 に限定する。
+								const cdx = t.center.x - c.x; const cdy = t.center.y - c.y;
+								if (cdx >= 0 && cdx <= 30 && cdy >= 10 && cdy <= 60) {
+									const d = cdx + cdy;
+									if (d < bestCostD) { bestCostD = d; cost = parseDigitText(t.text); }
+								}
+							}
+						});
+						function nearFile(re) {
+							return images.some(function (im) {
+								return typeof im.file === 'string' && re.test(im.file) && im.center &&
+									Math.abs(im.center.x - c.x) < 5 && Math.abs(im.center.y - c.y) < 5;
+							});
+						}
+						const isGray = nearFile(/^layer_skill_panel_gray\.png$/);
+						const isWhite = nearFile(/^layer_skill_panel_white\.png$/);
+						// パネルの同定: ベース画像のツリー path 末尾2要素が (チェーン番号, 連番)。
+						// 依存グラフ (buildSkillTree) のノード ID に使う。
+						const pm = typeof base.path === 'string' && base.path.match(/\/(\d+)\/(\d+)$/);
+						const group = pm ? parseInt(pm[1], 10) : null;
+						const index = pm ? parseInt(pm[2], 10) : null;
+						return {
+							type: type, icon: icon ? icon.file : null, iconId: iconId, cost: cost,
+							gold: base.file === 'skill_panel_base_gold.png',
+							locked: nearFile(/^skill_panel_lock(_gold)?\.png$/),
+							white: isWhite,
+							gray: isGray,
+							// 状態: white = 前提を満たして開放可能 / gray = 前提未達で開放不可 /
+							// どちらでもない = 取得済み (実スナップで確認したゲーム側の表示規則)
+							state: isGray ? 'blocked' : isWhite ? 'ready' : 'acquired',
+							group: group, index: index,
+							id: pm ? 'g' + group + ':' + index
+								: 'xy:' + Math.round(c.x) + ',' + Math.round(c.y),
+							center: c,
+							onScreen: c.x >= 0 && c.x <= 1136 && c.y >= 0 && c.y <= 640,
+						};
+					});
+					panels.sort(function (a, b) { return a.center.y - b.center.y || a.center.x - b.center.x; });
+					out.skillBoard = { sp: sp, panels: panels };
+				}
+
+				function markScreen(name) {
+					if (out.screens.indexOf(name) === -1) out.screens.push(name);
+				}
+			});
+
+			// ---- ヘッダー数値 → ファン数 (ユーザー確定: ノルマまでの残り) ----
+			if (out.season !== null && Produce.FAN_QUOTA[out.season] !== undefined) {
+				out.fanQuota = Produce.FAN_QUOTA[out.season];
+			}
+			if (out.fanQuota !== null && out.headerNumber !== null) {
+				out.fans = out.fanQuota - out.headerNumber;
+			}
+			// ノルマまでの残り。ヘッダーから導けない場合はパネルのファン数を使う
+			const fansNow = out.fans !== null ? out.fans :
+				(out.status && out.status.fan != null ? out.status.fan : null);
+			if (out.fanQuota !== null && fansNow !== null) {
+				out.fansToQuota = out.fanQuota - fansNow;
+			}
+			if (out.status && out.status.fan !== undefined && out.fans !== null &&
+				out.status.fan !== out.fans) {
+				out.warnings.push('ファン数の食い違い: パネル fan=' + out.status.fan +
+					' / ヘッダーからの導出 fans=' + out.fans);
+			}
+
+			if (out.noticeBalloon) {
+				out.warnings.push('icon_notice_balloon あり。約束マーカーの同定は後回しの方針 (sc-auto で約束自動キャンセル予定)');
+			}
+			return out;
+		}
+
+		/**
+		 * @param {ScProduceState} single produceState の結果
+		 * @returns {string | null}
+		 */
+		classifyScreen(single) {
+			if (!single) return null;
+			if (single.skillBoard) return 'skillboard';
+			if (single.auditions && single.auditions.length) return 'audition';
+			if (single.facilities && single.facilities.length) return 'schedule';
+			if (single.screens && single.screens.indexOf('home') >= 0) return 'home';
+			return null;
+		}
+
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {string}
+		 */
+		weekKeyOf(st) {
+			return (st.season == null ? '?' : st.season) + ':' +
+				(st.weeksLeft == null ? '?' : st.weeksLeft);
+		}
+
+		// シーズン内の週番号 (1..8)。weeksLeft は残り週数なので 9 - weeksLeft。
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {number | null}
+		 */
+		weekInSeason(st) {
+			if (!st || st.season == null || st.weeksLeft == null) return null;
+			return 9 - st.weeksLeft;
+		}
+
+		// 通算週 (1..32)。不明なら null。
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {number | null}
+		 */
+		absWeek(st) {
+			const w = this.weekInSeason(st);
+			return w == null ? null : (st.season - 1) * 8 + w;
+		}
+
+		// 今週が auditionPlan の週か (trueEnd 有効時のみ)
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {boolean}
+		 */
+		isPlanWeek(st) {
+			if (!config.trueEnd || !Array.isArray(config.auditionPlan)) return false;
+			const w = this.weekInSeason(st || {});
+			if (!st || st.season == null || w == null) return false;
+			return config.auditionPlan.some(function (p) { return p.season === st.season && p.week === w; });
+		}
+
+		/**
+		 * @param {ScSnapshot} snap
+		 * @param {string} substr
+		 * @returns {ScSnapButton | null}
+		 */
+		findButtonByTex(snap, substr) {
+			let found = null;
+			(snap.buttons || []).forEach(function (b) {
+				if (found) return;
+				if (((b.texture || '').indexOf(substr) >= 0) ||
+					((b.id || '').indexOf(substr) >= 0)) found = b;
+			});
+			return found;
+		}
+
+		/**
+		 * @param {string[] | null} trend
+		 * @param {number} mode
+		 * @returns {number | null}
+		 */
+		trendRankOf(trend, mode) {
+			if (!trend) return null;
+			const code = { 1: 'vo', 2: 'da', 3: 'vi' }[mode];
+			const i = trend.indexOf(code);
+			return i < 0 ? null : i + 1;
+		}
+
+		// フローチャートの施設決定。候補は必要度順 (メンタル不足 → ラジオ、
+		// SP 不足 → トーク、特化レッスンは常時候補) に並べ、必要度が最優先の
+		// 候補を選ぶ (同順位ならサポート配置数が多い方)。
+		// 雑誌には行かない (ファンはオーディションで稼ぐ方針)
+		/**
+		 * 前シーズンのノルマ (目標) に対して今の値が未達の項目の施設名。
+		 * 判定は今の status を前シーズンの目標と比べる (mode → mental の順。
+		 * SP はこの処理の対象外)。今シーズンのノルマ未達より優先される。
+		 * 無ければ null。
+		 * @param {ScProduceState} st
+		 * @returns {string | null}
+		 */
+		lastSeasonUnmetName(st) {
+			const prev = this.lastSeason;
+			if (prev == null || !st || !st.status) return null;
+			const modeVal = st.status[{ 1: 'vo', 2: 'da', 3: 'vi' }[config.mode]];
+			const modeT = config.modeTarget[prev];
+			if (modeVal != null && modeT != null && modeVal < modeT) {
+				return { 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode];
+			}
+			const mentT = config.mentalTarget[prev];
+			if (st.status.me != null && mentT != null && st.status.me < mentT) return 'radioWork';
+			return null;
+		}
+
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {string | null}
+		 */
+		decideFacilityName(st) {
+			const byName = {};
+			(st.facilities || []).forEach(function (f) { byName[f.name] = f; });
+			// 約束の履行週は対象施設を最優先する。検出だけして選考に使わないと、
+			// メンタル不足で radioWork が勝って約束が破れてしまう (実 fixture で再現)。
+			// ホーム側の target (produceButton / btnRest) は施設名でないため対象外。
+			if (st.promise && byName[st.promise.target]) return st.promise.target;
+			// 前シーズンのノルマに対して今の値が未達の項目は、約束の次に
+			// 優先する (今シーズンのノルマ未達やサポート配置数より優先)。
+			const carry = this.lastSeasonUnmetName(st);
+			if (carry && byName[carry]) return carry;
+			const spec = { 1: 'vocalLesson', 2: 'danceLesson', 3: 'visualLesson' }[config.mode];
+			const names = [spec, 'radioWork', 'talkWork'].filter(function (n) { return byName[n]; });
+			if (!names.length) return spec;
+			// 必要度順 (優先順位の主キー。同順位ならサポート配置数で決める):
+			//   特化が modeTarget 未満なら特化、次にメンタルが mentalTarget
+			//   未満ならラジオ、全て満たせば SP (トーク)。
+			//   status が読めないときは特化を先頭にする。
+			let order;
+			if (!st.status) {
+				order = [spec, 'radioWork', 'talkWork'];
+			} else {
+				const modeVal = st.status[{ 1: 'vo', 2: 'da', 3: 'vi' }[config.mode]];
+				const modeT = config.modeTarget[st.season];
+				const mentT = config.mentalTarget[st.season];
+				if (modeVal != null && modeT != null && modeVal < modeT) {
+					order = [spec, 'radioWork', 'talkWork'];
+				} else if (st.status.me != null && mentT != null && st.status.me < mentT) {
+					order = ['radioWork', spec, 'talkWork'];
+				} else {
+					order = ['talkWork', spec, 'radioWork'];
+				}
+			}
+			const rank = {};
+			order.forEach(function (n, i) { rank[n] = i; });
+			// 必要度順を優先し、同順位ならサポート配置数が多い方を選ぶ
+			names.sort(function (a, b) {
+				const d = rank[a] - rank[b];
+				if (d !== 0) return d;
+				return (byName[b].supports || []).length - (byName[a].supports || []).length;
+			});
+			return names[0];
+		}
+
+		// 約束の提案コミュ (produce-talk-promise2) の判断は Produce 側で行う。
+		// トラブル率 > 0% なら約束を断り、0% (または不明) なら受ける。
+		// 率は Produce の保持状態 (直近に訪れたスケジュール画面) から読む。
+		// 約束を断る: 「いいよ」を含まない方の選択肢をタップする。断れたら true。
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<boolean>}
+		 */
+		async declinePromise(snap) {
+			const choices = talkChoices(snap);
+			let no = null;
+			for (let i = 0; i < choices.length; i++) {
+				if (choices[i].text.indexOf('いいよ') === -1) { no = choices[i]; break; }
+			}
+			if (!no) return false;
+			await __scProbe.tap(no.center);
+			return true;
+		}
+
+		// 提案コミュのテキストから「○週間後」を読む。ゲーム内表記は漢数字で、
+		// 変換対象は 1〜5 のみ。読めなければ null。
+		// 「来週」は 1 週間後として扱う。
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {number | null}
+		 */
+		promiseWeeksAhead(snap) {
+			const KANJI = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5 };
+			const texts = (snap && snap.texts) || [];
+			for (let i = 0; i < texts.length; i++) {
+				const t = String((texts[i] && texts[i].text) || '');
+				const m = t.match(/([一二三四五])\s*週間後/);
+				if (m) return KANJI[m[1]];
+				if (t.indexOf('来週') !== -1) return 1;
+			}
+			return null;
+		}
+
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<boolean>}
+		 */
+		async promiseAction(snap) {
+			// True End 計画: 履行週が auditionPlan の週と被る約束は断る
+			if (config.trueEnd && Array.isArray(config.auditionPlan) && config.auditionPlan.length) {
+				const ahead = this.promiseWeeksAhead(snap);
+				if (ahead != null) {
+					let cur = this.absWeek(this.produceState(snap));
+					if (cur == null) cur = this.absWeek(this.state || {});
+					if (cur != null) {
+						const due = cur + ahead;
+						const hit = config.auditionPlan.some(function (p) {
+							return (p.season - 1) * 8 + p.week === due;
+						});
+						if (hit && await this.declinePromise(snap)) {
+							blog('プロデュース: 約束を断る (履行週がオーディション計画と競合)');
+							return true;
+						}
+					}
+				}
+			}
+			let trouble = this.state && this.state.troubleRate != null ? this.state.troubleRate : null;
+			if (trouble == null) {
+				const st = this.produceState(snap);
+				if (st && st.troubleRate != null) trouble = st.troubleRate;
+			}
+			if (trouble != null && trouble > 0) {
+				if (await this.declinePromise(snap)) {
+					blog('プロデュース: 約束を断る (トラブル率 ' + trouble + '%)');
+					return true;
+				}
+				blog('プロデュース: 約束を断りたいが選択肢が特定できない (トラブル率 ' + trouble + '%)');
+				return false;
+			}
+			await __scProbe.run([{ tapText: 'いいよ' }]);
+			return true;
+		}
+
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {number | null}
+		 */
+		knownSp(st) {
+			// ステータスパネル (毎週スケジュールで更新される) を優先する。
+			// ボードの SP は最後にボードを訪れた時点の値で固定されるため、
+			// そちらを優先すると SP を使い切った週以降 knownSp が閾値を
+			// 超えなくなり、二度と振り返りに行けなくなる。
+			if (st.status && st.status.sp != null) return st.status.sp;
+			if (st.skillBoard && st.skillBoard.sp != null) return st.skillBoard.sp;
+			return null;
+		}
+
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<void>}
+		 */
+		async tick(snap) {
+			// バトル中は決勝期間の振り返り済みフラグのリセットだけ行う。
+			// バトル中は produce 文脈 (パス判定) が外れるため、この処理は
+			// produce ゲートより前に置かないとリセットが走らず、準決勝で
+			// 振り返った分が残って決勝前に再度振り返れなくなる。
+			// リセットをバトル開始に置くのは、準決勝→決勝は必ずバトルを
+			// 挟むため。ステージ名をキーにすると、準決勝のタグ画像が
+			// 決勝と同じ (tag_final) だった場合に決勝分が消費されてしまう。
+			if (__scProbe.evalConditions([{ hasContext: 'battle' }], snap)) {
+				if (this.finalsReflected) blog('プロデュース: バトル開始で振り返り済みをリセット');
+				this.finalsReflected = false;
+				return;
+			}
+			// プロデュースでない
+			if (!__scProbe.evalConditions([{ hasContext: 'produce' }], snap)) return;
+
+			// コミュ中はセミオート側に任せる
+			if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) return;
+			// 立ち寄った画面の snap を保持し、マージして state を更新する
+			const cur = this.classifyScreen(this.produceState(snap));
+			if (cur) this.snaps[cur] = snap;
+			// ボードを離れたら縮小済みフラグを戻す (縮小状態は画面遷移でリセットされる)
+			if (cur !== 'skillboard') this.boardZoomed = false;
+			// マージ順: status はスケジュール画面のパラメータ欄が正。
+			// オーディション画面にも同じ欄があり、古い audition snap の
+			// status で新しい schedule snap を上書きすると、メンタルが
+			// 目標を超えても古い値でラジオを選び続ける。schedule を後に置く。
+			const st = this.produceState([this.snaps.home, this.snaps.audition, this.snaps.schedule, this.snaps.skillboard].filter(Boolean));
+			// シーズンが替わったら、前シーズンの番号を保持する
+			// (前シーズンのノルマと今の値の比較に使う。decideFacilityName)。
+			// 週替わりでは保持しない。
+			if (this.state && this.state.season != null && st.season != null &&
+				this.state.season !== st.season) {
+				this.lastSeason = this.state.season;
+			}
+			this.state = st;
+			// スキルボードにいる間に依存グラフを更新する (経路計画用)
+			if (cur === 'skillboard' && st.skillBoard) this.buildSkillTree(st.skillBoard);
+			// ガイダンス (マスク付きの推奨表示) が出ていたら、そのボタンに従う。
+			// 残り1週でファン数未達の時などに発生し、他はマスクで押せない (回避不可能)。
+			const guide = (snap.buttons || []).filter(function (b) {
+				return typeof b.texture === 'string' && /^to_[a-z_]+_button\.png/.test(b.texture);
+			})[0];
+			if (guide) {
+				if (S.ticks - this.lastActTick < 3) return;
+				await __scProbe.tap(guide.center);
+				this.lastActTick = S.ticks;
+				blog('プロデュース: ガイダンスに従う (' + guide.texture.split('@')[0] + ')');
+				return;
+			}
+			if (!cur) return;
+			if (S.ticks - this.lastActTick < 3) return; // 遷移待ち (連続タップ防止)
+			let acted = false;
+			if (cur === 'home') acted = await this.homeAction(st);
+			else if (cur === 'schedule') acted = await this.scheduleAction(st, snap);
+			else if (cur === 'audition') acted = await this.auditionAction(st, snap);
+			else if (cur === 'skillboard') acted = await this.skillboardAction(st, snap);
+			if (acted) this.lastActTick = S.ticks;
+		}
+
+		/**
+		 * @param {ScProduceState} st
+		 * @returns {Promise<boolean>} 操作したら true
+		 */
+		async homeAction(st) {
+			// 決勝/準決勝期間: 入る前に振り返りでスキル取得する (ユーザーの方針)。
+			// 休みの分岐は使わない。振り返り済みは finalsReflected で管理し、
+			// バトル開始でリセットする (準決勝と決勝で別々に1回ずつ)。
+			if (st.finals) {
+				const stageName = st.finals === 'final' ? '決勝' : '準決勝';
+				const fsp = this.knownSp(st);
+				const canReflect = config.skill && fsp != null && fsp >= config.skillSp &&
+					!this.finalsReflected;
+				if (canReflect) {
+					// フラグはタップ成功後に立てる。ボタンが見つからず
+					// reject された場合に先に立ててしまうと、振り返れない
+					// まま入場してしまう (失敗はログに残して次 tick で再試行)
+					try {
+						await __scProbe.tap('reflectionButton');
+					} catch (e) {
+						blog('プロデュース: ' + stageName + '前の振り返りに失敗 (' +
+							(e && e.message ? e.message : e) + ')');
+						return true;
+					}
+					this.finalsReflected = true;
+					blog('プロデュース: ' + stageName + '前に振り返りへ (SP ' + fsp + ')');
+					return true;
+				}
+				// 見送りの理由がログで分かるように条件を残す
+				blog('プロデュース: ' + stageName + '前の振り返り見送り (SP ' + fsp +
+					' / 必要 ' + config.skillSp + ' / 振り返り済み ' + this.finalsReflected +
+					' / skill ' + config.skill + ')');
+				await __scProbe.tap('produceButton');
+				blog('プロデュース: ' + stageName + 'へ');
+				return true;
+			}
+			// 休み約束: 履行対象が btnRest の週は休んで約束を履行する。
+			// 通常分岐では休みは restPending (トラブル率) でしか選ばれず、
+			// 約束があっても履行されなかった。
+			if (st.promise && st.promise.target === 'btnRest') {
+				await __scProbe.tap('btnRest');
+				this.restPending = false;
+				blog('プロデュース: 約束を履行 (休む)');
+				return true;
+			}
+			// レッスン/お仕事約束がある週は休まない (約束を優先)。
+			// restPending は消化せずに落とす (率は次のスケジュールで再読する)。
+			if (this.restPending && st.promise && st.promise.target !== 'btnRest') {
+				this.restPending = false;
+				blog('プロデュース: 約束を優先し、休まない');
+			}
+			if (this.restPending) {
+				await __scProbe.tap('btnRest');
+				this.restPending = false;
+				blog('プロデュース: 休む (トラブル率が高かった)');
+				return true;
+			}
+			const sp = this.knownSp(st);
+			if (config.skill && sp != null && sp >= config.skillSp &&
+				this.skillWeekKey !== this.weekKeyOf(st)) {
+				this.skillWeekKey = this.weekKeyOf(st);
+				await __scProbe.tap('reflectionButton');
+				blog('プロデュース: 振り返りへ (SP ' + sp + ')');
+				return true;
+			}
+			await __scProbe.tap('produceButton');
+			return true;
+		}
+
+		/**
+		 * @param {ScProduceState} st
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<boolean>} 操作したら true
+		 */
+		async scheduleAction(st, snap) {
+			// トラブル率 > 8% なら休む (率はこの画面でだけ読める)。
+			// ただし約束がある週は約束を優先し、休まない (履行が先)。
+			if (st.troubleRate != null && st.troubleRate > 8 && !st.promise) {
+				this.restPending = true;
+				const back = this.findButtonByTex(snap, 'back_button.png');
+				if (back) {
+					await __scProbe.tap(back.center);
+					blog('プロデュース: トラブル率 ' + st.troubleRate + '% → 戻って休む');
+					return true;
+				}
+				return false;
+			}
+			// 特化が流行 1 位の週だけオーディションへ (ノルマ未達のときだけ)
+			// ただしメンタルがオーディション条件以下なら行かない。
+			// 約束の履行週はオーディション分岐をしない (約束の施設を履行する)。
+			// シーズン 1 は攻略情報に合わせてオーディションに行かない
+			// (ラジオ / トーク中心に基礎を固める)。
+			const rank = this.trendRankOf(st.trend, config.mode);
+			const mentalTarget = config.auditionMental[st.season];
+			const mentalOk = !(st.status && st.status.me != null && mentalTarget != null) ||
+				st.status.me > mentalTarget;
+			const quotaUnmet = st.fansToQuota == null || st.fansToQuota > 0;
+			// True End 計画週は条件なし (シーズン/流行/メンタル/ノルマ不問) で行く。
+			// 約束週に行かないのは従来どおり (競合する約束は提案時点で断る)。
+			const planWeek = this.isPlanWeek(st);
+			if (config.audition && !st.promise && this.auditionWeekKey !== this.weekKeyOf(st) &&
+				(planWeek || (st.season !== 1 && rank === 1 && mentalOk && quotaUnmet))) {
+				const tab = this.findButtonByTex(snap, 'on_audition.png');
+				if (tab) {
+					await __scProbe.tap(tab.center);
+					blog(planWeek ? 'プロデュース: オーディションへ (True End 計画週)' :
+						'プロデュース: オーディションへ (特化が流行 ' + rank + ' 位)');
+					return true;
+				}
+			}
+			// 施設を実行する。決定ボタンを押す前に、snap の選択中の施設が
+			// 意図した施設と一致するか確認する。ズレていたら施設タップから
+			// やり直す (再試行は 1 回のみ)。確認できないまま決定は押さない。
+			const name = this.decideFacilityName(st);
+			let fac = null;
+			(st.facilities || []).forEach(function (f) { if (!fac && f.name === name) fac = f; });
+			if (!fac) return false;
+			let decided = false;
+			for (let attempt = 0; attempt < 1 && !decided; attempt++) {
+				await __scProbe.tap(fac.center);
+				await sleepMs(400);
+				const stNow = this.produceState(__scProbe.snapshot());
+				if (stNow.selectedFacility === name) decided = true;
+				else blog('プロデュース: 選択中の施設が不一致 (意図: ' + name + ' / 実際: ' +
+					(stNow.selectedFacility || '不明') + ') → break');
+			}
+			if (!decided) {
+				blog('プロデュース: 選択中の施設を確認できず、決定ボタンは押さない');
+				return false;
+			}
+			await __scProbe.tap('decisionButton');
+			await sleepMs(2000); // 決定後の画面遷移を待つ
+			blog('プロデュース: ' + name + ' を実行');
+			return true;
+		}
+
+		/**
+		 * @param {ScProduceState} st
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<boolean>} 操作したら true
+		 */
+		async auditionAction(st, snap) {
+			if (this.auditionWeekKey === this.weekKeyOf(st)) return false; // 今週は出場/見送り済み
+			// 出場前に、このタブにある振り返りボタンでスキル取得する
+			const sp = this.knownSp(st);
+			if (config.skill && sp != null && sp >= config.skillSp &&
+				this.auditionSkillWeek !== this.weekKeyOf(st)) {
+				this.auditionSkillWeek = this.weekKeyOf(st);
+				await __scProbe.tap('skillBoardControllButton');
+				blog('プロデュース: オーディション前に振り返り (SP ' + sp + ')');
+				return true;
+			}
+			const rankVal = { f: 0, e: 1, d: 2, c: 3, b: 4, a: 5, s: 6 };
+			const myRank = st.idolRank != null ? rankVal[st.idolRank] : null;
+			// 未開放と、出場条件 (アイドルランク) を満たさないものを除き、最高レベルを狙う
+			const cands = (st.auditions || []).filter(function (a) {
+				if (a.locked) return false;
+				if (a.level == null) return false;
+				const m = /アイドルランク([A-Za-z])以上/.exec(a.condition || '');
+				if (m && myRank != null && rankVal[m[1].toLowerCase()] > myRank) return false;
+				return true;
+			});
+			cands.sort(function (a, b) { return (b.level - a.level) || (a.banner - b.banner); });
+			const target = cands[0];
+			if (!target || this.auditionSwipes >= 6) {
+				// 出場できるものが無い / 見つからない週はレッスンタブへ戻る
+				this.auditionWeekKey = this.weekKeyOf(st);
+				this.auditionSwipes = 0;
+				const tab = this.findButtonByTex(snap, 'tab_2_on_lesson_work.png');
+				if (tab) {
+					await __scProbe.tap(tab.center);
+					blog('プロデュース: オーディションは見送り (条件を満たすものが無い)');
+					return true;
+				}
+				return false;
+			}
+			if (target.visible) {
+				await __scProbe.tap('decisionButton');
+				this.auditionWeekKey = this.weekKeyOf(st);
+				this.auditionSwipes = 0;
+				blog('プロデュース: オーディション banner=' + target.banner +
+					' Lv' + target.level + ' に出場');
+				return true;
+			}
+			this.auditionSwipes++;
+			await __scProbe.tap('arrowNext');
+			return true;
+		}
+
+		// 「忘れるスキルを選択して下さい」ダイアログの行を読む。
+		// 各スキル行の右に selectButton が並び、左のテキスト (名前/効果) から属性が分かる。
+		// ダイアログが無ければ null、あれば [{center, attr}] (attr: 1 vo / 2 da / 3 vi / 0 属性なし)
+		// ---- スキルツリー (依存グラフ) ----
+		// 経路計画のために、ボードの幾何配置から隣接関係 (依存関係) を復元して
+		// クラスに保存する。パネルは互い違い格子に並んでおり、隣接オフセットは
+		// 実スナップの配置計測から (73,42) 斜め / (0,84) 縦。
+		// 横 (146,0) は隣接ではない: 実スナップ skillboard5 で、取得済みの
+		// 横隣パネルがあるのに gray のままのパネル (g5:3, g0:7) が確認された。
+		// 斜め+縦のみのモデルで実スナップ2枚の全パネル状態と一致する。
+		// 前提を満たしているか自体はゲームが white/gray で示すので、
+		// ノードには state (acquired / ready / blocked) と locked も持たせる。
+		// 戻り値は this.skillTree = { sp, nodes: [...], edges: {id: [id, ...]} }。
+		/**
+		 * @param {ScSkillBoard} board
+		 * @returns {ScSkillTree | null}
+		 */
+		buildSkillTree(board) {
+			if (!board || !board.panels) return this.skillTree;
+			const nodes = board.panels.map(function (p) {
+				return {
+					id: p.id, group: p.group, index: p.index,
+					type: p.type, iconId: p.iconId, cost: p.cost, gold: p.gold,
+					locked: p.locked, state: p.state, center: p.center,
+				};
+			});
+			// ズーム倍率の推定: 最近傍パネルとの距離の中央値 (既定ズームでは
+			// 斜め・縦とも約 84)。オフセット判定をこの倍率で割って正規化する
+			// ことで、縮小表示のスナップからでも同じグラフが得られる。
+			let unit = 1;
+			if (nodes.length >= 2) {
+				const nn = nodes.map(function (n) {
+					let best = Infinity;
+					nodes.forEach(function (m) {
+						if (m === n) return;
+						const d = Math.hypot(m.center.x - n.center.x, m.center.y - n.center.y);
+						if (d < best) best = d;
+					});
+					return best;
+				}).sort(function (a, b) { return a - b; });
+				const med = nn[Math.floor(nn.length / 2)];
+				if (med > 0 && isFinite(med)) unit = med / 84;
+			}
+			function isNeighbor(a, b) {
+				const dx = Math.abs(a.center.x - b.center.x) / unit;
+				const dy = Math.abs(a.center.y - b.center.y) / unit;
+				return (dx >= 70 && dx <= 76 && dy >= 40 && dy <= 44) || // 斜め
+					(dx <= 4 && dy >= 82 && dy <= 86); // 縦
+			}
+			/** @type {Record<string, string[]>} */
+			const edges = {};
+			nodes.forEach(function (n) { edges[n.id] = []; });
+			for (let i = 0; i < nodes.length; i++) {
+				for (let j = i + 1; j < nodes.length; j++) {
+					if (isNeighbor(nodes[i], nodes[j])) {
+						edges[nodes[i].id].push(nodes[j].id);
+						edges[nodes[j].id].push(nodes[i].id);
+					}
+				}
+			}
+			this.skillTree = { sp: board.sp, nodes: nodes, edges: edges };
+			return this.skillTree;
+		}
+
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {ScForgetRow[] | null}
+		 */
+		forgetSkillRows(snap) {
+			const has = (snap.texts || []).some(function (t) {
+				return typeof t.text === 'string' && t.text.indexOf('忘れるスキルを選択') !== -1;
+			});
+			if (!has) return null;
+			const rows = (snap.buttons || []).filter(function (b) { return b.name === 'selectButton'; })
+				.map(function (b) {
+					let attr = 0;
+					let cure = false;
+					(snap.texts || []).forEach(function (t) {
+						if (!t.center || Math.abs(t.center.y - b.center.y) > 60 ||
+							t.center.x >= b.center.x) return;
+						const s = t.text || '';
+						if (s.indexOf('メンタルキュア') !== -1) cure = true;
+						if (/Vocal|ボーカル/.test(s)) attr = 1;
+						else if (/Dance|ダンス/.test(s)) attr = 2;
+						else if (/Visual|ビジュアル/.test(s)) attr = 3;
+					});
+					return { center: b.center, attr: attr, cure: cure };
+				});
+			rows.sort(function (a, b) { return a.center.y - b.center.y; });
+			return rows;
+		}
+
+		/**
+		 * @param {ScProduceState} st
+		 * @param {ScSnapshot} snap
+		 * @returns {Promise<boolean>} 操作したら true
+		 */
+		async skillboardAction(st, snap) {
+			const board = st.skillBoard;
+			if (!board) return false;
+			// 1) 忘れるスキル選択ダイアログが出ていたら、メンタルキュアを
+			//    最優先で忘れ、無ければ mode 以外の属性のスキルを選ぶ
+			const rows = this.forgetSkillRows(snap);
+			if (rows) {
+				let pick = null;
+				rows.forEach(function (r) { if (!pick && r.cure) pick = r; });
+				if (!pick) rows.forEach(function (r) { if (!pick && r.attr !== 0 && r.attr !== config.mode) pick = r; });
+				if (!pick) rows.forEach(function (r) { if (!pick && r.attr === 0) pick = r; });
+				if (pick) {
+					await __scProbe.tap(pick.center);
+					blog('プロデュース: 忘れるスキルに ' +
+						(pick.cure ? 'メンタルキュア' :
+							({ 0: '属性なし', 1: 'Vocal', 2: 'Dance', 3: 'Visual' })[pick.attr]) +
+						' を選択 (mode=' + config.mode + ')');
+					return true;
+				}
+				// 全部 mode のスキルしかないなら、取得自体をやめる
+				await __scProbe.tap('cancelButton');
+				blog('プロデュース: 忘れられるスキルが無いので取得をキャンセル');
+				return true;
+			}
+			// 2) パネル選択中 (acquireButton が出ている) なら習得する
+			const hasAcquire = (snap.buttons || []).some(function (b) { return b.name === 'acquireButton'; });
+			if (hasAcquire) {
+				await __scProbe.tap('acquireButton');
+				blog('プロデュース: パネルを習得');
+				return true;
+			}
+			// 3) ボードに入ったら最初に1回だけ縮小する。既定ズームではツリーが
+			//    画面からはみ出し (実スナップ: 60枚中8枚が画面外)、画面外パネルの
+			//    タップが操作範囲外になったり別のボタンに当たったりする。
+			//    縮小1回で全パネルが画面に収まる。状態は画面遷移でリセット
+			//    されるため、訪問ごとに押す (boardZoomed はボードを離れると戻る)。
+			if (!this.boardZoomed) {
+				this.boardZoomed = true;
+				const hasZoomOut = (snap.buttons || []).some(function (b) { return b.name === 'zoomOutButton'; });
+				if (hasZoomOut) {
+					await __scProbe.tap('zoomOutButton');
+					blog('プロデュース: スキルボードを縮小');
+					return true;
+				}
+			}
+			// 4) 候補パネルをタップして選択する (次 tick で acquireButton が出る)
+			const sp = board.sp != null ? board.sp : 0;
+			const specIconId = 10000 + config.mode; // 10001 vo / 10002 da / 10003 vi
+			function priority(p) {
+				const isSpecLive = p.type === 'live' && p.iconId === specIconId;
+				if (st.season != null && st.season >= 3) {
+					if (p.type === 'limit') return 0;
+					if (isSpecLive) return 1;
+					if (p.type === 'live') return 2;
+					return 3;
+				}
+				if (isSpecLive) return 0;
+				if (p.type === 'limit') return 1;
+				if (p.type === 'live') return 2;
+				return 3;
+			}
+			// 開放できるのは white (前提を満たした) パネルだけ。gray (前提未達) や
+			// 取得済み (オーバーレイなし) を叩いても acquireButton は出ず、
+			// 次 tick でも同じパネルが選ばれて叩き続けることになる。
+			const cands = board.panels.filter(function (p) {
+				return p.white && !p.locked && p.cost != null && p.cost <= sp && p.onScreen;
+			});
+			cands.sort(function (a, b) {
+				return (priority(a) - priority(b)) ||
+					((b.gold ? 1 : 0) - (a.gold ? 1 : 0)) || (a.cost - b.cost);
+			});
+			const target = cands[0];
+			if (!target) {
+				await __scProbe.tap('backButton');
+				blog('プロデュース: 振り返り終了 (取得できるパネルなし)');
+				return true;
+			}
+			await __scProbe.tap(target.center);
+			blog('プロデュース: パネル選択 ' + target.icon + ' (SP ' + target.cost + ')');
+			return true;
+		}
+	}
+	/** @type {Produce} */
+	const produce = new Produce();
+
+	// ------------------------------------------------------------ メインループ
+	// 「pollMs 待つ → tick() を最後まで待つ」を while で繰り返す直列実行
+	// (sc-auto とは別の自前ループ。tick 本体は Produce.tick)。
+	async function loop(gen) {
+		while (S.running && gen === S.loopGen) {
+			await sleepMs(config.pollMs);
+			if (!S.running || gen !== S.loopGen) break;
+			try {
+				const p = probe();
+				if (!p) { stop('__scProbe が見つからない'); break; }
+				if ((now() - S.startedAt) / 60000 >= config.maxMinutes) {
+					stop('時間上限 ' + config.maxMinutes + '分'); break;
+				}
+				let snap = null;
+				try {
+					snap = typeof p.snapshotWithTree === 'function'
+						? p.snapshotWithTree() : p.snapshot();
+				} catch (e) { /* 遷移中は次 tick で */ }
+				if (snap) {
+					S.ticks++;
+					await produce.tick(snap);
+					hluiPublish(false);
+				}
+			} catch (e) {
+				blog('tick エラー: ' + (e && e.message ? e.message : e));
+			}
+			renderBadge();
+		}
+	}
+
+	// ------------------------------------------------------------ HLUI 連携
+	// __scHLUI がある時だけ: start で sc-wing タブを開き、5 tick おきに
+	// 現在の状態を writeUi で出す。無い環境では何もしない。
+	let hluiTab = null;
+	function hluiApi() {
+		try {
+			if (typeof __scHLUI !== 'undefined' && __scHLUI) return __scHLUI;
+			return window.__scHLUI || null;
+		} catch (e) { return null; }
+	}
+	function hluiInit() {
+		const h = hluiApi();
+		if (!h) return;
+		try {
+			hluiTab = h.Tab('sc-wing');
+			hluiPublish(true);
+		} catch (e) { /* HLUI が無くても動く */ }
+	}
+	function hluiPublish(force) {
+		if (!hluiTab) return;
+		if (!force && S.ticks % 5 !== 0) return;
+		try {
+			if (hluiTab.state()) { hluiTab = null; return; }
+			const st = produce.state;
+			const lines = [
+				{ text: 'sc-wing', tag: 'h2' },
+				{ text: '状態: ' + (S.running ? '実行中' : '停止') + ' / ticks: ' + S.ticks, tag: 'p', id: 'wing-status' },
+			];
+			if (st) {
+				lines.push({ text: 'シーズン: ' + (st.season != null ? st.season : '?') + ' / 残り ' + (st.weeksLeft != null ? st.weeksLeft : '?') + '週 / fans: ' + (st.fans != null ? st.fans : '?'), tag: 'p', id: 'wing-produce' });
+				if (st.status) lines.push({ text: 'Vo ' + st.status.vo + ' / Da ' + st.status.da + ' / Vi ' + st.status.vi + ' / Me ' + st.status.me + ' / SP ' + st.status.sp, tag: 'p', id: 'wing-params' });
+				lines.push({ text: 'トラブル率: ' + (st.troubleRate != null ? st.troubleRate : '?') + '%', tag: 'p', id: 'wing-trouble' });
+			} else {
+				lines.push({ text: 'produceState: 未取得', tag: 'p', id: 'wing-produce' });
+			}
+			const last = S.log.length ? S.log[S.log.length - 1] : null;
+			lines.push({ text: '最新ログ: ' + (last ? last.at + ' ' + last.msg : 'なし'), tag: 'p', id: 'wing-log' });
+			hluiTab.writeUi(lines);
+		} catch (e) { /* noop */ }
+	}
+
+	// ------------------------------------------------------------ 開始 / 停止
+	/**
+	 * @param {Partial<ScWingConfig>} [opts]
+	 * @returns {ScWingStatus}
+	 */
+	function start(opts) {
+		if (S.running) { blog('既に実行中です'); return status(); }
+		if (opts) {
+			Object.keys(opts).forEach(function (k) {
+				if (k in config) config[k] = opts[k];
+			});
+		}
+		if (!probe()) {
+			blog('エラー: __scProbe が見つかりません。プローブを先に入れてください');
+			return status();
+		}
+		S.running = true;
+		S.startedAt = now();
+		S.ticks = 0;
+		// ticks を 0 に戻すので、tick 番号を錨にする Produce 側のクールダウンも
+		// 合わせてリセットする (残すと再開後に ticks が追いつくまで沈黙する)
+		produce.lastActTick = -99;
+		produce.boardZoomed = false; // 再開時はボードの縮小状態が不明なため押し直す
+		S.stopReason = null;
+		S.loopGen++;
+		loop(S.loopGen);
+		hluiInit();
+		blog('開始');
+		renderBadge();
+		return status();
+	}
+	/**
+	 * @param {string} [reason]
+	 * @returns {ScWingStatus}
+	 */
+	function stop(reason) {
+		if (!S.running) return status();
+		S.running = false;
+		S.loopGen++; // 実行中のループを終了させる
+		S.stopReason = reason || '手動停止';
+		blog('停止: ' + S.stopReason + ' (ticks ' + S.ticks + ')');
+		hluiPublish(true);
+		renderBadge();
+		return status();
+	}
+	/** @returns {ScWingStatus} */
+	function status() {
+		return {
+			version: VERSION,
+			running: S.running,
+			ticks: S.ticks,
+			elapsedMin: S.startedAt
+				? Math.round((now() - S.startedAt) / 600) / 100 : 0,
+			stopReason: S.stopReason,
+			config: Object.assign({}, config),
+			produceSnaps: Object.keys(produce.snaps).filter(function (k) { return !!produce.snaps[k]; }),
+			produceState: produce.state,
+			skillTree: produce.skillTree ? {
+				panels: produce.skillTree.nodes.length,
+				edges: Object.keys(produce.skillTree.edges).reduce(function (a, k) {
+					return a + produce.skillTree.edges[k].length;
+				}, 0) / 2,
+			} : null,
+			log: S.log.slice(-20),
+		};
+	}
+
+	// ------------------------------------------------------------ バッジ UI
+	let badge = null;
+	function renderBadge() {
+		try {
+			if (!badge) {
+				if (!document.body) return;
+				badge = document.createElement('div');
+				badge.id = 'sc-wing-badge';
+				badge.style.cssText =
+					'position:fixed;left:8px;bottom:62px;z-index:99999;cursor:pointer;' +
+					'background:rgba(20,20,30,.85);color:#eee;border:1px solid #556;' +
+					'border-radius:6px;padding:4px 8px;font:11px monospace';
+				badge.addEventListener('click', function () {
+					if (S.running) stop('バッジから停止');
+				});
+				document.body.appendChild(badge);
+			}
+			badge.textContent = '🎤 scWing ' +
+				(S.running ? '実行中 ticks=' + S.ticks : '停止') +
+				(S.running ? ' (クリックで停止)' : ' (__scWing.start())');
+		} catch (e) { /* バッジは無くても動く */ }
+	}
+	document.addEventListener('keydown', function (ev) {
+		if (ev.key === 'Escape' && S.running) { stop('Esc'); return; }
+		if (ev.altKey && ev.shiftKey &&
+			(ev.key === 'W' || ev.key === 'w')) {
+			if (S.running) stop('Alt+Shift+W'); else start();
+		}
+	});
+
+	/** @type {ScWingApi} */
+	window.__scWing = {
+		version: VERSION,
+		config: config,
+		start: start,
+		stop: stop,
+		status: status,
+		produceState: function (snapOrSnaps) { return produce.produceState(snapOrSnaps); },
+		produce: produce,
+	};
+	window.__scProbe.__scWing = window.__scWing;
+
+	renderBadge();
+})();

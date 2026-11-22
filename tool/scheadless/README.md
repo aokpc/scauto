@@ -77,8 +77,8 @@ WebUI の左側はタブバーで、組み込みタブは home (セッション/
   WebUI ↔ server 間 (WebUI は 3 秒ポーリングでタブ一覧を取り、入力変更を
   POST する。変更は WS 接続中のゲーム側へも即配送される)。WebUI で
   タブを閉じるとゲーム側の `state()` が true になる。
-- sc-auto / sc-battle は `__scHLUI` がある時だけ、start で
-  `sc-auto` / `sc-battle` タブを開き、5 tick おきに状態を出す
+- sc-auto / sc-battle / sc-wing は `__scHLUI` がある時だけ、start で
+  `sc-auto` / `sc-battle` / `sc-wing` タブを開き、5 tick おきに状態を出す
   (テキスト行は `tag: 'p'` で出す)。
 
 ## WebSocket API (/api/hlui)

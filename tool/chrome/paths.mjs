@@ -28,6 +28,7 @@ export const PROBE_PATH = path.join(REPO_ROOT, 'shinycolors-pixi-probe.user.js')
 export const DB_PATH = path.join(REPO_ROOT, 'shinycolors-db.user.js');
 export const BATTLE_PATH = path.join(REPO_ROOT, 'shinycolors-battle.user.js');
 export const AUTO_PATH = path.join(REPO_ROOT, 'shinycolors-auto.user.js');
+export const WING_PATH = path.join(REPO_ROOT, 'shinycolors-wing.user.js');
 export const TOOLS_PATH = path.join(REPO_ROOT, 'shinycolors-tools.user.js');
 export const HLUI_PATH = path.join(REPO_ROOT, 'sc-hlui.js');
 export const NODRAW_PATH = path.join(HERE, 'nodraw.js');
