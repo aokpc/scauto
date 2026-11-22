@@ -21,7 +21,7 @@ class El {
 const active = new Set();
 const tapCalls = [];
 let currentSnap = { images: [], texts: [], buttons: [] };
-let intervalCb = null;
+const timers = [];
 
 const DB = {
   events: [
@@ -65,9 +65,9 @@ const sandbox = {
     createElement: () => new El(),
     addEventListener() {},
   },
-  setInterval(cb) { intervalCb = cb; return 1; },
+  setInterval() { return 1; },
   clearInterval() {},
-  setTimeout(cb) { return 1; },
+  setTimeout(cb, ms) { timers.push({ cb, ms }); return timers.length; },
   clearTimeout() {},
   Date, console,
 };
@@ -79,6 +79,13 @@ vm.runInContext(src, sandbox);
 const flush = async () => {
   await new Promise((r) => setImmediate(r));
   await new Promise((r) => setImmediate(r));
+};
+
+// while ループ方式: poll スリープ (pollMs=700) を 1 つ解放すると 1 tick 進む
+const step = async () => {
+  const pi = timers.findIndex((t) => t.ms === 700);
+  if (pi >= 0) { const [t] = timers.splice(pi, 1); t.cb(); }
+  await flush();
 };
 
 // 画面の選択肢 (select_frame ボタン)。texts はゲーム表記 (\r\n 入り)
@@ -104,14 +111,14 @@ active.add('ctx:produce-talk-select3');
 // A. vovida3 (画面順は Vi / Vo / Da、DB の並びと違う)
 tapCalls.length = 0;
 currentSnap = talkSnap(['だったら\r\n笑わないのはどうだ？', '樹里は\r\n笑顔も可愛いと思うぞ', '格好いい\r\n決めポーズを撮ろう']);
-intervalCb(); await flush();
+await step();
 assert.deepEqual(choiceTaps(), [{ x: 912, y: 216 }], 'A: mode=2 → Da の選択肢');
 console.log('ok: A vovida3 mode=2');
 
 // A2. mode=1 (vocal)
 sandbox.__scAuto.config.mode = 1;
 tapCalls.length = 0;
-intervalCb(); await flush();
+await step();
 assert.deepEqual(choiceTaps(), [{ x: 212, y: 216 }], 'A2: mode=1 → Vo の選択肢');
 sandbox.__scAuto.config.mode = 2;
 console.log('ok: A2 vovida3 mode=1');
@@ -119,21 +126,21 @@ console.log('ok: A2 vovida3 mode=1');
 // B. perfect3
 tapCalls.length = 0;
 currentSnap = talkSnap(['今の髪型も\r\n似合ってるぞ？', '短い方が、\r\n樹里らしいかもな', '髪を伸ばしても\r\n良いかもな']);
-intervalCb(); await flush();
+await step();
 assert.deepEqual(choiceTaps(), [{ x: 212, y: 216 }], 'B: パーフェクトの選択肢');
 console.log('ok: B perfect3');
 
 // C. tension3 (画面は半角 1、DB は全角 １)
 tapCalls.length = 0;
 currentSnap = talkSnap(['素顔の樹里でいい', '樹里、\r\n1回深呼吸だ', '自分の個性を\r\n出せば良い']);
-intervalCb(); await flush();
+await step();
 assert.deepEqual(choiceTaps(), [{ x: 564, y: 114 }], "C: '+' の選択肢");
 console.log('ok: C tension3');
 
 // D. DB 未ヒット
 tapCalls.length = 0;
 currentSnap = talkSnap(['知らない選択肢1', '知らない選択肢2', '知らない選択肢3']);
-intervalCb(); await flush();
+await step();
 assert.deepEqual(choiceTaps(), [], 'D: 未ヒットではタップしない');
 console.log('ok: D 未ヒット');
 
@@ -141,7 +148,7 @@ console.log('ok: D 未ヒット');
 delete sandbox.__scDB;
 tapCalls.length = 0;
 currentSnap = talkSnap(['だったら\r\n笑わないのはどうだ？', '樹里は\r\n笑顔も可愛いと思うぞ', '格好いい\r\n決めポーズを撮ろう']);
-intervalCb(); await flush();
+await step();
 assert.deepEqual(choiceTaps(), [], 'E: __scDB なしでも落ちずタップしない');
 console.log('ok: E __scDB なし');
 

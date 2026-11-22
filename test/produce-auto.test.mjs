@@ -28,7 +28,7 @@ function makeWorld() {
     taps: [],
     runs: [],
     currentSnap: { images: [], texts: [], buttons: [] },
-    intervalCb: null,
+    timers: [],
   };
   const sandbox = {
     __scProbe: {
@@ -80,9 +80,10 @@ function makeWorld() {
       createElement: () => new El(),
       addEventListener() {},
     },
-    setInterval(cb) { world.intervalCb = cb; return 1; },
+    setInterval() { return 1; },
     clearInterval() {},
-    setTimeout: (fn) => setTimeout(fn, 0),
+    setTimeout(fn, ms) { world.timers.push({ fn, ms }); return world.timers.length; },
+    clearTimeout() {},
     Date, console,
   };
   sandbox.window = sandbox;
@@ -99,8 +100,22 @@ function makeWorld() {
   sandbox.__scAuto.config.mentalTarget = { 1: 150, 2: 250, 3: 300, 4: 350 };
   world.auto = sandbox.__scAuto;
   world.status = () => sandbox.__scAuto.status();
+  // while ループ方式: poll スリープ (pollMs=700) を 1 つ解放すると 1 tick
+  // 進む。tick 内の sleep (施設確認 400ms / 決定後 2000ms 等) は全て解放して
+  // tick の完了まで進める (poll スリープだけは次の tick 用に残す)。
   world.tick = async (n = 1) => {
-    for (let i = 0; i < n; i++) { world.intervalCb(); await flush(); }
+    for (let i = 0; i < n; i++) {
+      const pi = world.timers.findIndex((t) => t.ms === 700);
+      if (pi >= 0) { const [t] = world.timers.splice(pi, 1); t.fn(); }
+      for (let r = 0; r < 100; r++) {
+        await flush();
+        const others = world.timers.filter((t) => t.ms !== 700);
+        if (!others.length) break;
+        world.timers = world.timers.filter((t) => t.ms === 700);
+        others.forEach((t) => t.fn());
+      }
+      await flush();
+    }
   };
   return world;
 }
@@ -1042,16 +1057,16 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok AJ1: selectedFacility (詳細パネル base_N)');
 }
 {
-  // 選択がズレたまま (タップが効かない) なら施設タップを 3 回までやり直し、
-  // 決定ボタンは押さない
+  // 選択がズレたまま (タップが効かない) なら施設タップを 1 回だけ
+  // やり直し (計 2 回)、決定ボタンは押さない
   const w = makeWorld();
   w.auto.start();
   w.noSelectTimes = 99;
   w.currentSnap = loadFixture('produce-schedule.json');
   await w.tick(1);
-  for (let i = 0; i < 100 && w.taps.length < 3; i++) await flush(); // やり直しループの完了待ち
+  for (let i = 0; i < 100 && w.taps.length < 2; i++) await flush(); // やり直しループの完了待ち
   const dance = w.status().produceState.facilities.find((f) => f.name === 'danceLesson');
-  assert.equal(w.taps.length, 3, 'AJ2: 施設タップ 3 回で打ち止め');
+  assert.equal(w.taps.length, 2, 'AJ2: 施設タップ 2 回 (再試行 1 回) で打ち止め');
   assert.ok(w.taps.every((t) => t && t.x === dance.center.x && t.y === dance.center.y), 'AJ2: 全部 danceLesson のタップ');
   assert.ok(!w.taps.includes('decisionButton'), 'AJ2: 決定ボタンは押さない');
   console.log('ok AJ2: 選択不一致なら決定しない');

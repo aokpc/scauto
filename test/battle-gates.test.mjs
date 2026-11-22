@@ -102,7 +102,9 @@ const sandbox = {
   },
   document: { body: new El(), createElement: () => new El(), addEventListener() {} },
   requestAnimationFrame: (cb) => { rafCb = cb; },
-  setTimeout: (fn) => realSetTimeout(fn, 0),
+  // poll スリープ (pollMs=60000 に設定) だけは発火させず、while ループを
+  // テスト中眠らせる。それ以外の sleep は従来どおり即時解放する
+  setTimeout: (fn, ms) => (ms >= 60000 ? 0 : realSetTimeout(fn, 0)),
   clearInterval: () => {}, setInterval: () => 1,
   Date, console,
 };
@@ -114,6 +116,7 @@ const util = sandbox.window.__battleUtil;
 // 既存シナリオは従来経路 (同倍率仮定・開始時読み取りなし) を検証する
 sandbox.__scBattle.config.cardDetail = false;
 sandbox.__scBattle.config.judgeDetail = false;
+sandbox.__scBattle.config.pollMs = 60000; // ループは眠らせ、tick は直接叩いて検証する
 assert.ok(util, '__battleUtil がある');
 assert.equal(typeof util.mskill, 'function', 'mskill が追加されている');
 

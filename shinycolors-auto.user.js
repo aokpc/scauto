@@ -191,8 +191,7 @@
 	/** @type {ScAutoState} */
 	var S = {
 		running: false,
-		timer: null,
-		busy: false,     // tick 処理中 (重なり防止)
+		loopGen: 0,      // ループ世代 (start/stop で増やし、古いループを終了させる)
 		startedAt: 0,
 		ticks: 0,
 		battleMiss: 0,   // バトル文脈が連続で外れた tick 数 (終了判定の遅延用)
@@ -412,17 +411,18 @@
 		if (config.produce) await produce.tick(snap);
 	}
 
-	function loop() {
-		if (!S.running || S.busy) return;
-		S.busy = true;
-		// tick は async なので、完了まで busy を保って直列化する
-		// (await せずに次 tick が走ると二重にタップしうる)
-		(async () => {
+	// メインループ: 「pollMs 待つ → tick() を最後まで待つ」を while で
+	// 繰り返す直列実行。tick() は Promise なので、処理が長引いても
+	// 次の tick が重なることはない (旧 setInterval + busy 方式の置き換え)。
+	async function loop(gen) {
+		while (S.running && gen === S.loopGen) {
+			await sleepMs(config.pollMs);
+			if (!S.running || gen !== S.loopGen) break;
 			try {
 				var p = probe();
-				if (!p) { stop('__scProbe が見つからない'); return; }
+				if (!p) { stop('__scProbe が見つからない'); break; }
 				if ((now() - S.startedAt) / 60000 >= config.maxMinutes) {
-					stop('時間上限 ' + config.maxMinutes + '分'); return;
+					stop('時間上限 ' + config.maxMinutes + '分'); break;
 				}
 				var snap = null;
 				try {
@@ -430,16 +430,17 @@
 					snap = typeof p.snapshotWithTree === 'function'
 						? p.snapshotWithTree() : p.snapshot();
 				} catch (e) { /* 遷移中は次 tick で */ }
-				if (!snap) return;
-				S.ticks++;
-				await tick(snap);
-				await runTickFns(snap);
-				hluiPublish(false);
-			} finally {
-				S.busy = false;
-				renderBadge();
+				if (snap) {
+					S.ticks++;
+					await tick(snap);
+					await runTickFns(snap);
+					hluiPublish(false);
+				}
+			} catch (e) {
+				blog('tick エラー: ' + (e && e.message ? e.message : e));
 			}
-		})();
+			renderBadge();
+		}
 	}
 
 	// ------------------------------------------------------------ プロデュース自動化
@@ -1337,13 +1338,13 @@
 			}
 			// 施設を実行する。決定ボタンを押す前に、snap の選択中の施設が
 			// 意図した施設と一致するか確認する。ズレていたら施設タップから
-			// やり直す (最大 3 回)。確認できないまま決定は押さない。
+			// やり直す (再試行は 1 回のみ)。確認できないまま決定は押さない。
 			var name = this.decideFacilityName(st);
 			var fac = null;
 			(st.facilities || []).forEach(function (f) { if (!fac && f.name === name) fac = f; });
 			if (!fac) return false;
 			var decided = false;
-			for (var attempt = 0; attempt < 3 && !decided; attempt++) {
+			for (var attempt = 0; attempt < 2 && !decided; attempt++) {
 				await __scProbe.tap(fac.center);
 				await sleepMs(400);
 				var stNow = this.produceState(__scProbe.snapshot());
@@ -1356,6 +1357,7 @@
 				return false;
 			}
 			await __scProbe.tap('decisionButton');
+			await sleepMs(2000); // 決定後の画面遷移を待つ
 			blog('プロデュース: ' + name + ' を実行');
 			return true;
 		}
@@ -1696,7 +1698,8 @@
 		produce.lastActTick = -99;
 		produce.boardZoomed = false; // 再開時はボードの縮小状態が不明なため押し直す
 		S.stopReason = null;
-		S.timer = setInterval(loop, config.pollMs);
+		S.loopGen++;
+		loop(S.loopGen);
 		hluiInit();
 		blog('開始 (雛形: 戦略は tick() に書いてください)');
 		renderBadge();
@@ -1709,7 +1712,7 @@
 	function stop(reason) {
 		if (!S.running) return status();
 		S.running = false;
-		if (S.timer) { clearInterval(S.timer); S.timer = null; }
+		S.loopGen++; // 実行中のループを終了させる
 		S.stopReason = reason || '手動停止';
 		blog('停止: ' + S.stopReason + ' (ticks ' + S.ticks + ')');
 		hluiPublish(true);

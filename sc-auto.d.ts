@@ -50,9 +50,8 @@ interface ScAutoLogEntry {
 /** sc-auto の内部状態 S */
 interface ScAutoState {
   running: boolean;
-  timer: ReturnType<typeof setInterval> | null;
-  /** tick 処理中 (重なり防止) */
-  busy: boolean;
+  /** ループ世代 (start/stop で増やし、古いループを終了させる) */
+  loopGen: number;
   startedAt: number;
   ticks: number;
   /** バトル文脈が連続で外れた tick 数 (終了判定の遅延用) */

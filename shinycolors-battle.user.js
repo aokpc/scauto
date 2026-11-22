@@ -57,8 +57,7 @@
 
 	var S = {
 		running: false,
-		timer: null,
-		busy: false,     // tick 処理中 (重なり防止)
+		loopGen: 0,      // ループ世代 (start/stop で増やし、古いループを終了させる)
 		startedAt: 0,
 		ticks: 0,
 		deckBusy: false, // デッキ取得中 (一時停止を開いている間は tick しない)
@@ -1511,31 +1510,40 @@
 	 * 
 	 * @param {ScSnapshotWithTree} snap 
 	 */
-	function tick(snap) {
-		battleUtil.run1turn(snap);
+	async function tick(snap) {
+		await battleUtil.run1turn(snap);
 	}
 
-	function loop() {
-		if (!S.running || S.busy || S.deckBusy || S.judgeBusy) return;
-		S.busy = true;
-		try {
-			var p = probe();
-			if (!p) { stop('__scProbe が見つからない'); return; }
-			if ((now() - S.startedAt) / 60000 >= config.maxMinutes) {
-				stop('時間上限 ' + config.maxMinutes + '分'); return;
-			}
-			var snap = null;
+	// メインループ: 「pollMs 待つ → tick() を最後まで待つ」を while で
+	// 繰り返す直列実行。tick() は run1turn の完了まで待つ Promise なので、
+	// ターン処理が長引いても次の tick が重なることはない
+	// (旧 setInterval + busy 方式の置き換え)。
+	// デッキ/審査員詳細の取得中は tick を飛ばし、待つだけにする。
+	async function loop(gen) {
+		while (S.running && gen === S.loopGen) {
+			await sleep(config.pollMs);
+			if (!S.running || gen !== S.loopGen) break;
+			if (S.deckBusy || S.judgeBusy) continue;
 			try {
-				// ツリー付きで取る (古いプローブでは snapshot() にフォールバック)
-				snap = typeof p.snapshotWithTree === 'function'
-					? p.snapshotWithTree() : p.snapshot();
-			} catch (e) { /* 遷移中は次 tick で */ }
-			if (!snap) return;
-			S.ticks++;
-			tick(snap);
-			hluiPublish(false);
-		} finally {
-			S.busy = false;
+				var p = probe();
+				if (!p) { stop('__scProbe が見つからない'); break; }
+				if ((now() - S.startedAt) / 60000 >= config.maxMinutes) {
+					stop('時間上限 ' + config.maxMinutes + '分'); break;
+				}
+				var snap = null;
+				try {
+					// ツリー付きで取る (古いプローブでは snapshot() にフォールバック)
+					snap = typeof p.snapshotWithTree === 'function'
+						? p.snapshotWithTree() : p.snapshot();
+				} catch (e) { /* 遷移中は次 tick で */ }
+				if (snap) {
+					S.ticks++;
+					await tick(snap);
+					hluiPublish(false);
+				}
+			} catch (e) {
+				blog('tick エラー: ' + (e && e.message ? e.message : e));
+			}
 			renderBadge();
 		}
 	}
@@ -1598,7 +1606,8 @@
 		S.startedAt = now();
 		S.ticks = 0;
 		S.stopReason = null;
-		S.timer = setInterval(loop, config.pollMs);
+		S.loopGen++;
+		loop(S.loopGen);
 		hluiInit();
 		blog('開始');
 		// オーディションでは使用中キャラとデッキを1回だけ取得する
@@ -1620,7 +1629,7 @@
 	function stop(reason) {
 		if (!S.running) return status();
 		S.running = false;
-		if (S.timer) { clearInterval(S.timer); S.timer = null; }
+		S.loopGen++; // 実行中のループを終了させる
 		battleUtil.deckInfo = null; // デッキ取得結果は stop でクリアする
 		battleUtil.judgeInfo = null; // 審査員詳細も stop でクリアする
 		battleUtil.fesInfo = null;

@@ -17,7 +17,7 @@ class El {
 const active = new Set();       // 'ctx:<name>' / 'img:<file>'
 const runCalls = [];
 const tapCalls = [];
-const timeoutCbs = [];
+const timers = [];
 let runImpl = () => Promise.resolve({ status: 'done' });
 const battle = {
   running: false, starts: 0, stops: 0,
@@ -25,7 +25,6 @@ const battle = {
   stop() { this.stops++; this.running = false; },
   status() { return { running: this.running }; },
 };
-let intervalCb = null;
 
 const sandbox = {
   __scProbe: {
@@ -49,9 +48,9 @@ const sandbox = {
     createElement: () => new El(),
     addEventListener() {},
   },
-  setInterval(cb) { intervalCb = cb; return 1; },
+  setInterval() { return 1; },
   clearInterval() {},
-  setTimeout(cb) { timeoutCbs.push(cb); return timeoutCbs.length; },
+  setTimeout(cb, ms) { timers.push({ cb, ms }); return timers.length; },
   clearTimeout() {},
   Date, console,
 };
@@ -65,17 +64,36 @@ const flush = async () => {
   await new Promise((r) => setImmediate(r));
 };
 
+// while ループ方式: poll スリープ (pollMs=700) を 1 つ解放すると 1 tick
+// 進む。tick 内のタイマー (バトル後のタップ予約等) は全て解放して tick の
+// 完了まで進める (poll スリープだけは次の tick 用に残す)。
+const step = async (n = 1) => {
+  for (let i = 0; i < n; i++) {
+    const pi = timers.findIndex((t) => t.ms === 700);
+    if (pi >= 0) { const [t] = timers.splice(pi, 1); t.cb(); }
+    for (let r = 0; r < 100; r++) {
+      await flush();
+      const others = timers.filter((t) => t.ms !== 700);
+      if (!others.length) break;
+      for (let j = timers.length - 1; j >= 0; j--) {
+        if (timers[j].ms !== 700) timers.splice(j, 1);
+      }
+      others.forEach((t) => t.cb());
+    }
+    await flush();
+  }
+};
+
 assert.ok(sandbox.__scAuto, '__scAuto が公開されている');
 assert.ok(Array.isArray(sandbox.__scProbe.contexts), 'contexts が登録されている');
 sandbox.__scAuto.start();
-assert.equal(typeof intervalCb, 'function', 'ループが開始する');
+assert.equal(sandbox.__scAuto.status().running, true, 'ループが開始する');
 
 // 1. コミュ送り + vovida3 選択肢
 active.clear();
 active.add('ctx:produce-talk');
 active.add('ctx:produce-talk-vovida3');
-intervalCb();
-await flush();
+await step();
 assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_status_l_dance.png'),
   'vovida3: icon_status_l_dance.png をタップする (彼の現行指定)');
 assert.ok(tapCalls.some((p) => p.x === 1100 && p.y === 30),
@@ -85,22 +103,22 @@ console.log('ok: コミュ送り + vovida3');
 // 2. battle 遷移ガード (停止は遅延: 文脈外れが battleStopMissTicks 続いたら)
 active.clear();
 active.add('ctx:battle');
-intervalCb(); await flush();
-intervalCb(); await flush();
+await step();
+await step();
 assert.equal(battle.starts, 1, 'battle: 滞在中は start 1回だけ');
 // スキル発動アニメ中の一時的な文脈外れでは stop しない (毎ターンの再取得防止)
 active.clear();
-for (let i = 0; i < 5; i++) { intervalCb(); await flush(); }
+for (let i = 0; i < 5; i++) { await step(); }
 assert.equal(battle.stops, 0, 'battle: 一時的な文脈外れでは stop しない');
 active.add('ctx:battle');
-intervalCb(); await flush();
+await step();
 assert.equal(battle.starts, 1, 'battle: 文脈復帰で start し直さない');
 assert.equal(battle.stops, 0, 'battle: 文脈復帰まで stop していない');
 // 本当に離脱したら (15 tick 連続で文脈なし) stop する
 active.clear();
-for (let i = 0; i < 14; i++) { intervalCb(); await flush(); }
+for (let i = 0; i < 14; i++) { await step(); }
 assert.equal(battle.stops, 0, 'battle: 14 tick 外れではまだ stop しない');
-intervalCb(); await flush();
+await step();
 assert.equal(battle.stops, 1, 'battle: 15 tick 連続で外れたら stop 1回だけ');
 console.log('ok: battle 遷移ガード');
 
@@ -110,14 +128,12 @@ runImpl = () => new Promise((res) => { release = res; });
 active.clear();
 active.add('ctx:okneed');
 const runsBefore = runCalls.length;
-intervalCb();
-intervalCb();   // busy のはずで弾かれる
-await flush();
+await step();   // tick が run の完了待ちに入る
+await step();   // ループは tick 実行中なので、次 tick は入らない
 assert.equal(runCalls.length, runsBefore + 1, '直列化: 実行中は次 tick が入らない');
 release({ status: 'done' });
 await flush();
-intervalCb();
-await flush();
+await step();
 assert.equal(runCalls.length, runsBefore + 2, '直列化: 完了後は次 tick が入る');
 console.log('ok: tick 直列化');
 
@@ -176,8 +192,7 @@ console.log('ok: tick 直列化');
   active.clear();
   active.add('ctx:produce-talk');
   active.add('ctx:produce-talk-interview');
-  intervalCb();
-  await flush();
+  await step();
   assert.ok(runCalls.some((f) => f[0] && f[0].tapText === '取材を受けない'),
     'interview: 「取材を受けない」をタップする');
   console.log('ok: produce-talk-interview (取材を受けない)');
@@ -190,14 +205,14 @@ console.log('ok: tick 直列化');
   assert.equal(sandbox.__scAuto.onTick('rec', (snap, tick) => { calls.push(['v1', tick, !!snap]); }), true,
     'onTick: 登録できる');
   assert.equal(sandbox.__scAuto.onTick('bad', null), false, 'onTick: 関数でなければ登録しない');
-  intervalCb(); await flush();
-  intervalCb(); await flush();
+  await step();
+  await step();
   assert.equal(calls.length, 2, 'onTick: 毎 tick 呼ばれる');
   assert.ok(calls[0][2] && typeof calls[0][1] === 'number', 'onTick: (snap, tick 番号) を受け取る');
   assert.ok(calls[1][1] > calls[0][1], 'onTick: tick 番号が増える');
   // 上書き: 同じ name は新しい関数に置き換わる (1 tick に 1 回だけ呼ばれる)
   sandbox.__scAuto.onTick('rec', (snap, tick) => { calls.push(['v2', tick, !!snap]); });
-  intervalCb(); await flush();
+  await step();
   assert.equal(calls.length, 3, 'onTick: 上書き後も 1 tick に 1 回だけ');
   assert.equal(calls[2][0], 'v2', 'onTick: 上書きされた関数が呼ばれる');
   assert.deepEqual(sandbox.__scAuto.status().tickFns, ['rec'], 'status: フック名が載る');
@@ -205,13 +220,13 @@ console.log('ok: tick 直列化');
   sandbox.__scAuto.onTick('boom', () => { throw new Error('boom'); });
   let after = 0;
   sandbox.__scAuto.onTick('after', () => { after++; });
-  intervalCb(); await flush();
+  await step();
   assert.equal(after, 1, 'onTick: 例外フックの後ろのフックも呼ばれる');
   // offTick で削除
   assert.equal(sandbox.__scAuto.offTick('rec'), true, 'offTick: 削除できる');
   assert.equal(sandbox.__scAuto.offTick('rec'), false, 'offTick: 無い name は false');
   const before = calls.length;
-  intervalCb(); await flush();
+  await step();
   assert.equal(calls.length, before, 'offTick: 削除後は呼ばれない');
   sandbox.__scAuto.offTick('boom');
   sandbox.__scAuto.offTick('after');
