@@ -1237,7 +1237,7 @@
 				if (snap && (snap.images || []).some(function (e) {
 					return e.file === 'skill_detail_base.png';
 				})) return true;
-				await sleep(150);
+				await sleep(1000);
 			}
 			return false;
 		}
