@@ -21,6 +21,8 @@ interface ScWingConfig {
   pollMs: number;
   /** ハードリミット (分)。過ぎたら自動停止 */
   maxMinutes: number;
+  /** sc-auto 起動時の maxMinutes (0 = 自分の maxMinutes) */
+  autoMaxMinutes: number;
   /** 特化型: 1 vocal / 2 dance / 3 visual (sc-battle と合わせる) */
   mode: number;
   /** season → メンタル目標。これ未満ならラジオ優先 */

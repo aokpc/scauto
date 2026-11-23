@@ -71,6 +71,7 @@
 	const config = {
 		pollMs: 700,     // snapshot を取る間隔
 		maxMinutes: 30,  // ハードリミット (分)。過ぎたら自動停止
+		autoMaxMinutes: 0, // sc-auto 起動時の maxMinutes (0 = 自分の maxMinutes)
 		mode: 2,         // 特化型: 1 vocal / 2 dance / 3 visual (ユーザーが指定。sc-battle と合わせる)
 		mentalTarget: { 1: 250, 2: 300, 3: 300, 4: 300 }, // メンタルがこれ未満ならラジオ
 		modeTarget: { 1: 60, 2: 250, 3: 450, 4: 550 }, // 特化がこれ未満なら特化
@@ -1368,6 +1369,24 @@
 	}
 
 	// ------------------------------------------------------------ 開始 / 停止
+	// sc-auto (okButton/nextButton 送り・コミュ送り担当) を maxMinutes 指定で起動する。
+	// 既に動いていれば、上限が短い場合にだけ延長する (auto は config.maxMinutes を毎 tick 読む)
+	function ensureAuto() {
+		const a = (typeof __scAuto !== 'undefined') ? __scAuto : null;
+		if (!a || !a.config || typeof a.start !== 'function' || typeof a.status !== 'function') return;
+		const want = config.autoMaxMinutes > 0 ? config.autoMaxMinutes : config.maxMinutes;
+		try {
+			if (!a.status().running) {
+				a.config.maxMinutes = want;
+				a.start();
+				blog('sc-auto を起動 (maxMinutes=' + want + ')');
+			} else if (a.config.maxMinutes < want) {
+				a.config.maxMinutes = want;
+				blog('sc-auto の maxMinutes を ' + want + ' に延長');
+			}
+		} catch (e) { /* noop */ }
+	}
+
 	/**
 	 * @param {Partial<ScWingConfig>} [opts]
 	 * @returns {ScWingStatus}
@@ -1394,6 +1413,7 @@
 		S.loopGen++;
 		loop(S.loopGen);
 		hluiInit();
+		ensureAuto();
 		blog('開始');
 		renderBadge();
 		return status();
