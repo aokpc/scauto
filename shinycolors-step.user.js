@@ -70,6 +70,8 @@
 		S.log.push(line);
 		if (S.log.length > 300) S.log.splice(0, S.log.length - 300);
 		console.log('[sc-step] ' + line.msg);
+		// HLUI がある時は log セクションにも積む
+		try { if (hluiTab) hluiTab.pushUi([{ text: line.t + ' ' + line.msg, tag: 'p' }], 'log'); } catch (e) { /* noop */ }
 		renderBadge();
 	}
 	function probe() {
@@ -574,6 +576,12 @@
 		if (!h) return;
 		try {
 			hluiTab = h.Tab('sc-step');
+			// 最初に state / log の 2 セクションを作る (state は publish で
+			// 中身を差し替え、log は blog が pushUi で積む)
+			hluiTab.writeUi([
+				{ section: [], id: 'state' },
+				{ section: [], id: 'log' },
+			]);
 			hluiPublish(true);
 		} catch (e) { hluiTab = null; }
 	}
@@ -590,7 +598,12 @@
 		if (st && st.season != null) lines.push({ text: 'シーズン' + st.season + ' ' + (st.phase || '') + ' / 残り' + st.weeksLeft + '週 / ファン ' + st.fans, tag: 'p', id: 'step-produce' });
 		if (st) lines.push({ text: '画面: ' + (st.screen || '-') + ' / 体力 ' + (st.staminaPct != null ? st.staminaPct + '%' : '-') + ' / トラブル率 ' + (st.troubleRate != null ? st.troubleRate + '%' : '-'), tag: 'p', id: 'step-params' });
 		lines.push({ text: '最新ログ: ' + last, tag: 'p', id: 'step-log' });
-		try { hluiTab.writeUi(lines); } catch (e) { /* noop */ }
+		try { hluiTab.writeUi(lines, 'state'); } catch (e) { /* noop */ }
+		// log セクションが長くなりすぎたら直近 300 件に切り詰める
+		try {
+			const logNode = (hluiTab.content || []).filter(function (n) { return n && n.id === 'log' && Array.isArray(n.section); })[0];
+			if (logNode && logNode.section.length > 300) hluiTab.writeUi(logNode.section.slice(-300), 'log');
+		} catch (e) { /* noop */ }
 	}
 
 	// ------------------------------------------------------------ 開始/停止
@@ -625,11 +638,11 @@
 		S.stopReason = '';
 		step.actedKey = '';
 		step.actTick = -99;
+		hluiInit();
 		blog('sc-step 開始 (mode=' + config.mode + ')');
 		renderBadge();
 		S.loopGen++;
 		loop(S.loopGen);
-		hluiInit();
 		ensureAuto();
 		return status();
 	}

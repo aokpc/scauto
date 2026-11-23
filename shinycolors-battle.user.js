@@ -70,9 +70,12 @@
 	function ts() { return new Date().toTimeString().slice(0, 8); }
 	const console = __scProbe.getConsole();
 	function blog(msg) {
-		S.log.push({ at: ts(), msg: msg });
+		const at = ts();
+		S.log.push({ at: at, msg: msg });
 		if (S.log.length > 100) S.log.shift();
 		try { console.log('[sc-battle]', msg); } catch (e) { /* noop */ }
+		// HLUI がある時は log セクションにも積む
+		try { if (hluiTab) hluiTab.pushUi([{ text: at + ' ' + msg, tag: 'p' }], 'log'); } catch (e) { /* noop */ }
 		renderBadge();
 	}
 
@@ -1666,6 +1669,12 @@
 		if (!h) return;
 		try {
 			hluiTab = h.Tab('sc-battle');
+			// 最初に state / log の 2 セクションを作る (state は publish で
+			// 中身を差し替え、log は blog が pushUi で積む)
+			hluiTab.writeUi([
+				{ section: [], id: 'state' },
+				{ section: [], id: 'log' },
+			]);
 			hluiPublish(true);
 		} catch (e) { /* HLUI が無くても動く */ }
 	}
@@ -1689,7 +1698,10 @@
 			}
 			const last = S.log.length ? S.log[S.log.length - 1] : null;
 			lines.push({ text: '最新ログ: ' + (last ? last.at + ' ' + last.msg : 'なし'), tag: 'p', id: 'battle-log' });
-			hluiTab.writeUi(lines);
+			hluiTab.writeUi(lines, 'state');
+			// log セクションが長くなりすぎたら直近 100 件に切り詰める
+			const logNode = (hluiTab.content || []).filter(function (n) { return n && n.id === 'log' && Array.isArray(n.section); })[0];
+			if (logNode && logNode.section.length > 100) hluiTab.writeUi(logNode.section.slice(-100), 'log');
 		} catch (e) { /* noop */ }
 	}
 

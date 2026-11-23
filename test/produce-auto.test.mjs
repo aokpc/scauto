@@ -89,6 +89,29 @@ function makeWorld() {
   // sc-battle のスタブ (wing の tick がバトル中に battleUtil.mode を代入する)
   world.battle = { battleUtil: { mode: 2 } };
   sandbox.__scBattle = world.battle;
+
+  // HLUI の偽物: writeUi / pushUi の意味論だけ再現し、内容を保持する
+  world.hluiTabs = {};
+  class FakeTab {
+    constructor(name) { this.name = name; this.content = []; this.closed = false; }
+    _section(id) { return this.content.find((n) => n && n.id === id && Array.isArray(n.section)); }
+    writeUi(contents, id) {
+      const items = JSON.parse(JSON.stringify(contents));
+      if (!id || id === 'root') { this.content = items; return true; }
+      const node = this._section(id);
+      if (!node) return false;
+      node.section = items; return true;
+    }
+    pushUi(contents, id) {
+      const items = JSON.parse(JSON.stringify(contents));
+      if (!id || id === 'root') { this.content.push(...items); return true; }
+      const node = this._section(id);
+      if (!node) return false;
+      node.section.push(...items); return true;
+    }
+    state() { return this.closed; }
+  }
+  sandbox.__scHLUI = { Tab: (name) => (world.hluiTabs[name] = new FakeTab(name)) };
   sandbox.window = sandbox;
   sandbox.unsafeWindow = sandbox;
   vm.createContext(sandbox);
@@ -1113,6 +1136,27 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   await w.tick(1);
   assert.deepEqual(w.taps, [{ x: 700, y: 300 }], 'AL: トラブル率 > 0 なので断る選択肢をタップ');
   console.log('ok AL: 約束の提案判断 (sc-wing tick)');
+}
+
+// AN. HLUI: 最初に state / log の 2 セクション。state は publish で差し替え、log は blog が積む
+{
+  const w = makeWorld();
+  w.auto.start();
+  const tab = w.hluiTabs['sc-wing'];
+  assert.ok(tab, 'AN: HLUI タブが作られる');
+  const state = tab.content.find((n) => n.id === 'state');
+  const log = tab.content.find((n) => n.id === 'log');
+  assert.ok(state && Array.isArray(state.section), 'AN: state セクションがある');
+  assert.ok(log && Array.isArray(log.section), 'AN: log セクションがある');
+  assert.ok(state.section.some((n) => n.text === 'sc-wing'), 'AN: state に状態行が入る');
+  const before = log.section.length;
+  w.auto.start(); // 既に実行中です の blog
+  assert.ok(log.section.length > before, 'AN: blog が log に積まれる');
+  assert.ok(log.section[log.section.length - 1].text.includes('既に実行中'), 'AN: 積まれたのは blog の行');
+  const logLen = log.section.length;
+  await w.tick(5); // hluiPublish で state だけが差し替わる
+  assert.equal(tab.content.find((n) => n.id === 'log').section.length, logLen, 'AN: publish 後も log は残る');
+  console.log('ok AN: HLUI state / log セクション (sc-wing)');
 }
 
 console.log('PRODUCE-AUTO TESTS PASSED');

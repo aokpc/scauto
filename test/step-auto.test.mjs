@@ -45,6 +45,29 @@ function makeWorld() {
     clearTimeout() {},
     Date, console,
   };
+
+  // HLUI の偽物: writeUi / pushUi の意味論だけ再現し、内容を保持する
+  world.hluiTabs = {};
+  class FakeTab {
+    constructor(name) { this.name = name; this.content = []; this.closed = false; }
+    _section(id) { return this.content.find((n) => n && n.id === id && Array.isArray(n.section)); }
+    writeUi(contents, id) {
+      const items = JSON.parse(JSON.stringify(contents));
+      if (!id || id === 'root') { this.content = items; return true; }
+      const node = this._section(id);
+      if (!node) return false;
+      node.section = items; return true;
+    }
+    pushUi(contents, id) {
+      const items = JSON.parse(JSON.stringify(contents));
+      if (!id || id === 'root') { this.content.push(...items); return true; }
+      const node = this._section(id);
+      if (!node) return false;
+      node.section.push(...items); return true;
+    }
+    state() { return this.closed; }
+  }
+  sandbox.__scHLUI = { Tab: (name) => (world.hluiTabs[name] = new FakeTab(name)) };
   sandbox.window = sandbox;
   sandbox.unsafeWindow = sandbox;
   vm.createContext(sandbox);
@@ -238,4 +261,20 @@ test('J: オーディションの決定が反映されないまま 30tick 経つ
   for (let i = 0; i < 35; i++) { w.snap = aud; await w.tick(); }
   w.step.stop();
   assert.deepEqual(w.taps, ['decisionButton', 'decisionButton']);
+});
+
+test('K: HLUI の state / log セクション (state は差し替え、log は blog が積む)', async () => {
+  const w = makeWorld();
+  w.step.start();
+  const tab = w.hluiTabs['sc-step'];
+  assert.ok(tab, 'K: HLUI タブが作られる');
+  const state = tab.content.find((n) => n.id === 'state');
+  const log = tab.content.find((n) => n.id === 'log');
+  assert.ok(state && Array.isArray(state.section), 'K: state セクションがある');
+  assert.ok(log && Array.isArray(log.section), 'K: log セクションがある');
+  assert.ok(state.section.some((n) => n.text === 'sc-step'), 'K: state に状態行が入る');
+  assert.ok(log.section.some((n) => typeof n.text === 'string' && n.text.includes('開始')), 'K: blog (開始) が log に積まれる');
+  const before = log.section.length;
+  w.step.stop(); // 停止 の blog
+  assert.ok(log.section.length > before, 'K: blog が log に積まれる');
 });

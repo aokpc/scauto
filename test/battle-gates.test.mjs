@@ -108,6 +108,28 @@ const sandbox = {
   clearInterval: () => {}, setInterval: () => 1,
   Date, console,
 };
+// HLUI の偽物: writeUi / pushUi の意味論だけ再現し、内容を保持する
+const hluiTabs = {};
+class FakeTab {
+  constructor(name) { this.name = name; this.content = []; this.closed = false; }
+  _section(id) { return this.content.find((n) => n && n.id === id && Array.isArray(n.section)); }
+  writeUi(contents, id) {
+    const items = JSON.parse(JSON.stringify(contents));
+    if (!id || id === 'root') { this.content = items; return true; }
+    const node = this._section(id);
+    if (!node) return false;
+    node.section = items; return true;
+  }
+  pushUi(contents, id) {
+    const items = JSON.parse(JSON.stringify(contents));
+    if (!id || id === 'root') { this.content.push(...items); return true; }
+    const node = this._section(id);
+    if (!node) return false;
+    node.section.push(...items); return true;
+  }
+  state() { return this.closed; }
+}
+sandbox.__scHLUI = { Tab: (name) => (hluiTabs[name] = new FakeTab(name)) };
 sandbox.window = sandbox;
 sandbox.unsafeWindow = sandbox;
 vm.createContext(sandbox);
@@ -1473,3 +1495,19 @@ console.log('ok FE: フェス全観客札の合計スコア');
 }
 
 console.log('BATTLE GATES TESTS PASSED');
+
+// HLUI: 最初に state / log の 2 セクション。state は publish で差し替え、log は blog が積む
+{
+  if (sandbox.__scBattle.status().running) sandbox.__scBattle.stop();
+  sandbox.__scBattle.start();
+  const tab = hluiTabs['sc-battle'];
+  assert.ok(tab, 'HLUI: タブが作られる');
+  const state = tab.content.find((n) => n.id === 'state');
+  const log = tab.content.find((n) => n.id === 'log');
+  assert.ok(state && Array.isArray(state.section), 'HLUI: state セクションがある');
+  assert.ok(log && Array.isArray(log.section), 'HLUI: log セクションがある');
+  assert.ok(state.section.some((n) => n.text === 'sc-battle'), 'HLUI: state に状態行が入る');
+  assert.ok(log.section.some((n) => typeof n.text === 'string' && n.text.includes('開始')), 'HLUI: blog (開始) が log に積まれる');
+  sandbox.__scBattle.stop();
+  console.log('ok: HLUI state / log セクション (sc-battle)');
+}
