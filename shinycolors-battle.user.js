@@ -298,7 +298,7 @@
 			if (this.run1turn.locked) {
 				return;
 			}
-			if (!snap.images.find(e => e.file.startsWith("active_skills/icon/1000"))) {
+			if (!snap.images.find(e => e.file.startsWith("active_skills/icon/100"))) {
 				this.lastfail = Date.now();
 				return;
 			}
@@ -311,56 +311,61 @@
 			}
 
 			this.run1turn.locked = true;
-			// 演出オーバーレイ (パッシブスキルのカットイン / ターン
-			// 表示) が出ている間はゲーム側がタップを受け付けず、
-			// そのまま叩くと壊れる。演出が終わるまで待ち、終わった
-			// 時点のスナップで進める
-			if (this.overlayBlockingShown(snap)) {
-				const fresh = await this.waitOverlayEnd();
-				if (!fresh || !fresh.images.find(e => e.file.startsWith("active_skills/icon/1000")) ||
-					!treePath(fresh.tree, currentPaths().skillLayer).visible) {
-					this.lastfail = Date.now();
-					this.run1turn.locked = false;
-					blog('演出の終了を確認できず、このターンは見送る');
-					return;
-				}
-				snap = fresh;
-			}
-			for (let ji = 0; ji < 3; ji++) {
-				const gauge = treePath(snap.tree, pathOf(currentPaths().judgeGauge, ji));
-				this.state.judge[ji + 1].interesting = gauge.bounds.x > 0 ? gauge.bounds.width : 100
-			}
-			this.state.turn++;
-			if (config.gamemode === 1) {
-				const fesInfo = this.fesInfoFromSnap(snap);
-				if (fesInfo) this.fesInfo = fesInfo;
-			}
-			if (!!snap.images.find(e => e.file === "icon_heart_100.png")) {
-				if (config.memory === 'now') {
-					await this.mskill(snap)
-				} else {
-					// 'la': 思い出の増加幅を先に読み、スキル札の増加幅と
-					// 合わせて LA の対象審査員と打ち手を skill 側で決める
-					// フェスでは専用ルール (fesMemoryTarget) で判定する
-					const fesMem = config.gamemode === 1 ? this.fesMemoryTarget() : null;
-					if (fesMem !== null) {
-						if (await this.selectMemory()) {
-							blog('フェス思い出: 審査員' + fesMem + ' のゲージ ' +
-								Math.round(this.state.judge[fesMem].interesting) +
-								'%、思い出ゲージ 100% で発動');
-							await this.fireMemory(snap, fesMem);
-						}
-					} else {
-						const memPv = await this.peekMemoryLa();
-						if (memPv !== undefined) await this.skill(snap, memPv);
+			try {
+				// 演出オーバーレイ (パッシブスキルのカットイン / ターン
+				// 表示) が出ている間はゲーム側がタップを受け付けず、
+				// そのまま叩くと壊れる。演出が終わるまで待ち、終わった
+				// 時点のスナップで進める
+				if (this.overlayBlockingShown(snap)) {
+					const fresh = await this.waitOverlayEnd();
+					if (!fresh || !fresh.images.find(e => e.file.startsWith("active_skills/icon/100")) ||
+						!treePath(fresh.tree, currentPaths().skillLayer).visible) {
+						this.lastfail = Date.now();
+						this.run1turn.locked = false;
+						blog('演出の終了を確認できず、このターンは見送る');
+						return;
 					}
-					// undefined は選択確認の失敗 (このターンは見送り済み)
+					snap = fresh;
 				}
-			} else {
-				await this.skill(snap)
-			}
+				for (let ji = 0; ji < 3; ji++) {
+					const gauge = treePath(snap.tree, pathOf(currentPaths().judgeGauge, ji));
+					this.state.judge[ji + 1].interesting = gauge.bounds.x > 0 ? gauge.bounds.width : 100
+				}
+				this.state.turn++;
+				if (config.gamemode === 1) {
+					const fesInfo = this.fesInfoFromSnap(snap);
+					if (fesInfo) this.fesInfo = fesInfo;
+				}
+				if (!!snap.images.find(e => e.file === "icon_heart_100.png")) {
+					if (config.memory === 'now') {
+						await this.mskill(snap)
+					} else {
+						// 'la': 思い出の増加幅を先に読み、スキル札の増加幅と
+						// 合わせて LA の対象審査員と打ち手を skill 側で決める
+						// フェスでは専用ルール (fesMemoryTarget) で判定する
+						const fesMem = config.gamemode === 1 ? this.fesMemoryTarget() : null;
+						if (fesMem !== null) {
+							if (await this.selectMemory()) {
+								blog('フェス思い出: 審査員' + fesMem + ' のゲージ ' +
+									Math.round(this.state.judge[fesMem].interesting) +
+									'%、思い出ゲージ 100% で発動');
+								await this.fireMemory(snap, fesMem);
+							}
+						} else {
+							const memPv = await this.peekMemoryLa();
+							if (memPv !== undefined) await this.skill(snap, memPv);
+						}
+						// undefined は選択確認の失敗 (このターンは見送り済み)
+					}
+				} else {
+					await this.skill(snap)
+				}
 
-			this.run1turn.locked = false;
+			} finally {
+				// 例外でも lock は必ず解放する (漏れると以降のターンが
+				// 全て無言で見送られ、ログが途中で止まって見える)
+				this.run1turn.locked = false;
+			}
 		}
 		/**
 		 * パッシブスキルのカットイン演出が出ているか。演出中は
@@ -643,16 +648,17 @@
 			if (config.cardDetail && target !== null && skills.length) {
 				const reads = [];
 				let allRead = true;
+				let attrUnknown = 0;
 				for (const e of skills) {
 					const d = await this.readCardDetail(e);
-					if (!d) { allRead = false; break; }
+					if (!d) { allRead = false; blog('札詳細: 詳細が読めない札があるため、詳細読みを中止する'); break; }
 					// 属性は手札アイコン (10001〜10003) から引くが、フェスの
 					// 10018 等アイコンだけでは分からない札がある。その場合は
 					// 詳細パネルの属性アイコンから補う。どちらでも分から
-					// なければ従来どおり読み全体を棄却する (このチェックで
-					// フェスの手札は詳細読みが丸ごと止まっていた)
-					const a = attrOf(e) || d.attr;
-					if (a === null) { allRead = false; break; }
+					// ない札は読み全体を棄却せず、属性 0 (= どの審査員とも
+					// 一致しない) として Excellent なしで計算に使う
+					const a = attrOf(e) || d.attr || 0;
+					if (a === 0) attrUnknown++;
 					let pv = this.gaugePreviews(snapNow());
 					// プレビューが選択に追いついていない (増加幅が負 = 前の
 					// 表示のまま) なら少し待って読み直し、それでも負なら
@@ -661,6 +667,7 @@
 						await sleep(300);
 						pv = this.gaugePreviews(snapNow());
 						if (pv && pv.some(function (p) { return p && p.increase < 0; })) {
+							blog('札詳細: 増加幅が負のままのため、詳細読みを中止する');
 							allRead = false; break;
 						}
 					}
@@ -669,6 +676,7 @@
 						score: d.base * (1 + d.buff / 100) * d.multiplier * (a === target ? 2 : 1)
 					});
 				}
+				if (attrUnknown) blog('札詳細: 属性が分からない札が ' + attrUnknown + ' 件 (Excellent なしとして計算する)');
 				if (allRead && reads.length) {
 					let byPreview = reads.every(function (r) {
 						return r.previews && r.previews[target - 1];
@@ -831,6 +839,13 @@
 					|| skills.find(e => texOf(e) === "active_skills/icon/10001.png")
 					|| skills.find(e => texOf(e) === "active_skills/icon/10002.png")
 					|| skills.find(e => texOf(e) === "active_skills/icon/10003.png");
+			}
+			if (!skill) {
+				// 打てる札が決まらない (フェスで属性不明アイコンしか
+				// 無い等)。例外でターンを壊さず、見送りとして記録する
+				this.lastfail = Date.now();
+				blog('打てる札が決まらないため、このターンは見送る');
+				return;
 			}
 			if (!tapped) {
 				await __scProbe.tap(bound2center(skill.bounds))

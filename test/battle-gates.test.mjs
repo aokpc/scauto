@@ -1496,6 +1496,78 @@ console.log('ok FE: フェス全観客札の合計スコア');
 
 console.log('BATTLE GATES TESTS PASSED');
 
+// (ツリーは既存の buildTreeFesCards を使う)
+// U. フェス: 属性がアイコンからも詳細パネルからも分からない札 (10018 等) が
+//    あっても、詳細読みを丸ごと棄却せず、その札は Excellent なしで計算して
+//    全札読み切り、勝ち札を打つ (以前はその札で読みが止まり打てなかった)
+sandbox.__scBattle.config.gamemode = 1;
+sandbox.__scBattle.config.cardDetail = true;
+sandbox.__scBattle.config.stats = { vo: 100, da: 100, vi: 100 };
+sandbox.__scBattle.config.trend = null;
+util.mode = 3;
+const cardDetailsU = [
+  { name: '謎アピール', effect: 'Visual1倍アピール', status: '100', attrIcon: null },
+  { name: 'ダンスアピールI', effect: 'Dance1倍アピール', status: '100', attrIcon: 'skillcard_icon_status_dance.png' },
+  { name: 'ビジュアルアピールIII', effect: 'Visual3倍アピール', status: '100', attrIcon: 'skillcard_icon_status_visual.png' },
+];
+const detailSnapU = () => {
+  const last = taps[taps.length - 1];
+  const idx = Math.round((last.x - 423.5) / 204);
+  const d = cardDetailsU[idx];
+  const images = [{ file: 'skill_detail_base.png', path: '(render-hook root)/0/0/6/0/0/0/0', center: { x: 451, y: 210 }, bounds: { x: 305, y: 134, width: 292, height: 152 } }];
+  if (d.attrIcon) images.push({ file: d.attrIcon, path: '(render-hook root)/0/0/6/0/0/5', center: { x: 330, y: 160 } });
+  return {
+    images,
+    texts: [
+      { text: d.name, path: '(render-hook root)/0/0/6/0/0/2', center: { x: 381, y: 215 } },
+      { text: d.effect, path: '(render-hook root)/0/0/6/0/0/3', center: { x: 389, y: 238 } },
+      { text: d.status, path: '(render-hook root)/0/0/6/0/0/4/1', center: { x: 469, y: 154 } },
+    ],
+    coordinate: { logical: { width: 1136, height: 640 } },
+  };
+};
+sandbox.__scProbe.snapshotWithTree = detailSnapU;
+sandbox.__scProbe.snapshot = detailSnapU;
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn({
+  images: ICONS,
+  tree: buildTreeFesCards(['active_skills/icon/10018.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+}));
+assert.deepEqual(taps, [
+  { x: 423.5, y: 591.93 }, { x: 627.5, y: 591.93 }, { x: 831.5, y: 591.93 },
+  { x: 63.5, y: 377 },
+], 'U: 属性不明の札があっても全札読んで打ち、審査員3を叩く');
+assert.ok(sandbox.__scBattle.status().log.some((l) => l.msg.includes('属性が分からない札')), 'U: 属性不明がログに残る');
+console.log('ok U: 属性不明の札でも詳細読みを棄却しない (フェス)');
+
+// V. 打てる札が決まらない手札 (属性不明アイコンのみ + stats なし) では
+//    例外で止めず、見送りをログして lock を解放し、次のターンに進める
+sandbox.__scBattle.config.cardDetail = false;
+sandbox.__scBattle.config.stats = null;
+sandbox.__scProbe.snapshotWithTree = keepSnapTree;
+sandbox.__scProbe.snapshot = keepSnap;
+taps.length = 0; runCalls.length = 0;
+util.lastfail = Date.now() - 2000;
+await drive(util.run1turn({
+  images: ICONS,
+  tree: buildTreeFesCards(['active_skills/icon/10018.png', 'active_skills/icon/10019.png', 'active_skills/icon/10020.png']),
+}));
+assert.equal(taps.length, 0, 'V: 打てる札が無ければタップしない');
+assert.equal(util.run1turn.locked, false, 'V: run1turn の lock が解放される');
+assert.ok(sandbox.__scBattle.status().log.some((l) => l.msg.includes('打てる札が決まらない')), 'V: 見送りがログに残る');
+sandbox.__scBattle.config.stats = { vo: 100, da: 500, vi: 100 };
+util.mode = 2;
+util.lastfail = Date.now() - 2000;
+taps.length = 0;
+await drive(util.run1turn({
+  images: ICONS,
+  tree: buildTreeFesCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+}));
+assert.ok(taps.some((t) => t.x === 62.5 && t.y === 229), 'V: 次のターンで審査員2を叩ける (lock 漏れなし)');
+sandbox.__scBattle.config.gamemode = 0;
+console.log('ok V: 打てる札が決まらなくても止まらない');
+
 // HLUI: 最初に state / log の 2 セクション。state は publish で差し替え、log は blog が積む
 {
   if (sandbox.__scBattle.status().running) sandbox.__scBattle.stop();
