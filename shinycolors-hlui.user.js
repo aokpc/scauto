@@ -1,20 +1,20 @@
 // ==UserScript==
 // @name         sc-hlui (ShinyColors __scHLUI Tab client)
 // @namespace    local.sc-hlui
-// @version      0.1.0
-// @description  __scHLUI の Tab 機能のみを実装する (scheadless WebUI にタブを出すページ側クライアント)
+// @version      0.2.0
+// @description  __scHLUI の Tab 機能のみをブラウザ内で実装し、右下バッジから開くビューア window に描画する
 // @match        https://shinycolors.enza.fun/*
 // @run-at       document-idle
 // @grant        none
 // ==/UserScript==
 
-// sc-hlui (userscript 版): sc-hlui.js と同じ __scHLUI のうち、Tab 関連の
-// 機能だけを実装する。__scHLUI.api (shot / cmd / eval) は含まない。
+// sc-hlui (userscript 版): __scHLUI の Tab 関連機能だけを、完全に
+// ブラウザ上で実装する。scheadless (sc-hlui.js + node サーバー + WebUI)
+// と違い、サーバーを介さず、右下バッジのクリックで window.open した
+// ビューア window の document にタブ付きページを直接描画する。
+// __scHLUI.api (shot / cmd / eval) は含まない。
 // 既に __scHLUI がある場合 (enza-session が sc-hlui.js を注入済みの環境)
 // は即 return してそちらを優先する。
-// 通信経路 (WebSocket → enza-session ブリッジ → fetch) とタブの意味論は
-// sc-hlui.js と同一。Tampermonkey 等、enza-session が無い環境で HLUI
-// タブを使うための配布形態。
 //
 // 使い方:
 //   var tab = __scHLUI.Tab('my-tool');        // 一意な名前で開く (既存なら再利用)
@@ -25,108 +25,50 @@
 //   ]);
 //   tab.setText('status', '実行中');
 //   if (tab.getValue('enabled')) { /* ... */ }
-//   tab.state();                              // WebUI で閉じられたら true
+//   tab.state();                              // 閉じられたら true
 //   tab.close();                              // 自分で閉じる
+//   __scHLUI.open();                          // ビューアを開く (バッジと同じ)
 (function () {
 	'use strict';
 	var W = (typeof unsafeWindow === 'object') ? unsafeWindow
 		: (typeof window !== 'undefined' ? window : globalThis);
-	if (W.__scHLUI) return; // 二重注入ガード
+	if (W.__scHLUI) return; // 既存の __scHLUI がある場合は即 return
 
-	var VERSION = '0.3.0';
-	var POLL_MS = 1500;
+	var VERSION = '0.2.0';
 
-	// ---- 転送層: WebSocket 主経路、enza-session ブリッジと HTTP fetch は
-	// フォールバック
-	function bridgeFn() {
-		return (typeof W.__scHluiSend === 'function') ? W.__scHluiSend : null;
-	}
-	// ページ → server へ 1 メッセージ送る。届けば true。
-	function sendViaBridge(payload) {
-		var fn = bridgeFn();
-		if (!fn) return false;
-		try {
-			var r = fn(payload);
-			if (r && typeof r.catch === 'function') r.catch(function () { /* noop */ });
-		} catch (e) { /* ブリッジが壊れていたら未送信扱い */ return false; }
-		return true;
-	}
-
-	// ---- WebSocket (ws://<scheadless>/api/hlui)
-	var ws = null;
-	var wsOpen = false;
-	var wsReconnectTimer = null;
-	function wsUrl() {
-		var b = baseUrl();
-		return b.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:') + '/api/hlui';
-	}
-	function wsSend(payload) {
-		if (!ws || !wsOpen) return false;
-		try { ws.send(JSON.stringify(payload)); return true; } catch (e) { return false; }
-	}
-	// WS → ブリッジの順で送る。届けば true。
-	function sendToServer(payload) {
-		if (wsSend(payload)) return true;
-		return sendViaBridge(payload);
-	}
-	function ensureWs() {
-		if (ws) return;
-		var WS = W.WebSocket || (typeof WebSocket !== 'undefined' ? WebSocket : null);
-		if (!WS) return;
-		try { ws = new WS(wsUrl()); } catch (e) { ws = null; scheduleWsReconnect(); return; }
-		ws.onopen = function () {
-			wsOpen = true;
-			// (再) 接続時は開いているタブの内容を送り直して同期する
-			tabs.forEach(function (tab) { if (!tab.closed) tab._syncContent(); });
-		};
-		ws.onmessage = function (ev) {
-			var msg;
-			try { msg = JSON.parse(ev.data); } catch (e) { return; }
-			if (!msg || typeof msg !== 'object') return;
-			// HLUI 配送 (state / value / close)
-			if (typeof msg.name === 'string' && W.__scHLUI) W.__scHLUI._deliver(msg);
-		};
-		var onDown = function () {
-			wsOpen = false;
-			ws = null;
-			scheduleWsReconnect();
-		};
-		ws.onclose = onDown;
-		ws.onerror = onDown;
-	}
-	function scheduleWsReconnect() {
-		if (wsReconnectTimer) return;
-		wsReconnectTimer = setTimeout(function () { wsReconnectTimer = null; ensureWs(); }, 3000);
-	}
-	function baseUrl() {
-		return W.__scHLUI_BASE || W.__scHLUI.base || 'http://127.0.0.1:8080';
-	}
-	function api(method, path, body) {
-		return fetch(baseUrl() + path, {
-			method: method,
-			headers: body ? { 'content-type': 'application/json' } : undefined,
-			body: body ? JSON.stringify(body) : undefined,
-		}).then(function (r) {
-			return r.json().catch(function () { return { ok: false }; })
-				.then(function (j) { return { status: r.status, body: j }; });
-		});
-	}
 	function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
 
-	// input の spec ("bool[true]" 等) から規定値を読む。記法は
-	// sc-probe.d.ts の ScToolArgsSpec と同じ。
-	function specDefault(spec) {
+	// input の spec ("bool[true]" 等) を解釈する。記法は sc-probe.d.ts の
+	// ScToolArgsSpec と同じ (scheadless WebUI の parseSpecString と同一意味論)。
+	function parseSpec(spec) {
+		var out = { type: 'string', def: '', control: null, min: undefined, step: undefined, max: undefined, options: null };
 		var m = /^\s*(\w+)\s*(?:\[([\s\S]*)\])?\s*$/.exec(String(spec || 'string'));
-		if (!m) return '';
-		var type = m[1].toLowerCase();
+		if (!m) return out;
+		out.type = m[1].toLowerCase();
 		var tokens = m[2] !== undefined ? m[2].split(',').map(function (s) { return s.trim(); }) : [];
-		if (type === 'bool') return tokens.length ? (tokens[0] === 'true' || tokens[0] === '1') : false;
-		if (type === 'number') return tokens.length && tokens[0] !== '' ? Number(tokens[0]) : 0;
-		return tokens.length ? tokens[0] : '';
+		if (out.type === 'bool') {
+			out.def = tokens.length ? (tokens[0] === 'true' || tokens[0] === '1') : false;
+		} else if (out.type === 'number') {
+			out.def = tokens.length && tokens[0] !== '' ? Number(tokens[0]) : 0;
+			if (tokens[1] === 'slider') {
+				out.control = 'slider';
+				if (tokens[2] !== undefined && tokens[2] !== '') out.min = Number(tokens[2]);
+				if (tokens[3] !== undefined && tokens[3] !== '') out.step = Number(tokens[3]);
+				if (tokens[4] !== undefined && tokens[4] !== '') out.max = Number(tokens[4]);
+			}
+		} else {
+			out.type = 'string';
+			out.def = tokens.length ? tokens[0] : '';
+			if (tokens[1] === 'select') {
+				out.control = 'select';
+				out.options = tokens.slice(2);
+			}
+		}
+		return out;
 	}
+	function specDefault(spec) { return parseSpec(spec).def; }
 
 	// コンテンツツリーから id のノードを探す (section の中も再帰)。
-	// id は HTML の id 属性ではなく、このツリー内の論理 ID。
 	function findNode(list, id) {
 		if (!Array.isArray(list)) return null;
 		for (var i = 0; i < list.length; i++) {
@@ -149,7 +91,7 @@
 		return null;
 	}
 
-	/** scheadless WebUI の 1 タブ。name で一意 (型は sc-hlui.d.ts)。 */
+	/** 1 タブ (型は sc-hlui.d.ts)。内容と値はこのページ内にだけ保持する。 */
 	class HLUITab {
 		/** @param {string} name */
 		constructor(name) {
@@ -159,131 +101,6 @@
 			/** @type {Record<string, unknown>} */
 			this.values = {};
 			this.closed = false;
-			this._synced = false; // サーバーと 1 回でも同期できたら true
-			this._pollTimer = null;
-			this._putChain = Promise.resolve();
-			this._stateWaiters = [];
-		}
-		_path(suffix) {
-			return '/api/hlui/tabs/' + encodeURIComponent(this.name) + (suffix || '');
-		}
-		// content 全体をサーバーへ送る (直列化して順序を保つ)
-		_syncContent() {
-			var self = this;
-			var content = clone(this.content);
-			this._putChain = this._putChain.then(function () {
-				if (sendToServer({ kind: 'put', name: self.name, content: content })) {
-					self._synced = true;
-					return null;
-				}
-				return api('PUT', self._path(), { content: content }).then(function (r) {
-					if (r && r.status === 200) self._synced = true;
-				});
-			}).catch(function () { /* サーバー停止中はローカルだけで動く */ });
-			return this._putChain;
-		}
-		_postValue(id, value) {
-			var self = this;
-			if (sendToServer({ kind: 'value', name: this.name, id: id, value: value })) {
-				this._synced = true;
-				return Promise.resolve();
-			}
-			return api('POST', this._path('/values'), { id: id, value: value })
-				.then(function (r) { if (r && r.status === 200) self._synced = true; })
-				.catch(function () { /* noop */ });
-		}
-		_startPoll() {
-			var self = this;
-			if (this._pollTimer) return;
-			this._pollTimer = setInterval(function () { self._poll(); }, POLL_MS);
-		}
-		_stopPoll() {
-			if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null; }
-		}
-		_poll() {
-			if (this.closed) { this._stopPoll(); return; }
-			// WS / ブリッジ時は状態要求だけ送り、応答は _deliver 経由で受ける
-			if (sendToServer({ kind: 'get', name: this.name })) return;
-			var self = this;
-			api('GET', this._path()).then(function (r) {
-				if (r.status === 404) { self._receiveState({ exists: false }); return; }
-				if (r.status !== 200 || !r.body.tab) return;
-				var t = r.body.tab;
-				self._receiveState({ exists: true, values: t.values, closed: !!t.closed });
-			}).catch(function () { /* noop */ });
-		}
-		// サーバー側のタブ状態を取り込む (ブリッジの _deliver と
-		// fetch ポーリングの共通処理)。values のマージと closed 検知。
-		// ただし _requestState への応答 (waiter あり) は初期問い合わせ
-		// 用で、開閉の判断は Tab() 側に任せる (閉じられたタブの残骸を
-		// 「今閉じられた」と誤認して開き直せなくなるため)。
-		_receiveState(msg) {
-			var waiters = this._stateWaiters.splice(0);
-			for (var i = 0; i < waiters.length; i++) waiters[i](msg);
-			if (this.closed) return;
-			if (waiters.length) {
-				if (msg && msg.exists && !msg.closed) {
-					this._synced = true;
-					if (msg.values) Object.assign(this.values, msg.values);
-				}
-				return;
-			}
-			if (!msg || !msg.exists) {
-				// 同期済みなのにサーバーから消えた = サーバー再起動等。
-				// WebUI からも消えているので閉じた扱いにする。
-				if (this._synced) { this.closed = true; this._stopPoll(); }
-				return;
-			}
-			this._synced = true;
-			if (msg.closed) { this.closed = true; this._stopPoll(); return; }
-			// WebUI 側で変更された入力値を取り込む
-			if (msg.values) Object.assign(this.values, msg.values);
-		}
-		// server → ページの値変更 (enza-session の _deliver 経由)
-		_receiveValue(id, value) {
-			this.values[id] = value;
-		}
-		// server → ページの「閉じられた」通知 (enza-session の _deliver 経由)
-		_receiveClose() {
-			if (this.closed) return;
-			this.closed = true;
-			this._stopPoll();
-			if (tabs.get(this.name) === this) tabs.delete(this.name);
-		}
-		// サーバー側に既存タブがあるか問い合わせる。結果は
-		// { exists, content, values, closed } か、応答が無ければ null。
-		_requestState() {
-			var self = this;
-			if (bridgeFn() || (typeof WebSocket !== 'undefined') || W.WebSocket) {
-				return new Promise(function (resolve) {
-					var done = false;
-					var sent = false;
-					var timer = setTimeout(function () {
-						if (done) return;
-						done = true;
-						resolve(null);
-					}, 800);
-					self._stateWaiters.push(function (msg) {
-						if (done) return;
-						done = true;
-						clearTimeout(timer);
-						resolve(msg || null);
-					});
-					// WS が接続途中の場合は開くまで少し待ってから送る
-					var trySend = function () {
-						if (done || sent) return;
-						sent = sendToServer({ kind: 'get', name: self.name });
-						if (!sent && !done) setTimeout(trySend, 50);
-					};
-					trySend();
-				});
-			}
-			return api('GET', this._path()).then(function (r) {
-				if (r.status === 404) return { exists: false };
-				if (r.status !== 200 || !r.body.tab) return null;
-				var t = r.body.tab;
-				return { exists: true, content: t.content, values: t.values, closed: !!t.closed };
-			}).catch(function () { return null; });
 		}
 		/**
 		 * コンテンツを書き換える。id 省略 ('root') はタブ全体、
@@ -302,7 +119,7 @@
 				if (!node || !Array.isArray(node.section)) return false;
 				node.section = items;
 			}
-			this._syncContent();
+			notifyChange();
 			return true;
 		}
 		/**
@@ -321,7 +138,7 @@
 				if (!node || !Array.isArray(node.section)) return false;
 				node.section.push.apply(node.section, items);
 			}
-			this._syncContent();
+			notifyChange();
 			return true;
 		}
 		/**
@@ -337,7 +154,7 @@
 			if (typeof node.text === 'string') node.text = String(str);
 			else if (typeof node.input === 'string') node.input = String(str);
 			else return false;
-			this._syncContent();
+			notifyChange();
 			return true;
 		}
 		/**
@@ -352,40 +169,40 @@
 			return undefined;
 		}
 		/**
-		 * input の値を設定する (WebUI にも即反映される)。
+		 * input の値を設定する。ビューアの再描画は行わない
+		 * (入力中のコントロールを壊さないため。表示は次の描画で追随)。
 		 * @param {string} id
 		 * @param {unknown} val
 		 */
 		setValue(id, val) {
 			this.values[id] = val;
-			this._postValue(id, val);
 		}
-		/** タブを閉じる (WebUI から消える)。 */
+		/** タブを閉じる (ビューアから消える)。 */
 		close() {
 			if (this.closed) return;
 			this.closed = true;
-			this._stopPoll();
-			tabs.delete(this.name);
-			if (!sendToServer({ kind: 'close', name: this.name })) {
-				api('DELETE', this._path()).catch(function () { /* noop */ });
-			}
+			if (tabs.get(this.name) === this) tabs.delete(this.name);
+			notifyChange();
 		}
 		/**
-		 * タブが閉じているかを返す (自分で close() した場合と、
-		 * WebUI 側で閉じられて検知した場合の両方)。
+		 * タブが閉じているかを返す。
 		 * @returns {boolean}
 		 */
 		state() {
 			return this.closed;
 		}
+		// _deliver 互換 (値変更 / 閉じる通知の取り込み)
+		_receiveValue(id, value) { this.values[id] = value; }
+		_receiveClose() { this.close(); }
 	}
 
 	/** @type {Map<string, HLUITab>} */
 	var tabs = new Map();
+	var activeName = null; // ビューアで表示中のタブ名
 
 	/**
-	 * name のタブを開く。同じ name のタブが既にあれば (ローカルでも
-	 * サーバー側でも) 新しく開かず、その HLUITab を返す。
+	 * name のタブを開く。同じ name のタブが既にあれば新しく開かず、
+	 * その HLUITab を返す。
 	 * @param {string} name 一意なタブ名
 	 * @returns {HLUITab | null}
 	 */
@@ -395,39 +212,296 @@
 		if (existing && !existing.closed) return existing;
 		var tab = new HLUITab(name);
 		tabs.set(name, tab);
-		// サーバー側に既存タブがあるか確認し、あれば内容と値を引き継ぐ
-		// (開き直さない)。無ければ空タブとして作成する。閉じられた
-		// タブが残っていたら、まっさらな内容で開き直す。
-		tab._requestState().then(function (state) {
-			if (tab.closed) return;
-			if (state && state.exists && !state.closed) {
-				tab._synced = true;
-				if (Array.isArray(state.content) && state.content.length) {
-					tab.content = state.content;
-				}
-				if (state.values) Object.assign(tab.values, state.values);
-			} else if (state) {
-				tab._syncContent();
-			}
-			// state === null (応答なし) の場合は既存タブを空で上書きする
-			// 危険があるので何も送らない。次の writeUi / ポーリングで同期する。
-		});
-		tab._startPoll();
+		if (!activeName) activeName = name;
+		notifyChange();
 		return tab;
 	}
 
+	// ------------------------------------------------------------ ビューア
+	// window.open した先の document に、左タブバー + コンテンツを描く。
+	// 描画はこのスクリプト (opener) 側から DOM を組み立てて行い、
+	// ビューア内の入力は tab.setValue にそのまま戻す。
+	var viewer = null;
+
+	function viewerOpen() {
+		return !!(viewer && !viewer.closed);
+	}
+
+	/**
+	 * ビューア window を開く (開いていればフォーカスして再描画)。
+	 * window.open はユーザー操作 (バッジのクリック) からでないと
+	 * ポップアップブロックされることがある。
+	 * @returns {boolean} 開けたら true
+	 */
+	function openViewer() {
+		if (viewerOpen()) {
+			renderViewer();
+			try { viewer.focus(); } catch (e) { /* noop */ }
+			return true;
+		}
+		var win = null;
+		try { win = W.open('', 'sc-hlui-viewer', 'width=560,height=680'); } catch (e) { /* noop */ }
+		if (!win) return false;
+		viewer = win;
+		renderViewer();
+		return true;
+	}
+
+	function notifyChange() {
+		if (viewerOpen()) renderViewer();
+	}
+
+	var VIEWER_CSS = [
+		'body{margin:0;font:13px/1.5 sans-serif;color:#1a1a1a;background:#f4f4f6}',
+		'.layout{display:flex;min-height:100vh}',
+		'.tabbar{width:150px;flex:none;background:#23232a;padding:8px 6px;box-sizing:border-box}',
+		'.tabrow{display:flex;gap:4px;margin-bottom:4px}',
+		'.tabbtn{flex:1;text-align:left;background:transparent;color:#ddd;border:1px solid #44444f;border-radius:6px;padding:5px 8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+		'.tabbtn.active{background:#4a6cf7;border-color:#4a6cf7;color:#fff}',
+		'.tabx{flex:none;background:transparent;color:#999;border:1px solid #44444f;border-radius:6px;padding:5px 7px;cursor:pointer}',
+		'.main{flex:1;padding:12px 14px;box-sizing:border-box;overflow:auto}',
+		'.empty{color:#777}',
+		'fieldset{border:1px solid #ccc;border-radius:8px;margin:0 0 10px;padding:8px 10px}',
+		'table{border-collapse:collapse;margin:0 0 10px}',
+		'td{border:1px solid #ccc;padding:3px 8px}',
+		'.hlui-icon{height:1em;vertical-align:-0.15em;margin-right:4px}',
+		'.arg-row{display:flex;align-items:center;gap:8px;margin:4px 0}',
+		'.arg-name{min-width:90px;color:#333}',
+		'.toggle{border:1px solid #888;border-radius:999px;padding:2px 12px;cursor:pointer;background:#ddd}',
+		'.toggle.on{background:#2e9e5b;color:#fff;border-color:#2e9e5b}',
+		'input[type=text],input[type=number],select{padding:3px 6px}',
+		'.arg-val{color:#555;min-width:2em}',
+	].join('\n');
+
+	function renderViewer() {
+		if (!viewerOpen()) return;
+		var doc = viewer.document;
+		if (!doc || !doc.body) return;
+		doc.title = 'sc-hlui';
+		if (doc.head && !doc.getElementById('sc-hlui-style')) {
+			var style = doc.createElement('style');
+			style.id = 'sc-hlui-style';
+			style.textContent = VIEWER_CSS;
+			doc.head.appendChild(style);
+		}
+		var body = doc.body;
+		while (body.firstChild) body.removeChild(body.firstChild);
+
+		var layout = doc.createElement('div');
+		layout.className = 'layout';
+		body.appendChild(layout);
+
+		// 左タブバー
+		var nav = doc.createElement('nav');
+		nav.className = 'tabbar';
+		layout.appendChild(nav);
+		var names = Array.from(tabs.keys());
+		if (activeName == null || !tabs.has(activeName)) activeName = names.length ? names[0] : null;
+		names.forEach(function (name) {
+			var row = doc.createElement('div');
+			row.className = 'tabrow';
+			var btn = doc.createElement('button');
+			btn.type = 'button';
+			btn.className = 'tabbtn' + (name === activeName ? ' active' : '');
+			btn.textContent = name;
+			btn.addEventListener('click', function () { activeName = name; renderViewer(); });
+			row.appendChild(btn);
+			var x = doc.createElement('button');
+			x.type = 'button';
+			x.className = 'tabx';
+			x.textContent = '×';
+			x.addEventListener('click', function () { var t = tabs.get(name); if (t) t.close(); });
+			row.appendChild(x);
+			nav.appendChild(row);
+		});
+
+		// コンテンツ
+		var main = doc.createElement('div');
+		main.className = 'main';
+		layout.appendChild(main);
+		var tab = activeName ? tabs.get(activeName) : null;
+		if (!tab) {
+			var empty = doc.createElement('p');
+			empty.className = 'empty';
+			empty.textContent = 'タブがありません';
+			main.appendChild(empty);
+			return;
+		}
+		renderNodes(doc, main, tab, tab.content);
+	}
+
+	function renderNodes(doc, parent, tab, nodes) {
+		(nodes || []).forEach(function (n) {
+			var el = renderNode(doc, tab, n);
+			if (el) parent.appendChild(el);
+		});
+	}
+
+	// scheadless WebUI の renderHluiNodes と同じ意味論で 1 ノードを描く
+	function renderNode(doc, tab, n) {
+		if (!n || typeof n !== 'object') return null;
+		if (Array.isArray(n.section)) {
+			var fs = doc.createElement('fieldset');
+			renderNodes(doc, fs, tab, n.section);
+			return fs;
+		}
+		if (Array.isArray(n.table)) {
+			var table = doc.createElement('table');
+			var tbody = doc.createElement('tbody');
+			table.appendChild(tbody);
+			n.table.forEach(function (row) {
+				var tr = doc.createElement('tr');
+				(Array.isArray(row) ? row : []).forEach(function (cell) {
+					var td = doc.createElement('td');
+					if (cell && typeof cell.text === 'string') {
+						td.appendChild(textSpan(doc, cell));
+					}
+					tr.appendChild(td);
+				});
+				tbody.appendChild(tr);
+			});
+			return table;
+		}
+		if (typeof n.text === 'string') {
+			var tag = ['p', 'h1', 'h2', 'h3'].indexOf(n.tag) >= 0 ? n.tag : 'span';
+			var el = doc.createElement(tag);
+			el.className = 'hlui-text';
+			el.appendChild(textSpan(doc, n));
+			return el;
+		}
+		if (typeof n.input === 'string') return renderInput(doc, tab, n);
+		if (typeof n.unsafehtml === 'string') {
+			var div = doc.createElement('div');
+			div.innerHTML = n.unsafehtml;
+			return div;
+		}
+		return null;
+	}
+
+	function textSpan(doc, n) {
+		var span = doc.createElement('span');
+		if (typeof n.icon === 'string' && n.icon) {
+			var img = doc.createElement('img');
+			img.className = 'hlui-icon';
+			img.src = n.icon;
+			img.alt = '';
+			span.appendChild(img);
+		}
+		span.appendChild(doc.createTextNode(n.text));
+		return span;
+	}
+
+	function renderInput(doc, tab, n) {
+		var spec = parseSpec(n.spec || 'string');
+		var v = tab.getValue(n.id);
+		if (v === undefined) v = spec.def;
+		var row = doc.createElement('div');
+		row.className = 'arg-row';
+		var label = doc.createElement('span');
+		label.className = 'arg-name';
+		label.textContent = n.input;
+		row.appendChild(label);
+		var disabled = !!n.disable;
+
+		if (spec.type === 'bool') {
+			var btn = doc.createElement('button');
+			btn.type = 'button';
+			var on = v === true;
+			btn.className = 'toggle' + (on ? ' on' : '');
+			btn.textContent = on ? 'ON' : 'OFF';
+			btn.disabled = disabled;
+			btn.addEventListener('click', function () {
+				tab.setValue(n.id, !(tab.getValue(n.id) === true));
+				renderViewer();
+			});
+			row.appendChild(btn);
+			return row;
+		}
+		if (spec.type === 'number' && spec.control === 'slider') {
+			var wrap = doc.createElement('span');
+			var range = doc.createElement('input');
+			range.type = 'range';
+			if (spec.min !== undefined) range.min = spec.min;
+			if (spec.step !== undefined) range.step = spec.step;
+			if (spec.max !== undefined) range.max = spec.max;
+			range.value = Number(v);
+			range.disabled = disabled;
+			var val = doc.createElement('span');
+			val.className = 'arg-val';
+			val.textContent = String(v);
+			range.addEventListener('input', function () {
+				tab.setValue(n.id, Number(range.value));
+				val.textContent = String(range.value);
+			});
+			wrap.appendChild(range);
+			wrap.appendChild(val);
+			row.appendChild(wrap);
+			return row;
+		}
+		if (spec.type === 'number') {
+			var num = doc.createElement('input');
+			num.type = 'number';
+			num.value = Number(v);
+			num.disabled = disabled;
+			num.addEventListener('input', function () { tab.setValue(n.id, Number(num.value)); });
+			row.appendChild(num);
+			return row;
+		}
+		if (spec.control === 'select') {
+			var sel = doc.createElement('select');
+			(spec.options || []).forEach(function (o) {
+				var opt = doc.createElement('option');
+				opt.value = o;
+				opt.textContent = o;
+				sel.appendChild(opt);
+			});
+			sel.value = String(v);
+			sel.disabled = disabled;
+			sel.addEventListener('change', function () { tab.setValue(n.id, sel.value); });
+			row.appendChild(sel);
+			return row;
+		}
+		var txt = doc.createElement('input');
+		txt.type = 'text';
+		txt.value = String(v);
+		txt.disabled = disabled;
+		txt.addEventListener('input', function () { tab.setValue(n.id, txt.value); });
+		row.appendChild(txt);
+		return row;
+	}
+
+	// ------------------------------------------------------------ バッジ
+	function renderBadge() {
+		try {
+			var doc = W.document;
+			if (!doc || !doc.body) return;
+			if (doc.getElementById && doc.getElementById('sc-hlui-badge')) return;
+			var el = doc.createElement('div');
+			el.id = 'sc-hlui-badge';
+			el.textContent = 'HLUI';
+			el.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:99999;'
+				+ 'background:#222;color:#fff;font:12px/1 sans-serif;padding:6px 10px;'
+				+ 'border-radius:999px;cursor:pointer;opacity:.85;box-shadow:0 1px 4px rgba(0,0,0,.4)';
+			el.addEventListener('click', function () { openViewer(); });
+			doc.body.appendChild(el);
+		} catch (e) { /* noop */ }
+	}
+	if (W.document && W.document.body) renderBadge();
+	else if (W.document && W.document.addEventListener) W.document.addEventListener('DOMContentLoaded', renderBadge);
+
 	W.__scHLUI = {
 		version: VERSION,
-		base: 'http://127.0.0.1:8080',
 		Tab: Tab,
 		HLUITab: HLUITab,
 		/** @returns {string[]} 開いているタブ名の一覧 */
 		tabs: function () { return Array.from(tabs.keys()); },
+		/** ビューア window を開く (バッジのクリックと同じ) */
+		open: openViewer,
 		/**
-		 * server → ページの配送口 (enza-session の hluiDeliver が呼ぶ)。
+		 * 配送口の互換 (enza-session の hluiDeliver 等から value / close を
+		 * 受けた場合にローカルのタブへ取り込む)。
 		 * @param {{kind: string, name: string, id?: string, value?: unknown,
-		 *   exists?: boolean, content?: Array<object>, values?: Record<string, unknown>,
-		 *   closed?: boolean}} msg
+		 *   values?: Record<string, unknown>, closed?: boolean}} msg
 		 * @returns {boolean} 対象タブがあって処理できたら true
 		 */
 		_deliver: function (msg) {
@@ -439,10 +513,12 @@
 				return true;
 			}
 			if (msg.kind === 'close') { tab._receiveClose(); return true; }
-			if (msg.kind === 'state') { tab._receiveState(msg); return true; }
+			if (msg.kind === 'state') {
+				if (msg.closed) { tab._receiveClose(); return true; }
+				if (msg.values) Object.assign(tab.values, msg.values);
+				return true;
+			}
 			return false;
 		},
 	};
-	ensureWs();
 })();
-
