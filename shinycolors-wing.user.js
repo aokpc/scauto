@@ -37,6 +37,11 @@
 			priority: 1
 		},
 		{
+			name: "produce-talk-promise2",
+			conditions: [{ hasContext: "produce-talk" }, { textUnder: ["(render-hook root)/0/0/0/0/6/1/1/0", "ごめん"] }],
+			priority: 2
+		},
+		{
 			name: "produce-home",
 			conditions: [{ hasContext: "produce" }, { textUnder: ["(render-hook root)/0/0/0/0/0/2/22/3", "プロデュース"] }],
 			priority: 2
@@ -875,6 +880,10 @@
 			// 挟むため。ステージ名をキーにすると、準決勝のタグ画像が
 			// 決勝と同じ (tag_final) だった場合に決勝分が消費されてしまう。
 			if (__scProbe.evalConditions([{ hasContext: 'battle' }], snap)) {
+				// バトルの特化 (mode) は wing の config を正として tick で代入する
+				// (sc-auto の config.mode は廃止した)
+				const bt = (typeof __scBattle !== 'undefined') ? __scBattle : null;
+				if (bt && bt.battleUtil) bt.battleUtil.mode = config.mode;
 				if (this.finalsReflected) blog('プロデュース: バトル開始で振り返り済みをリセット');
 				this.finalsReflected = false;
 				return;
@@ -882,8 +891,12 @@
 			// プロデュースでない
 			if (!__scProbe.evalConditions([{ hasContext: 'produce' }], snap)) return;
 
-			// コミュ中はセミオート側に任せる
-			if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) return;
+			// コミュ中はセミオート側に任せる。ただし約束の提案の選択肢判断は
+			// wing 側で行う (sc-auto の produce-talk-promise2 処理は廃止)
+			if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) {
+				if (__scProbe.evalConditions([{ hasContext: 'produce-talk-promise2' }], snap)) await this.promiseAction(snap);
+				return;
+			}
 			// 立ち寄った画面の snap を保持し、マージして state を更新する
 			const cur = this.classifyScreen(this.produceState(snap));
 			if (cur) this.snaps[cur] = snap;

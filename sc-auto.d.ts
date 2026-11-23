@@ -20,8 +20,6 @@ interface ScAutoConfig {
   /** バトル文脈がこの tick 数だけ連続で外れたら終了とみなす (発動アニメ中の一時的な文脈外れで stop しないため) */
   battleStopMissTicks: number;
   /** プロデュース自動化は sc-wing 側 (ScWingConfig) */
-  /** 特化型: 1 vocal / 2 dance / 3 visual (sc-battle と合わせる) */
-  mode: number;
   /** 秘密のメモ帳なし: __scDB を引いて選択肢を自動選択する */
   talkDb: boolean;
 }

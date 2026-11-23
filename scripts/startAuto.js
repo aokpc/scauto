@@ -21,9 +21,8 @@ function startAuto(ctx) {
 	}
 
 	// プロデュース実行本体は sc-wing 側 (config も分離)。
-	// sc-auto 側はコミュ送り・バトル開始/終了のために mode と maxMinutes だけ合わせる
+	// sc-auto 側はコミュ送り・バトル開始/終了のために maxMinutes だけ合わせる (mode は wing のみ)
 	__scAuto.config.maxMinutes = args.maxMinutes;
-	__scAuto.config.mode = vovida3.indexOf(args.produce_mode) + 1;
 
 	if (wing) {
 		wing.config.maxMinutes = args.maxMinutes;

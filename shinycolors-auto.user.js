@@ -162,7 +162,6 @@
 		maxMinutes: 30,  // ハードリミット (分)。過ぎたら自動停止
 		battleStopMissTicks: 15, // バトル文脈がこの tick 数だけ連続で外れたら終了とみなす (発動アニメ中の一時的な文脈外れで stop しないため)
 		// ---- プロデュース自動化は sc-wing 側 (config も分離)
-		mode: 2,         // 特化型: 1 vocal / 2 dance / 3 visual (ユーザーが指定。sc-battle と合わせる)
 		talkDb: true,    // 秘密のメモ帳なし: __scDB を引いて選択肢を自動選択する
 	};
 
@@ -268,7 +267,7 @@
 		// イベントと画面の選択肢から、タップすべき選択肢の index を返す (決められなければ -1)
 		//   perfect3: パーフェクト > グッド > ノーマル
 		//   tension3: + > 0 > -
-		//   vovida3: 特化 (config.mode) の伸びを最優先、同点なら 5 項目の合計
+		//   vovida3: 特化 (sc-wing の config.mode) の伸びを最優先、同点なら 5 項目の合計
 		/**
 		 * @param {ScDBEvent} ev
 		 * @param {ScTalkChoice[]} choices
@@ -286,7 +285,8 @@
 			const rank = function (s) {
 				if (ev.type === 'perfect3') return { 'パーフェクト': 2, 'グッド': 1, 'ノーマル': 0 }[s.effect] || 0;
 				if (ev.type === 'tension3') return { '+': 2, '0': 1, '-': 0 }[s.effect] || 0;
-				const attr = ['vo', 'da', 'vi'][config.mode - 1] || 'da';
+				const wmode = (typeof window !== 'undefined' && window.__scWing && window.__scWing.config) ? window.__scWing.config.mode : null;
+				const attr = ['vo', 'da', 'vi'][(wmode || 0) - 1] || 'da';
 				const e = s.effect;
 				return e[attr] * 1000 + e.vo + e.da + e.vi + e.mental + e.sp;
 			};
@@ -338,8 +338,7 @@
 		}
 		if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) {
 			if (__scProbe.evalConditions([{ image: "fast_button_4_off.png" }])) await __scProbe.run([{ tapImage: "fast_button_4_off.png" }])
-			if (__scProbe.evalConditions([{ hasContext: "produce-talk-promise2" }])) { const wp = wingProduce(); if (wp) await wp.promiseAction(snap); } // 約束の判断は sc-wing の Produce 側 (トラブル率 > 0 で断る)
-			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-interview" }])) await __scProbe.run([{ tapText: "取材を受けない" }]) // 取材は受けない
+			if (__scProbe.evalConditions([{ hasContext: "produce-talk-interview" }])) await __scProbe.run([{ tapText: "取材を受けない" }]) // 取材は受けない (約束の判断は sc-wing の tick 側)
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-vovida3" }])) await __scProbe.run([{ tapImage: "icon_status_l_dance.png" }]) // TODO:可変
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-perfect3" }])) await __scProbe.run([{ tapImage: "icon_nav_perfect.png" }])
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-tension3" }])) await __scProbe.run([{ tapImage: "icon_tension_5.png" }])
@@ -359,9 +358,8 @@
 			if (__scProbe.evalConditions([{ hasContext: "battle" }], snap)) {
 				S.battleMiss = 0;
 				if (!battleRunning) {
-					// バトル側へ寄せる: 特化 (mode)、フェスなら gamemode=1、
-					// プロデュースの流行が分かっていれば trend (審査員プラン用)
-					if (__scBattle.battleUtil) __scBattle.battleUtil.mode = config.mode;
+					// バトル側へ寄せる: フェスなら gamemode=1、プロデュースの
+					// 流行が分かっていれば trend (審査員プラン用)。特化 (mode) は sc-wing の tick が代入
 					if (__scBattle.config) {
 						__scBattle.config.gamemode =
 							__scProbe.evalConditions([{ hasContext: 'fesConcert' }], snap) ? 1 : 0;

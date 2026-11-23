@@ -104,7 +104,7 @@ function talkSnap(texts) {
 const choiceTaps = () => tapCalls.filter((p) => !(p.x === 1100 && p.y === 30));
 
 sandbox.__scAuto.start();
-sandbox.__scAuto.config.mode = 2; // A は mode=2 前提 (ファイル既定に依存しない)
+sandbox.__scWing = { config: { mode: 2 } }; // 特化は sc-wing の config.mode が正 (A は mode=2 前提)
 active.add('ctx:produce-talk');
 active.add('ctx:produce-talk-select3');
 
@@ -116,11 +116,11 @@ assert.deepEqual(choiceTaps(), [{ x: 912, y: 216 }], 'A: mode=2 → Da の選択
 console.log('ok: A vovida3 mode=2');
 
 // A2. mode=1 (vocal)
-sandbox.__scAuto.config.mode = 1;
+sandbox.__scWing.config.mode = 1;
 tapCalls.length = 0;
 await step();
 assert.deepEqual(choiceTaps(), [{ x: 212, y: 216 }], 'A2: mode=1 → Vo の選択肢');
-sandbox.__scAuto.config.mode = 2;
+sandbox.__scWing.config.mode = 2;
 console.log('ok: A2 vovida3 mode=1');
 
 // B. perfect3

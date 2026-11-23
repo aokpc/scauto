@@ -86,6 +86,9 @@ function makeWorld() {
     clearTimeout() {},
     Date, console,
   };
+  // sc-battle のスタブ (wing の tick がバトル中に battleUtil.mode を代入する)
+  world.battle = { battleUtil: { mode: 2 } };
+  sandbox.__scBattle = world.battle;
   sandbox.window = sandbox;
   sandbox.unsafeWindow = sandbox;
   vm.createContext(sandbox);
@@ -1082,6 +1085,34 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   assert.deepEqual(w.taps[0], dance.center, 'AJ3: 施設タップ');
   assert.equal(w.taps[1], 'decisionButton', 'AJ3: 一致後に決定');
   console.log('ok AJ3: 一致したら決定まで進む');
+}
+
+// AK. バトル中は wing の tick が battleUtil.mode に config.mode を代入する
+{
+  const w = makeWorld();
+  w.auto.config.mode = 3; // visual 特化
+  w.active.add('ctx:battle');
+  w.auto.start();
+  await w.tick(1);
+  assert.equal(w.battle.battleUtil.mode, 3, 'AK: mode が wing の config.mode で上書きされる');
+  console.log('ok AK: バトル中の mode 代入 (sc-wing tick)');
+}
+
+// AL. 約束の提案 (produce-talk-promise2) は wing の tick が判断する
+{
+  const choiceBtn = (text, x) => ({
+    name: null, id: 'path:x', texture: 'images/event/select_frame/frame.png',
+    labels: [text], center: { x, y: 300 }, path: '(render-hook root)/0/0/0/0/6/1/' + x,
+  });
+  const w = makeWorld();
+  w.active.add('ctx:produce-talk');
+  w.active.add('ctx:produce-talk-promise2');
+  w.auto.produce.state = { troubleRate: 3 };
+  w.currentSnap = { buttons: [choiceBtn('いいよ', 400), choiceBtn('やめておく', 700)], images: [], texts: [] };
+  w.auto.start();
+  await w.tick(1);
+  assert.deepEqual(w.taps, [{ x: 700, y: 300 }], 'AL: トラブル率 > 0 なので断る選択肢をタップ');
+  console.log('ok AL: 約束の提案判断 (sc-wing tick)');
 }
 
 console.log('PRODUCE-AUTO TESTS PASSED');
