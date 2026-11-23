@@ -667,7 +667,7 @@
 			if (!el) {
 				el = doc.createElement('div');
 				el.id = BADGE_ID;
-				el.style.cssText = 'position:fixed;left:8px;bottom:89px;z-index:99999;background:rgba(20,20,30,.82);color:#fff;font:12px/1.5 sans-serif;padding:4px 8px;border-radius:6px;cursor:pointer;';
+				el.style.cssText = 'position:fixed;left:8px;bottom:90px;z-index:99999;background:rgba(20,20,30,.82);color:#fff;font:12px/1.5 sans-serif;padding:4px 8px;border-radius:6px;cursor:pointer;';
 				el.addEventListener('click', () => { if (S.running) stop('バッジ'); });
 				doc.body.appendChild(el);
 			}

@@ -40,7 +40,7 @@
 		maxMinutes: 30,  // ハードリミット (分)。過ぎたら自動停止
 		gamemode: 0,     // 0 = オーディション / 1 = フェス。ツリー path は内部で切り替える
 		// ---- 戦略 (攻略Wikiの定石を反映。詳細は planTarget / memoryLaJudge)
-		plan: 'auto',    // 審査員の狙い方: 'auto' | 'spec' (従来どおり特化) | 'trend1' | 'trend2'
+		plan: 'trend1',    // 審査員の狙い方: 'auto' | 'spec' (従来どおり特化) | 'trend1' | 'trend2'
 		trend: null,     // 流行順 (1位→3位の属性コード。例 ['da','vo','vi'])。
 		// プロデュース中は sc-auto が produceState の流行を渡す。
 		// null の間は特化狙い (従来動作)
