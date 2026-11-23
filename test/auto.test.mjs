@@ -86,6 +86,7 @@ const step = async (n = 1) => {
 
 assert.ok(sandbox.__scAuto, '__scAuto が公開されている');
 assert.ok(Array.isArray(sandbox.__scProbe.contexts), 'contexts が登録されている');
+sandbox.__scWing = { config: { mode: 2 } }; // 特化は sc-wing の config.mode が正
 sandbox.__scAuto.start();
 assert.equal(sandbox.__scAuto.status().running, true, 'ループが開始する');
 
@@ -99,6 +100,15 @@ assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_status_l_dance.pn
 assert.ok(tapCalls.some((p) => p.x === 1100 && p.y === 30),
   'コミュ送り: 前進タップが走る');
 console.log('ok: コミュ送り + vovida3');
+
+// 1b. mode=0 のときは vovida3 をタップしない
+sandbox.__scWing.config.mode = 0;
+const runsBefore1b = runCalls.length;
+await step();
+assert.ok(!runCalls.slice(runsBefore1b).some((f) => f[0] && typeof f[0].tapImage === 'string' && f[0].tapImage.indexOf('icon_status_l_') === 0),
+  'vovida3: mode=0 では属性アイコンをタップしない');
+sandbox.__scWing.config.mode = 2;
+console.log('ok: vovida3 mode=0 はタップしない');
 
 // 2. battle 遷移ガード (停止は遅延: 文脈外れが battleStopMissTicks 続いたら)
 active.clear();

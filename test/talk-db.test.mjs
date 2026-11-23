@@ -123,6 +123,21 @@ assert.deepEqual(choiceTaps(), [{ x: 212, y: 216 }], 'A2: mode=1 → Vo の選�
 sandbox.__scWing.config.mode = 2;
 console.log('ok: A2 vovida3 mode=1');
 
+// A3. mode=0 では vovida3 を選ばない (タップしない)
+sandbox.__scWing.config.mode = 0;
+tapCalls.length = 0;
+await step();
+assert.deepEqual(choiceTaps(), [], 'A3: mode=0 → タップしない');
+console.log('ok: A3 vovida3 mode=0 はタップしない');
+
+// A4. __scWing が無ければ vovida3 を選ばない (タップしない)
+sandbox.__scWing = undefined;
+tapCalls.length = 0;
+await step();
+assert.deepEqual(choiceTaps(), [], 'A4: wing なし → タップしない');
+sandbox.__scWing = { config: { mode: 2 } };
+console.log('ok: A4 vovida3 wing なしはタップしない');
+
 // B. perfect3
 tapCalls.length = 0;
 currentSnap = talkSnap(['今の髪型も\r\n似合ってるぞ？', '短い方が、\r\n樹里らしいかもな', '髪を伸ばしても\r\n良いかもな']);

@@ -203,6 +203,17 @@
 		} catch (e) { return null; }
 	}
 
+	// 特化 (mode) は sc-wing の config.mode が正。vovida3 の選択肢判断
+	// (アイコン / talkDb 共通) で使う。wing が無い・mode が 0 等で
+	// 決まらない場合は null を返し、呼び出し側はタップしない。
+	function wingMode() {
+		try {
+			const w = window.__scWing;
+			const m = (w && w.config) ? w.config.mode : null;
+			return (m === 1 || m === 2 || m === 3) ? m : null;
+		} catch (e) { return null; }
+	}
+
 	// ------------------------------------------------------------ 選択肢 DB
 	// 選択肢の効果アイコンは秘密のメモ帳を使ったときだけ出る。アイテムなしでも
 	// 自動選択できるよう、画面の選択肢テキストを __scDB (shinycolors-db) と
@@ -282,13 +293,18 @@
 				return { i: i, effect: hit ? hit.effect : null };
 			});
 			if (scored.some(function (s) { return !s.effect; })) return -1;
+			// vovida3 は特化 (sc-wing の mode) が決まらなければ選ばない
+			let specAttr = null;
+			if (ev.type !== 'perfect3' && ev.type !== 'tension3') {
+				const wm = wingMode();
+				if (!wm) return -1;
+				specAttr = ['vo', 'da', 'vi'][wm - 1];
+			}
 			const rank = function (s) {
 				if (ev.type === 'perfect3') return { 'パーフェクト': 2, 'グッド': 1, 'ノーマル': 0 }[s.effect] || 0;
 				if (ev.type === 'tension3') return { '+': 2, '0': 1, '-': 0 }[s.effect] || 0;
-				const wmode = (typeof window !== 'undefined' && window.__scWing && window.__scWing.config) ? window.__scWing.config.mode : null;
-				const attr = ['vo', 'da', 'vi'][(wmode || 0) - 1] || 'da';
 				const e = s.effect;
-				return e[attr] * 1000 + e.vo + e.da + e.vi + e.mental + e.sp;
+				return e[specAttr] * 1000 + e.vo + e.da + e.vi + e.mental + e.sp;
 			};
 			scored.sort(function (a, b) { return rank(b) - rank(a) || a.i - b.i; });
 			return scored[0].i;
@@ -339,7 +355,7 @@
 		if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) {
 			if (__scProbe.evalConditions([{ image: "fast_button_4_off.png" }])) await __scProbe.run([{ tapImage: "fast_button_4_off.png" }])
 			if (__scProbe.evalConditions([{ hasContext: "produce-talk-interview" }])) await __scProbe.run([{ tapText: "取材を受けない" }]) // 取材は受けない (約束の判断は sc-wing の tick 側)
-			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-vovida3" }])) await __scProbe.run([{ tapImage: "icon_status_l_dance.png" }]) // TODO:可変
+			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-vovida3" }])) { const wm = wingMode(); if (wm) await __scProbe.run([{ tapImage: "icon_status_l_" + ['vocal', 'dance', 'visual'][wm - 1] + ".png" }]); } // 特化は sc-wing の mode。決まらなければタップしない
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-perfect3" }])) await __scProbe.run([{ tapImage: "icon_nav_perfect.png" }])
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-tension3" }])) await __scProbe.run([{ tapImage: "icon_tension_5.png" }])
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-select3" }]) && config.talkDb) await talkDb.choose(snap); // アイコンなし (秘密のメモ帳未使用) は DB 照合
