@@ -89,16 +89,16 @@ assert.ok(Array.isArray(sandbox.__scProbe.contexts), 'contexts が登録され�
 sandbox.__scAuto.start();
 assert.equal(sandbox.__scAuto.status().running, true, 'ループが開始する');
 
-// 1. コミュ送り (vovida3 の選択肢判断は sc-wing 側に移行済み: auto はタップしない)
+// 1. コミュ送り + vovida3 選択肢
 active.clear();
 active.add('ctx:produce-talk');
 active.add('ctx:produce-talk-vovida3');
 await step();
-assert.ok(!runCalls.some((f) => f[0] && typeof f[0].tapImage === 'string' && f[0].tapImage.indexOf('icon_status_l_') === 0),
-  'vovida3: auto は属性アイコンをタップしない (sc-wing が判断)');
+assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'icon_status_l_dance.png'),
+  'vovida3: icon_status_l_dance.png をタップする (彼の現行指定)');
 assert.ok(tapCalls.some((p) => p.x === 1100 && p.y === 30),
   'コミュ送り: 前進タップが走る');
-console.log('ok: コミュ送り (vovida3 は wing 側)');
+console.log('ok: コミュ送り + vovida3');
 
 // 2. battle 遷移ガード (停止は遅延: 文脈外れが battleStopMissTicks 続いたら)
 active.clear();
