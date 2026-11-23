@@ -44,8 +44,26 @@ function makeDocument() {
 function makeWorld(preload) {
   const mainDoc = makeDocument();
   const opened = [];
+  const runs = [];
+  const toolCalls = [];
   const sandbox = { console, Promise, JSON, Object, Array, Map, setTimeout, clearTimeout };
   sandbox.document = mainDoc;
+  const demoTool = Object.assign(async (ctx) => { toolCalls.push(ctx); return { done: 1 }; }, {
+    args: {
+      start: 'bool[true]',
+      count: 'number[5,slider,0,1,10]',
+      produce_mode: 'string[vocal,select,vocal,dance,visual]',
+      produce_enable: 'bool[false]',
+    },
+  });
+  sandbox.__scProbe = {
+    tools: { demoTool },
+    run: async (flow) => {
+      runs.push(flow);
+      for (const step of flow) if (step.tool) await demoTool({ args: step.args });
+      return { status: 'done' };
+    },
+  };
   sandbox.open = () => {
     const win = { closed: false, document: makeDocument(), focus() {} };
     opened.push(win);
@@ -55,7 +73,7 @@ function makeWorld(preload) {
   if (preload) preload(sandbox);
   vm.createContext(sandbox);
   vm.runInContext(SRC, sandbox);
-  return { sandbox, mainDoc, opened };
+  return { sandbox, mainDoc, opened, runs, toolCalls };
 }
 
 function findAll(root, pred, out = []) {
@@ -106,6 +124,10 @@ badge.fire('click');
 assert.equal(w.opened.length, 1, 'window.open が呼ばれる');
 const vdoc = w.opened[0].document;
 assert.ok(byText(vdoc.body, 'alpha').length >= 1, 'タブバーにタブ名');
+const toolsRow = byClass(vdoc.body, 'tabrow').find((r) => r.textContent.includes('Tools'));
+assert.ok(toolsRow, 'タブバー先頭に Tools がある');
+assert.equal(byClass(toolsRow, 'tabx').length, 0, 'Tools は close 不可 (× が無い)');
+byClass(vdoc.body, 'tabbtn').find((b) => b.textContent === 'alpha').fire('click');
 assert.ok(byText(vdoc.body, '見出し').length >= 1, 'text ノードが描かれる');
 assert.ok(byText(vdoc.body, '実行中').length >= 1, 'setText が反映される');
 assert.ok(byText(vdoc.body, 'a1').length >= 1, 'table セルが描かれる');
@@ -141,5 +163,31 @@ byClass(betaRow, 'tabx')[0].fire('click');
 assert.equal(tab2.state(), true, '× で閉じられる');
 assert.deepEqual(H.tabs(), ['alpha'], 'tabs() から消える');
 console.log('ok: タブの追加と × で閉じる');
+
+// ---- 6. Tools: 引数指定記法のフォームと実行
+{
+  const w2 = makeWorld();
+  const badge2 = w2.mainDoc.body.children.find((e) => e.id === 'sc-hlui-badge');
+  badge2.fire('click');
+  const vd = w2.opened[0].document;
+  assert.ok(byText(vd.body, 'demoTool').length >= 1, 'ツール名が表示される');
+  assert.ok(byText(vd.body, 'produce').length >= 1, 'SECTION 枠 (produce) が表示される');
+  const sel = findAll(vd.body, (e) => e.tagName === 'select')[0];
+  assert.ok(sel, 'string+select は select で描かれる');
+  assert.deepEqual(sel.children.map((o) => o.value), ['vocal', 'dance', 'visual'], 'select の選択肢');
+  sel.value = 'visual';
+  sel.fire('change');
+  const toggles = byClass(vd.body, 'toggle');
+  const enableToggle = toggles[toggles.length - 1]; // produce_enable (OFF)
+  assert.equal(enableToggle.textContent, 'OFF', 'produce_enable の規定値は OFF');
+  enableToggle.fire('click');
+  byClass(vd.body, 'runbtn')[0].fire('click');
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(JSON.parse(JSON.stringify(w2.runs)), [[{ tool: 'demoTool', args: { start: true, count: 5, produce_mode: 'visual', produce_enable: true } }]],
+    '実行: __scProbe.run([{tool, args}]) に解決済み引数が渡る');
+  assert.equal(w2.toolCalls.length, 1, 'ツール関数が呼ばれる');
+  assert.ok(byText(vd.body, '完了').length >= 1, '実行状態が「完了」になる');
+  console.log('ok: Tools (引数フォーム + 実行)');
+}
 
 console.log('HLUI-USERSCRIPT TESTS PASSED');

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         sc-hlui (ShinyColors __scHLUI Tab client)
 // @namespace    local.sc-hlui
-// @version      0.2.0
+// @version      0.3.0
 // @description  __scHLUI の Tab 機能のみをブラウザ内で実装し、右下バッジから開くビューア window に描画する
 // @match        https://shinycolors.enza.fun/*
 // @run-at       document-idle
@@ -34,7 +34,7 @@
 		: (typeof window !== 'undefined' ? window : globalThis);
 	if (W.__scHLUI) return; // 既存の __scHLUI がある場合は即 return
 
-	var VERSION = '0.2.0';
+	var VERSION = '0.3.0';
 
 	function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
 
@@ -198,7 +198,12 @@
 
 	/** @type {Map<string, HLUITab>} */
 	var tabs = new Map();
-	var activeName = null; // ビューアで表示中のタブ名
+	// 左タブバーのビルトイン (scheadless の tools 機能)。閉じられない。
+	var TOOLS_NAME = 'Tools';
+	var activeName = TOOLS_NAME; // ビューアで表示中のタブ名
+	// ツール引数の上書き値と実行状態 (ビューア内でのみ保持)
+	var toolValues = {};  // toolName -> { key: value }
+	var toolStatus = {};  // toolName -> { state: 'running'|'done'|'error', msg: string }
 
 	/**
 	 * name のタブを開く。同じ name のタブが既にあれば新しく開かず、
@@ -208,11 +213,11 @@
 	 */
 	function Tab(name) {
 		if (typeof name !== 'string' || !name) return null;
+		if (name === TOOLS_NAME) return null; // ビルトイン表示と同名は予約
 		var existing = tabs.get(name);
 		if (existing && !existing.closed) return existing;
 		var tab = new HLUITab(name);
 		tabs.set(name, tab);
-		if (!activeName) activeName = name;
 		notifyChange();
 		return tab;
 	}
@@ -271,6 +276,11 @@
 		'.toggle.on{background:#2e9e5b;color:#fff;border-color:#2e9e5b}',
 		'input[type=text],input[type=number],select{padding:3px 6px}',
 		'.arg-val{color:#555;min-width:2em}',
+		'.meta{color:#888;font-size:11px}',
+		'legend{font-weight:bold;padding:0 4px}',
+		'.runbtn{background:#4a6cf7;color:#fff;border:none;border-radius:6px;padding:5px 14px;cursor:pointer}',
+		'.runbtn:disabled{background:#999;cursor:default}',
+		'.toolstatus{margin-left:8px;color:#555}',
 	].join('\n');
 
 	function renderViewer() {
@@ -291,13 +301,14 @@
 		layout.className = 'layout';
 		body.appendChild(layout);
 
-		// 左タブバー
+		// 左タブバー (先頭は閉じられないビルトインの Tools)
 		var nav = doc.createElement('nav');
 		nav.className = 'tabbar';
 		layout.appendChild(nav);
 		var names = Array.from(tabs.keys());
-		if (activeName == null || !tabs.has(activeName)) activeName = names.length ? names[0] : null;
-		names.forEach(function (name) {
+		if (activeName !== TOOLS_NAME && !tabs.has(activeName)) activeName = names.length ? names[0] : TOOLS_NAME;
+		[TOOLS_NAME].concat(names).forEach(function (name) {
+			var isTools = name === TOOLS_NAME;
 			var row = doc.createElement('div');
 			row.className = 'tabrow';
 			var btn = doc.createElement('button');
@@ -306,12 +317,14 @@
 			btn.textContent = name;
 			btn.addEventListener('click', function () { activeName = name; renderViewer(); });
 			row.appendChild(btn);
-			var x = doc.createElement('button');
-			x.type = 'button';
-			x.className = 'tabx';
-			x.textContent = '×';
-			x.addEventListener('click', function () { var t = tabs.get(name); if (t) t.close(); });
-			row.appendChild(x);
+			if (!isTools) {
+				var x = doc.createElement('button');
+				x.type = 'button';
+				x.className = 'tabx';
+				x.textContent = '×';
+				x.addEventListener('click', function () { var t = tabs.get(name); if (t) t.close(); });
+				row.appendChild(x);
+			}
 			nav.appendChild(row);
 		});
 
@@ -319,6 +332,7 @@
 		var main = doc.createElement('div');
 		main.className = 'main';
 		layout.appendChild(main);
+		if (activeName === TOOLS_NAME) { renderTools(doc, main); return; }
 		var tab = activeName ? tabs.get(activeName) : null;
 		if (!tab) {
 			var empty = doc.createElement('p');
@@ -391,6 +405,70 @@
 		return span;
 	}
 
+	// spec と現在値から入力コントロールを組み立てる (HLUI タブの input と
+	// Tools の引数フォームで共用)。値が変わったら onValue(新しい値)。
+	function renderSpecControl(doc, spec, v, disabled, onValue) {
+		var cur = v;
+		function emit(nv) { cur = nv; onValue(nv); }
+		if (spec.type === 'bool') {
+			var btn = doc.createElement('button');
+			btn.type = 'button';
+			var on = cur === true;
+			btn.className = 'toggle' + (on ? ' on' : '');
+			btn.textContent = on ? 'ON' : 'OFF';
+			btn.disabled = disabled;
+			btn.addEventListener('click', function () { emit(!(cur === true)); });
+			return btn;
+		}
+		if (spec.type === 'number' && spec.control === 'slider') {
+			var wrap = doc.createElement('span');
+			var range = doc.createElement('input');
+			range.type = 'range';
+			if (spec.min !== undefined) range.min = spec.min;
+			if (spec.step !== undefined) range.step = spec.step;
+			if (spec.max !== undefined) range.max = spec.max;
+			range.value = Number(cur);
+			range.disabled = disabled;
+			var val = doc.createElement('span');
+			val.className = 'arg-val';
+			val.textContent = String(cur);
+			range.addEventListener('input', function () {
+				val.textContent = String(range.value);
+				emit(Number(range.value));
+			});
+			wrap.appendChild(range);
+			wrap.appendChild(val);
+			return wrap;
+		}
+		if (spec.type === 'number') {
+			var num = doc.createElement('input');
+			num.type = 'number';
+			num.value = Number(cur);
+			num.disabled = disabled;
+			num.addEventListener('input', function () { emit(Number(num.value)); });
+			return num;
+		}
+		if (spec.control === 'select') {
+			var sel = doc.createElement('select');
+			(spec.options || []).forEach(function (o) {
+				var opt = doc.createElement('option');
+				opt.value = o;
+				opt.textContent = o;
+				sel.appendChild(opt);
+			});
+			sel.value = String(cur);
+			sel.disabled = disabled;
+			sel.addEventListener('change', function () { emit(sel.value); });
+			return sel;
+		}
+		var txt = doc.createElement('input');
+		txt.type = 'text';
+		txt.value = String(cur);
+		txt.disabled = disabled;
+		txt.addEventListener('input', function () { emit(txt.value); });
+		return txt;
+	}
+
 	function renderInput(doc, tab, n) {
 		var spec = parseSpec(n.spec || 'string');
 		var v = tab.getValue(n.id);
@@ -401,73 +479,135 @@
 		label.className = 'arg-name';
 		label.textContent = n.input;
 		row.appendChild(label);
-		var disabled = !!n.disable;
-
-		if (spec.type === 'bool') {
-			var btn = doc.createElement('button');
-			btn.type = 'button';
-			var on = v === true;
-			btn.className = 'toggle' + (on ? ' on' : '');
-			btn.textContent = on ? 'ON' : 'OFF';
-			btn.disabled = disabled;
-			btn.addEventListener('click', function () {
-				tab.setValue(n.id, !(tab.getValue(n.id) === true));
-				renderViewer();
-			});
-			row.appendChild(btn);
-			return row;
-		}
-		if (spec.type === 'number' && spec.control === 'slider') {
-			var wrap = doc.createElement('span');
-			var range = doc.createElement('input');
-			range.type = 'range';
-			if (spec.min !== undefined) range.min = spec.min;
-			if (spec.step !== undefined) range.step = spec.step;
-			if (spec.max !== undefined) range.max = spec.max;
-			range.value = Number(v);
-			range.disabled = disabled;
-			var val = doc.createElement('span');
-			val.className = 'arg-val';
-			val.textContent = String(v);
-			range.addEventListener('input', function () {
-				tab.setValue(n.id, Number(range.value));
-				val.textContent = String(range.value);
-			});
-			wrap.appendChild(range);
-			wrap.appendChild(val);
-			row.appendChild(wrap);
-			return row;
-		}
-		if (spec.type === 'number') {
-			var num = doc.createElement('input');
-			num.type = 'number';
-			num.value = Number(v);
-			num.disabled = disabled;
-			num.addEventListener('input', function () { tab.setValue(n.id, Number(num.value)); });
-			row.appendChild(num);
-			return row;
-		}
-		if (spec.control === 'select') {
-			var sel = doc.createElement('select');
-			(spec.options || []).forEach(function (o) {
-				var opt = doc.createElement('option');
-				opt.value = o;
-				opt.textContent = o;
-				sel.appendChild(opt);
-			});
-			sel.value = String(v);
-			sel.disabled = disabled;
-			sel.addEventListener('change', function () { tab.setValue(n.id, sel.value); });
-			row.appendChild(sel);
-			return row;
-		}
-		var txt = doc.createElement('input');
-		txt.type = 'text';
-		txt.value = String(v);
-		txt.disabled = disabled;
-		txt.addEventListener('input', function () { tab.setValue(n.id, txt.value); });
-		row.appendChild(txt);
+		row.appendChild(renderSpecControl(doc, spec, v, !!n.disable, function (nv) {
+			tab.setValue(n.id, nv);
+			if (spec.type === 'bool') renderViewer(); // ON/OFF 表示を切り替える
+		}));
 		return row;
+	}
+
+	// ------------------------------------------------------------ Tools
+	// scheadless の tools 機能: __scProbe.tools の一覧 + 引数指定記法の
+	// フォーム + 実行 (__scProbe.run([{tool, args}]))。
+	// 引数キー 'SECTION_name' の SECTION ごとに枠で表示する (WebUI と同じ)。
+
+	// 引数キーの分解 (WebUI の parseArgSpec と同じ: 最初の '_' までが SECTION)
+	function parseArgKey(key) {
+		var us = key.indexOf('_');
+		return us > 0 ? { section: key.slice(0, us), name: key.slice(us + 1) }
+			: { section: '', name: key };
+	}
+	function toolArgValue(toolName, key, spec) {
+		var o = toolValues[toolName];
+		return (o && Object.prototype.hasOwnProperty.call(o, key)) ? o[key] : spec.def;
+	}
+	function resolvedToolArgs(toolName, fn) {
+		var args = {};
+		var specs = fn.args || {};
+		Object.keys(specs).forEach(function (key) {
+			args[key] = toolArgValue(toolName, key, parseSpec(specs[key]));
+		});
+		return args;
+	}
+	function renderTools(doc, main) {
+		var probe = W.__scProbe;
+		var tools = (probe && probe.tools) ? probe.tools : null;
+		var names = tools ? Object.keys(tools).filter(function (n) { return typeof tools[n] === 'function'; }) : [];
+		if (!names.length) {
+			var empty = doc.createElement('p');
+			empty.className = 'empty';
+			empty.textContent = 'ツールがありません (__scProbe.tools 未検出)';
+			main.appendChild(empty);
+			return;
+		}
+		names.forEach(function (name) { renderTool(doc, main, name, tools[name]); });
+	}
+	function renderTool(doc, main, name, fn) {
+		var box = doc.createElement('fieldset');
+		var legend = doc.createElement('legend');
+		legend.textContent = name;
+		box.appendChild(legend);
+		var specs = fn.args || {};
+		var sections = [];
+		Object.keys(specs).forEach(function (key) {
+			var pk = parseArgKey(key);
+			var g = null;
+			sections.forEach(function (x) { if (x.section === pk.section) g = x; });
+			if (!g) { g = { section: pk.section, items: [] }; sections.push(g); }
+			g.items.push({ key: key, name: pk.name, spec: parseSpec(specs[key]) });
+		});
+		sections.forEach(function (g) {
+			var parent = box;
+			if (g.section) {
+				parent = doc.createElement('fieldset');
+				var lg = doc.createElement('legend');
+				lg.textContent = g.section;
+				parent.appendChild(lg);
+				box.appendChild(parent);
+			}
+			g.items.forEach(function (it) { parent.appendChild(renderToolField(doc, name, it)); });
+		});
+		var row = doc.createElement('div');
+		row.className = 'arg-row';
+		var st = toolStatus[name];
+		var run = doc.createElement('button');
+		run.type = 'button';
+		run.className = 'runbtn';
+		run.textContent = '実行';
+		run.disabled = !!(st && st.state === 'running');
+		run.addEventListener('click', function () { runTool(name); });
+		row.appendChild(run);
+		var reset = doc.createElement('button');
+		reset.type = 'button';
+		reset.textContent = '規定値に戻す';
+		reset.disabled = !toolValues[name] || !Object.keys(toolValues[name]).length;
+		reset.addEventListener('click', function () { delete toolValues[name]; renderViewer(); });
+		row.appendChild(reset);
+		if (st) {
+			var span = doc.createElement('span');
+			span.className = 'toolstatus';
+			span.textContent = st.msg;
+			row.appendChild(span);
+		}
+		box.appendChild(row);
+		main.appendChild(box);
+	}
+	function renderToolField(doc, toolName, it) {
+		var row = doc.createElement('div');
+		row.className = 'arg-row';
+		var label = doc.createElement('span');
+		label.className = 'arg-name';
+		label.textContent = it.name;
+		row.appendChild(label);
+		var v = toolArgValue(toolName, it.key, it.spec);
+		row.appendChild(renderSpecControl(doc, it.spec, v, false, function (nv) {
+			if (!toolValues[toolName]) toolValues[toolName] = {};
+			toolValues[toolName][it.key] = nv;
+			if (it.spec.type === 'bool') renderViewer();
+		}));
+		var meta = doc.createElement('span');
+		meta.className = 'meta';
+		meta.textContent = '規定値 ' + (it.spec.type === 'bool' ? (it.spec.def === true ? 'ON' : 'OFF') : String(it.spec.def));
+		row.appendChild(meta);
+		return row;
+	}
+	function runTool(name) {
+		var probe = W.__scProbe;
+		if (!probe || typeof probe.run !== 'function' || !probe.tools || typeof probe.tools[name] !== 'function') {
+			toolStatus[name] = { state: 'error', msg: 'エラー: ツールが見つかりません' };
+			renderViewer();
+			return;
+		}
+		var args = resolvedToolArgs(name, probe.tools[name]);
+		toolStatus[name] = { state: 'running', msg: '実行中…' };
+		renderViewer();
+		probe.run([{ tool: name, args: args }]).then(function () {
+			toolStatus[name] = { state: 'done', msg: '完了' };
+			renderViewer();
+		}).catch(function (e) {
+			toolStatus[name] = { state: 'error', msg: 'エラー: ' + (e && e.message ? e.message : String(e)) };
+			renderViewer();
+		});
 	}
 
 	// ------------------------------------------------------------ バッジ
