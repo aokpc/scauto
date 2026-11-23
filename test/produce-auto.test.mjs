@@ -1115,4 +1115,16 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok AL: 約束の提案判断 (sc-wing tick)');
 }
 
+// AM. vovida3 の選択肢判断は wing の tick が特化属性のアイコンで行う
+{
+  const w = makeWorld();
+  w.auto.config.mode = 3; // visual 特化
+  w.active.add('ctx:produce-talk');
+  w.active.add('ctx:produce-talk-vovida3');
+  w.auto.start();
+  await w.tick(1);
+  assert.deepEqual(w.runs, [[{ tapImage: 'icon_status_l_visual.png' }]], 'AM: mode=3 → visual アイコンの選択肢');
+  console.log('ok AM: vovida3 の選択肢判断 (sc-wing tick)');
+}
+
 console.log('PRODUCE-AUTO TESTS PASSED');

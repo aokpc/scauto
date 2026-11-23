@@ -339,10 +339,11 @@
 		if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) {
 			if (__scProbe.evalConditions([{ image: "fast_button_4_off.png" }])) await __scProbe.run([{ tapImage: "fast_button_4_off.png" }])
 			if (__scProbe.evalConditions([{ hasContext: "produce-talk-interview" }])) await __scProbe.run([{ tapText: "取材を受けない" }]) // 取材は受けない (約束の判断は sc-wing の tick 側)
-			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-vovida3" }])) await __scProbe.run([{ tapImage: "icon_status_l_dance.png" }]) // TODO:可変
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-perfect3" }])) await __scProbe.run([{ tapImage: "icon_nav_perfect.png" }])
 			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-tension3" }])) await __scProbe.run([{ tapImage: "icon_tension_5.png" }])
-			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-select3" }]) && config.talkDb) await talkDb.choose(snap); // アイコンなし (秘密のメモ帳未使用) は DB 照合
+			else if (__scProbe.evalConditions([{ hasContext: "produce-talk-select3" }]) && config.talkDb
+				&& !__scProbe.evalConditions([{ hasContext: "produce-talk-vovida3" }])
+				&& !__scProbe.evalConditions([{ hasContext: "produce-talk-promise2" }])) await talkDb.choose(snap); // アイコンなし (秘密のメモ帳未使用) は DB 照合。vovida3 / 約束の判断は sc-wing 側
 			await __scProbe.tap({ x: 1100, y: 30 });
 		}
 		if (__scProbe.evalConditions([{ hasContext: "okneed" }], snap) && !__scProbe.evalConditions([{ hasContext: "produceReady" }], snap)) {

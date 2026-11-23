@@ -42,6 +42,11 @@
 			priority: 2
 		},
 		{
+			name: "produce-talk-vovida3",
+			conditions: [{ hasContext: "produce-talk" }, { image: "icon_status_l_vocal.png" }],
+			priority: 2
+		},
+		{
 			name: "produce-home",
 			conditions: [{ hasContext: "produce" }, { textUnder: ["(render-hook root)/0/0/0/0/0/2/22/3", "プロデュース"] }],
 			priority: 2
@@ -891,10 +896,15 @@
 			// プロデュースでない
 			if (!__scProbe.evalConditions([{ hasContext: 'produce' }], snap)) return;
 
-			// コミュ中はセミオート側に任せる。ただし約束の提案の選択肢判断は
-			// wing 側で行う (sc-auto の produce-talk-promise2 処理は廃止)
+			// コミュ中はセミオート側に任せる。ただし約束の提案と vovida3 の
+			// 選択肢判断は wing 側で行う (sc-auto 側の処理は廃止)
 			if (__scProbe.evalConditions([{ hasContext: 'produce-talk' }], snap)) {
 				if (__scProbe.evalConditions([{ hasContext: 'produce-talk-promise2' }], snap)) await this.promiseAction(snap);
+				else if (__scProbe.evalConditions([{ hasContext: 'produce-talk-vovida3' }], snap)) {
+					// 特化属性のアイコンの選択肢をタップする (mode で可変)
+					const attr = { 1: 'vocal', 2: 'dance', 3: 'visual' }[config.mode] || 'dance';
+					await __scProbe.run([{ tapImage: 'icon_status_l_' + attr + '.png' }]);
+				}
 				return;
 			}
 			// 立ち寄った画面の snap を保持し、マージして state を更新する
