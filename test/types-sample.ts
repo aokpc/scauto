@@ -1,6 +1,7 @@
 /// <reference path="../sc-probe.d.ts" />
 /// <reference path="../sc-db.d.ts" />
 /// <reference path="../sc-auto.d.ts" />
+/// <reference path="../sc-step.d.ts" />
 // sc-probe.d.ts の利用サンプル兼型検証 (tsc --noEmit で確認する)
 
 __scProbe.contexts = [
@@ -111,6 +112,13 @@ const weeks: number | null = snapForPromise
 const forgetRows: ScForgetRow[] | null = snapForPromise
   ? __scWing.produce.forgetSkillRows(snapForPromise)
   : null;
+// ---- sc-step.d.ts の利用サンプル ----
+const stepStatus: ScStepStatus = __scStep.status();
+const sst: ScStepSnapshotState = __scStep.stepState();
+const stepRate: number | null = sst.audition ? sst.audition.successRate : null;
+__scStep.config.mode = 2;
+void stepStatus; void stepRate;
+
 void autoStatus; void fansLeft; void panelState; void tree; void weeks;
 void forgetRows;
 // @ts-expect-error finals は 'semifinal' | 'final' | null

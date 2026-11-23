@@ -1,0 +1,175 @@
+// sc-step の tick 実行の検証: 実フィクスチャを台本にタップ列を確認する。
+// node --test test/step-auto.test.mjs
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert';
+import vm from 'node:vm';
+
+const src = readFileSync(new URL('../shinycolors-step.user.js', import.meta.url), 'utf8');
+const clone = (o) => JSON.parse(JSON.stringify(o));
+function load(name) {
+  return JSON.parse(readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8'));
+}
+
+class El {
+  constructor() { this.style = {}; this.children = []; this.textContent = ''; }
+  addEventListener() {}
+  appendChild(c) { this.children.push(c); return c; }
+}
+
+function makeWorld() {
+  const world = {
+    snap: { images: [], texts: [], buttons: [] },
+    taps: [],
+    timers: [],
+  };
+  const sandbox = {
+    __scProbe: {
+      contexts: [],
+      setContexts(c) { this.contexts = c; },
+      getConsole: () => ({ log: () => {} }),
+      snapshotWithTree: () => world.snap,
+      snapshot: () => world.snap,
+      tap: (target) => {
+        world.taps.push(typeof target === 'string' ? target : { x: target.x, y: target.y });
+        return Promise.resolve({ changed: true });
+      },
+    },
+    document: {
+      body: new El(),
+      createElement: () => new El(),
+      addEventListener() {},
+      getElementById: () => null,
+    },
+    setTimeout: (fn, ms) => { world.timers.push({ fn, ms }); return world.timers.length; },
+    clearTimeout() {},
+    Date, console,
+  };
+  sandbox.window = sandbox;
+  sandbox.unsafeWindow = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(src, sandbox);
+  world.step = sandbox.__scStep;
+  // 1 tick 分進める: poll (700ms) の sleep を 1 つ解放し、内部 sleep も流す
+  world.tick = async () => {
+    const i = world.timers.findIndex((t) => t.ms === 700);
+    assert.ok(i >= 0, 'poll sleep が積まれている');
+    const [t] = world.timers.splice(i, 1);
+    t.fn();
+    for (let guard = 0; guard < 50; guard++) {
+      await new Promise((r) => setImmediate(r));
+      const rest = world.timers.filter((x) => x.ms !== 700);
+      if (!rest.length) break;
+      world.timers = world.timers.filter((x) => x.ms === 700);
+      for (const x of rest) x.fn();
+    }
+    await new Promise((r) => setImmediate(r));
+  };
+  return world;
+}
+
+// ホーム fixture はプロデュース目標ダイアログが開いた状態。
+// ダイアログ内の一覧タイトル (全角数字) を除いたものを「ダイアログなしホーム」とする
+function homeClean(home) {
+  const h = clone(home);
+  h.texts = h.texts.filter((t) => !/^シーズン[１２３４]/.test(t.text || ''));
+  return h;
+}
+
+test('A: ホーム→成長(空)→ホーム→スケジュールで特化レッスンを選んで決定', async () => {
+  const w = makeWorld();
+  const home = load('step-produce-home.json');
+  const homeOk = homeClean(home);
+  const growth = load('step-growth.json');
+  const sched = load('step-schedule.json');
+  const schedDa = clone(sched);
+  // ダンスレッスン (slot2) が選択済みの状態にする
+  for (const img of schedDa.images) {
+    if (img.file === 'action_table_action_button_decision_label.png') img.center = { x: 463, y: 479 };
+  }
+  w.step.config.mode = 2;
+  w.step.start();
+  w.snap = home; await w.tick(); // 目標ダイアログを閉じる
+  w.snap = homeOk; await w.tick(); // 成長画面へ
+  w.snap = growth; await w.tick(); // pt なし → 戻る
+  w.snap = homeOk; await w.tick(); // プロデュースへ
+  w.snap = sched; await w.tick(); // ダンスレッスンを選択
+  w.snap = schedDa; await w.tick(); // 決定
+  w.step.stop();
+  assert.deepEqual(w.taps, [{ x: 568, y: 569 }, 'btnGrowth', { x: 51, y: 589 }, 'produceButton', { x: 463, y: 467 }, 'decisionButton']);
+});
+
+test('B: トラブル率が高いと戻って休み、ホームで btnRest', async () => {
+  const w = makeWorld();
+  const sched = load('step-schedule.json');
+  for (const t of sched.texts) {
+    if (t.center && Math.abs(t.center.x - 1024) < 40 && Math.abs(t.center.y - 180) < 40) t.text = '50';
+  }
+  const home = load('step-produce-home.json');
+  w.step.start();
+  w.snap = sched; await w.tick(); // 戻る + restPending
+  w.snap = home; await w.tick(); // 目標ダイアログを閉じる
+  w.snap = homeClean(home); await w.tick(); // btnRest
+  w.step.stop();
+  assert.deepEqual(w.taps, [{ x: 51, y: 589 }, { x: 568, y: 569 }, 'btnRest']);
+});
+
+test('C: シーズン2でファン不足 + 成功率100% → オーディション決定', async () => {
+  const w = makeWorld();
+  const aud = load('step-audition-tab.json');
+  for (const t of aud.texts) {
+    if (t.text === 'シーズン 1') t.text = 'シーズン 2';
+    if (t.center && Math.abs(t.center.x - 789) < 30 && Math.abs(t.center.y - 50) < 15 && t.text === '1') t.text = '5,000';
+  }
+  w.step.start();
+  w.snap = aud; await w.tick();
+  w.step.stop();
+  assert.deepEqual(w.taps, ['decisionButton']);
+});
+
+test('E: 休憩確認ダイアログでは OK ボタンをタップする', async () => {
+  const w = makeWorld();
+  const home = homeClean(load('step-produce-home.json'));
+  home.texts.push({ text: '休憩確認', center: { x: 412, y: 232 } });
+  w.step.start();
+  w.snap = home; await w.tick();
+  w.step.stop();
+  assert.deepEqual(w.taps, [{ x: 657, y: 381 }]);
+});
+
+test('F: ライブ挑戦確認ダイアログでは右ボタンで挑戦する', async () => {
+  const w = makeWorld();
+  const home = homeClean(load('step-produce-home.json'));
+  home.texts.push({ text: 'エントリーライブ挑戦確認', center: { x: 568, y: 100 } });
+  w.step.start();
+  w.snap = home; await w.tick();
+  w.step.stop();
+  assert.deepEqual(w.taps, [{ x: 657, y: 566 }]);
+});
+
+test('D: 成長で特化ステータスに最大割り振り → 習得', async () => {
+  const w = makeWorld();
+  const growth = load('step-growth.json');
+  // 安定感 pt を 100 持っている状態にする (残高は y60 の 2 番目)
+  const bal = growth.texts.filter((t) => t.center && t.center.y > 45 && t.center.y < 75 && /^[0-9]$/.test(t.text)).sort((a, b) => a.center.x - b.center.x);
+  bal[1].text = '100';
+  const growthPending = clone(growth);
+  const bal2 = growthPending.texts.filter((t) => t.center && t.center.y > 45 && t.center.y < 75 && /^[0-9]+$/.test(t.text)).sort((a, b) => a.center.x - b.center.x);
+  bal2[1].text = '100';
+  // Dance＋10 行の回数を 3回 にする
+  for (const t of growthPending.texts) {
+    if (t.text === '0回' && t.center && Math.abs(t.center.y - 300) < 12 && t.center.x < 550) t.text = '3回';
+  }
+  const growthDlg = clone(growthPending);
+  growthDlg.texts.push({ text: '成長確認', center: { x: 200, y: 30 } });
+  w.step.config.mode = 2;
+  w.step.start();
+  w.snap = growth; await w.tick(); // Dance＋10 の max をタップ
+  w.snap = growthPending; await w.tick(); // 習得する
+  w.snap = growthDlg; await w.tick(); // 確認ダイアログで確定
+  w.step.stop();
+  assert.equal(w.taps.length, 3);
+  assert.deepEqual(w.taps[0], { x: 516, y: 302 }); // Dance行 (左列) の maxButton
+  assert.deepEqual(w.taps[1], { x: 1046, y: 589 }); // acquire_button
+  assert.deepEqual(w.taps[2], { x: 657, y: 557 }); // 確認ダイアログの習得する
+});
