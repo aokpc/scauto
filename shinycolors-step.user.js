@@ -307,6 +307,7 @@
 			this.state = null;
 			this.restPending = false;
 			this.actedKey = '';
+			this.actTick = -99;
 			this.growthKey = '';
 			this.scanCount = 0;
 			this.staged = false;
@@ -396,7 +397,13 @@
 		}
 		/** @param {ScStepSnapshotState} st */
 		async scheduleAction(st, key) {
-			if (this.actedKey === 'sch:' + key) return false;
+			if (this.actedKey === 'sch:' + key) {
+				// 決定タップが空振りすると週が進まないまま固まるため、30 tick (≈21秒)
+				// 経っても同じ画面・同じ週なら actedKey を解除してやり直す
+				if (S.ticks - (this.actTick || 0) < 30) return false;
+				blog('スケジュール: 決定が反映されていない → 再試行する');
+				this.actedKey = '';
+			}
 			if (st.troubleRate != null && st.troubleRate > config.troubleRest) {
 				blog('スケジュール: トラブル率 ' + st.troubleRate + '% > ' + config.troubleRest + '% → 戻って休む');
 				this.restPending = true;
@@ -421,6 +428,7 @@
 			if (!fac) { blog('スケジュール: 施設が読めない'); return false; }
 			if (st.selectedSlot === fac.slot) {
 				this.actedKey = 'sch:' + key;
+				this.actTick = S.ticks;
 				blog('スケジュール: ' + fac.name + ' (Lv.' + fac.lv + ') を決定');
 				await probe().tap('decisionButton');
 				await sleepMs(2000); // 実行後の画面遷移を待つ
@@ -432,7 +440,12 @@
 		}
 		/** @param {ScStepSnapshotState} st */
 		async auditionAction(st, key) {
-			if (this.actedKey === 'sch:' + key) return false;
+			if (this.actedKey === 'sch:' + key) {
+				// scheduleAction と同じ空振り対策
+				if (S.ticks - (this.actTick || 0) < 30) return false;
+				blog('オーディション: 決定が反映されていない → 再試行する');
+				this.actedKey = '';
+			}
 			const a = st.audition;
 			if (!a) return false;
 			if (!this.fansNeeded(st) && !a.isLive) {
@@ -442,6 +455,7 @@
 			}
 			if (a.successRate != null && a.successRate >= config.auditionMinRate) {
 				this.actedKey = 'sch:' + key;
+				this.actTick = S.ticks;
 				blog('オーディション: 成功率 ' + a.successRate + '% (ファン +' + a.fansReward + ') → 決定');
 				await probe().tap('decisionButton');
 				await sleepMs(2000);
@@ -610,6 +624,7 @@
 		S.ticks = 0;
 		S.stopReason = '';
 		step.actedKey = '';
+		step.actTick = -99;
 		blog('sc-step 開始 (mode=' + config.mode + ')');
 		renderBadge();
 		S.loopGen++;

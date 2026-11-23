@@ -208,3 +208,34 @@ test('H: 特化が目標値に到達し他属性も払えない場合は割り�
   w.step.stop();
   assert.deepEqual(w.taps, [{ x: 51, y: 589 }]); // back のみ
 });
+
+test('I: スケジュールの決定が反映されないまま 30tick 経つと再試行する', async () => {
+  const w = makeWorld();
+  const schedDa = clone(load('step-schedule.json'));
+  for (const img of schedDa.images) {
+    if (img.file === 'action_table_action_button_decision_label.png') img.center = { x: 463, y: 479 };
+  }
+  w.step.config.mode = 2;
+  w.step.start();
+  w.snap = schedDa; await w.tick(); // 決定 (空振りした想定で同じ画面を出し続ける)
+  assert.deepEqual(w.taps, ['decisionButton']);
+  for (let i = 0; i < 28; i++) { w.snap = schedDa; await w.tick(); }
+  assert.deepEqual(w.taps, ['decisionButton']); // 30tick 未満は再試行しない
+  for (let i = 0; i < 7; i++) { w.snap = schedDa; await w.tick(); }
+  w.step.stop();
+  assert.deepEqual(w.taps, ['decisionButton', 'decisionButton']); // 30tick 経過で再タップ
+});
+
+test('J: オーディションの決定が反映されないまま 30tick 経つと再試行する', async () => {
+  const w = makeWorld();
+  const aud = load('step-audition-tab.json');
+  for (const t of aud.texts) {
+    if (t.text === 'シーズン 1') t.text = 'シーズン 2';
+    if (t.center && Math.abs(t.center.x - 789) < 30 && Math.abs(t.center.y - 50) < 15 && t.text === '1') t.text = '5,000';
+  }
+  w.step.start();
+  w.snap = aud; await w.tick(); // 決定
+  for (let i = 0; i < 35; i++) { w.snap = aud; await w.tick(); }
+  w.step.stop();
+  assert.deepEqual(w.taps, ['decisionButton', 'decisionButton']);
+});
