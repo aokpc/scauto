@@ -33,6 +33,8 @@ interface ScStepConfig {
   growthThreshold: number;
   /** 成長画面での自動割り振りを行うか */
   allocateGrowth: boolean;
+  /** 成長割り振りの目標値 (上限はこの値までしか上げない) */
+  valueTargets: { spec: number; other: number; mental: number };
 }
 
 /** ログ 1 行 */

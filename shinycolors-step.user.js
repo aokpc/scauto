@@ -45,6 +45,7 @@
 		fanGoal: { 2: 20000, 3: 250000, 4: 500000 }, // シーズン目標ファン数
 		growthThreshold: 50, // 成長 pt 合計がこれ以上溜まったら成長画面で割り振る
 		allocateGrowth: true,
+		valueTargets: { spec: 1000, other: 700, mental: 500 }, // 成長割り振りの目標値 (上限はこの値までしか上げない)
 	};
 
 	/** @type {ScStepState} */
@@ -472,26 +473,38 @@
 				}
 				this.staged = false;
 			}
-			const spec = PT_TYPES[config.mode - 1];
-			const statRow = g.rows.find((r) => r.attr === spec && !r.cap);
-			const capRow = g.rows.find((r) => r.attr === spec && r.cap);
-			let target = statRow;
-			if (g.stats && g.caps && g.stats[spec] != null && g.caps[spec] != null && g.stats[spec] >= g.caps[spec]) target = capRow || statRow;
 			const affordable = (row) => {
 				if (!row || !g.pts) return false;
 				return row.costs.every((c, i) => c == null || (g.pts[i] != null && g.pts[i] >= c));
 			};
-			if (target && target.maxCenter && affordable(target)) {
-				blog('成長: ' + target.label + ' を最大まで割り振る');
-				await probe().tap(target.maxCenter);
-				this.staged = true;
-				return true;
-			}
-			if (target !== statRow && statRow && statRow.maxCenter && affordable(statRow)) {
-				blog('成長: ' + statRow.label + ' を最大まで割り振る');
-				await probe().tap(statRow.maxCenter);
-				this.staged = true;
-				return true;
+			// ロックステップ割り振り: 上限は現在値に追随させ、目標値までしか上げない。
+			// 現在値 < 上限 → ステータス行を max で埋める / 現在値 >= 上限 → 上限行を plus で
+			// 少しずつ (1 回の訪問で最大 +100) 上げる。優先順は 特化 → その他 → メンタル
+			const spec = PT_TYPES[config.mode - 1];
+			const order = [spec].concat(PT_TYPES.slice(0, 4).filter((a) => a !== spec));
+			for (const attr of order) {
+				const targetVal = attr === spec ? config.valueTargets.spec : (attr === 'mental' ? config.valueTargets.mental : config.valueTargets.other);
+				const val = g.stats ? g.stats[attr] : null;
+				const cap = g.caps ? g.caps[attr] : null;
+				if (val == null || cap == null || val >= targetVal) continue;
+				const statRow = g.rows.find((r) => r.attr === attr && !r.cap);
+				const capRow = g.rows.find((r) => r.attr === attr && r.cap);
+				if (val < cap) {
+					if (statRow && statRow.maxCenter && affordable(statRow)) {
+						blog('成長: ' + statRow.label + ' を最大まで割り振る (' + val + '/' + cap + ')');
+						await probe().tap(statRow.maxCenter);
+						this.staged = true;
+						return true;
+					}
+					continue;
+				}
+				if (capRow && capRow.plusCenter && cap < targetVal && affordable(capRow)) {
+					const n = Math.min(10, Math.ceil((targetVal - cap) / 10));
+					blog('成長: ' + capRow.label + ' を +' + (n * 10) + ' 上げる (' + cap + ' → ' + Math.min(targetVal, cap + n * 10) + ')');
+					for (let i = 0; i < n; i++) { await probe().tap(capRow.plusCenter); await sleepMs(150); }
+					this.staged = true;
+					return true;
+				}
 			}
 			blog('成長: 割り振れる pt がない → 戻る');
 			if (back) await probe().tap(back);
