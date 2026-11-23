@@ -619,7 +619,7 @@
 			var el = doc.createElement('div');
 			el.id = 'sc-hlui-badge';
 			el.textContent = 'HLUI';
-			el.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:99999;'
+			el.style.cssText = 'position:fixed;right:8px;top:8px;z-index:99999;'
 				+ 'background:#222;color:#fff;font:12px/1 sans-serif;padding:6px 10px;'
 				+ 'border-radius:999px;cursor:pointer;opacity:.85;box-shadow:0 1px 4px rgba(0,0,0,.4)';
 			el.addEventListener('click', function () { openViewer(); });
