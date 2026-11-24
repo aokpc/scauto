@@ -114,6 +114,8 @@ interface ScHaloSnapshotState {
   /** オーディション/ライブタブが解放されているか */
   auditionUnlocked: boolean;
   jointCards: ScHaloJointCard[];
+  /** 合同練習の練習効率 (%)。読めなければ null */
+  jointEfficiency: number | null;
   audition: ScHaloAudition | null;
   liveRows: ScHaloLiveRow[];
   /** ライブ選択/挑戦確認の挑戦ボタンの中心 (無ければ既定座標) */

@@ -513,3 +513,46 @@ test('N: 誕生確認ダイアログ (無名の fes_idol_decide) をテクスチ
   assert.deepEqual(w.taps, [{ x: 657, y: 431 }]);
   w.halo.stop();
 });
+
+test('O: spec2000 の総合は効率100%の週だけ撃つ (58%は見送り)', async () => {
+  const jbase = jointSnap(false);
+  jbase.texts = [T('歌唱力強化\n練習', 415, 255), T('総合能力強化\n練習', 686, 223), T('安定感強化\n練習', 973, 255), T('練習効率 58%', 121, 511)];
+  const w = makeWorld();
+  w.halo.start({ mode: 2, spec2000: true });
+  await ticks(w, jbase, 1);
+  // 総合は撃たず、特化の安定感カード (右) を中央へ寄せるフォールバック
+  assert.deepEqual(w.taps, [{ x: 970, y: 321 }]);
+  w.halo.stop();
+
+  const j100 = jointSnap(false);
+  j100.texts = [T('歌唱力強化\n練習', 415, 255), T('総合能力強化\n練習', 686, 223), T('安定感強化\n練習', 973, 255), T('練習効率 100%', 121, 511)];
+  const w2 = makeWorld();
+  w2.halo.start({ mode: 2, spec2000: true });
+  await ticks(w2, j100, 1);
+  assert.deepEqual(w2.taps, ['decisionButton']);
+  w2.halo.stop();
+});
+
+test('P: 招待の候補選択は15tickで再タップし、30tickで諦めて次へ進む', async () => {
+  const F = (n, x) => IMG('images/content/characters/character_profile_footer/' + n + '.png', x, 541);
+  const inv = {
+    scene: { path: '/produce' },
+    images: [
+      IMG('produce_invitation_team_base.png'),
+      F('001', 464), F('002', 598),
+      IMG('produce_invitation_label_invited.png', 461, 572),
+      IMG('character_profile_select_frame.png', 463, 539), // 選択は 001 (勧誘済み) から動かない
+    ],
+    texts: [T('櫻木 真乃（さくらぎ まの）', 617, 133), T('「ボーカルアドバイス」が獲得可能', 728, 202)],
+    buttons: [BTN('inviteToTeamButton', 861, 446), BTN('closeProduceInvitationButton', 597, 446)],
+  };
+  const w = makeWorld();
+  w.halo.start({ mode: 2, spec2000: true });
+  await ticks(w, inv, 40);
+  assert.deepEqual(w.taps, [
+    { x: 598, y: 541 }, // 選択タップ
+    { x: 598, y: 541 }, // 15tick での再タップ
+    'closeProduceInvitationButton', // 諦めて全員処理済み → 終了
+  ]);
+  w.halo.stop();
+});

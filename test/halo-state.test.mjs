@@ -179,3 +179,8 @@ test('halo-61: 招待画面の候補一覧 (5人、真乃は勧誘済み・選�
 	assert.deepEqual(st.inviteCandidates.map((c) => c.invited), [true, false, false, false, false]);
 	assert.deepEqual(st.inviteCandidates.map((c) => c.selected), [true, false, false, false, false]);
 });
+
+test('halo-19: 合同練習の効率が読める (58%)', () => {
+	const st = halo.haloState(fixture('halo-19-joint-practice'));
+	assert.equal(st.jointEfficiency, 58);
+});

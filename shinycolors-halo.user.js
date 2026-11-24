@@ -112,7 +112,7 @@
 			screen: null, season: null, weeksLeft: null, camp: false, live: false,
 			fans: null, advice: null,
 			facilities: [], selectedSlot: null, troubleRate: null,
-			jointAvailable: false, jointBtnCenter: null, auditionUnlocked: false, jointCards: [],
+			jointAvailable: false, jointBtnCenter: null, auditionUnlocked: false, jointCards: [], jointEfficiency: null,
 			audition: null, liveRows: [], challengeCenter: null, cancelCenter: null, growth: null, sp: null,
 			inviteCandidates: [],
 		};
@@ -268,6 +268,11 @@
 				const shortage = shortages.some((s) => Math.abs(s.center.x - c.center.x) < 100 && s.center.y > c.center.y + 40 && s.center.y < c.center.y + 140);
 				return { genre, name, center: c.center, shortage, isCenter: c === centerCard };
 			});
+			// 練習効率 (「練習効率 58%」テキスト。完成度で変動する)
+			for (const t of texts) {
+				const m = /練習効率\s*(\d+)%/.exec(t.text || '');
+				if (m) { st.jointEfficiency = parseInt(m[1], 10); break; }
+			}
 		}
 
 		if (st.screen === 'audition') {
@@ -624,11 +629,20 @@
 			// パネルを開いた週は、閉じた後にスケジュール側で再入しない
 			this.jointKey = key;
 			if (config.spec2000) {
-				// 目標B: 総合能力強化練習 (+300) > 特化の効率相談 (+300・上限+100) > 特化の強化練習
+				// 目標B: 総合能力強化練習 (+300) > 特化の効率相談 (+300・上限+100) > 特化の強化練習。
+				// 総合は消費アドバイスが大きい (各3×5種) ため、効率 100% の週だけ撃つ
+				// (71-99% では効果が 70% に落ちる。効率が読めない場合は従来どおり撃つ)
+				const eff = st.jointEfficiency;
+				const sogoOk = eff == null || eff >= 100;
 				const pick =
-					st.jointCards.find((c) => c.name === '総合能力強化練習' && !c.shortage) ||
+					(sogoOk ? st.jointCards.find((c) => c.name === '総合能力強化練習' && !c.shortage) : null) ||
 					st.jointCards.find((c) => c.genre === config.mode && c.name && c.name.indexOf('効率相談') >= 0 && !c.shortage) ||
 					st.jointCards.find((c) => c.genre === config.mode && !c.shortage);
+				if (!sogoOk && !pick && st.jointCards.some((c) => c.name === '総合能力強化練習' && !c.shortage)) {
+					blog('合同練習[2000]: 総合は効率 ' + eff + '% のため見送る (100% の週に撃つ) → 閉じる');
+					await probe().tap({ x: 117, y: 159 });
+					return true;
+				}
 				if (!pick) {
 					blog('合同練習[2000]: 実行できるカードがない → 閉じる');
 					await probe().tap({ x: 117, y: 159 });
@@ -842,6 +856,12 @@
 			}
 			if (!next.selected) {
 				if (this.inviteKey === 'sel:' + key + ':' + next.chara) {
+					if (S.ticks - this.inviteTick === 15) {
+						// 画面遷移直後はタップが飲まれることがある (実機: 灯織を取りこぼした)
+						blog('招待: 候補 (キャラ ' + next.chara + ') の選択を再タップ');
+						await probe().tap(next.center);
+						return true;
+					}
 					if (S.ticks - this.inviteTick < 30) return true;
 					blog('招待: 候補 (キャラ ' + next.chara + ') を選べない → 次の候補へ');
 					this.inviteDone.add(next.chara);
