@@ -665,6 +665,15 @@
 						: '-');
 				}).join(' ');
 			};
+			// プレビューが壊れている (増加幅が負) かの判定。満杯の審査員
+			// (倒した直後) はプレビュー層が満杯に追いつかず負に見えるが、
+			// その審査員のプレビューは対象判定でも LA 判定でも使わない
+			// ので、負チェックからは除く (2026-11-24 実機ログで確認)
+			const pvBroken = function (list) {
+				return !!list && list.some(function (p) {
+					return p && p.cur < 99.9 && p.increase < 0;
+				});
+			};
 			let skill = null;
 			let tapped = false;
 			let laJudge = null; // LA 判定で決まった審査員 (通常は null = プラン対象)
@@ -695,12 +704,13 @@
 					let pv = this.gaugePreviews(snapNow());
 					// プレビューが選択に追いついていない (増加幅が負 = 前の
 					// 表示のまま) なら少し待って読み直し、それでも負なら
-					// この読みは壊れているのでフォールバックに倒す
-					if (pv && pv.some(function (p) { return p && p.increase < 0; })) {
+					// この読みは壊れているのでフォールバックに倒す。
+					// 満杯の審査員の負は pvBroken が除く
+					if (pvBroken(pv)) {
 						const pvFirst = pv;
 						await sleep(300);
 						pv = this.gaugePreviews(snapNow());
-						if (pv && pv.some(function (p) { return p && p.increase < 0; })) {
+						if (pvBroken(pv)) {
 							blog('札詳細: 増加幅が負のままのため、詳細読みを中止する');
 							// 調査用: どの審査員がどれだけ負か、1回目と
 							// 2回目で変わるか (前の表示の残りか、実減少か、

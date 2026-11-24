@@ -1027,9 +1027,9 @@ console.log('ok Z2: 増加幅で札を選ぶ');
 }
 
 // フェス用スナップ工場: ゲージツリー (審査員 /0/0/5/{i}/0/3) と札詳細
-const gaugeTreeFes = (inc) => {
+const gaugeTreeFes = (inc, curs) => {
   const judgeNode = (j) => {
-    const cur = 10;
+    const cur = curs ? curs[j] : 10;
     const container = { bounds: { x: 18, y: 0, width: 50, height: 16 },
       children: [gaugeLayerT(0.49, cur + inc[j]), gaugeLayerT(1, cur)] };
     return { children: [{ children: [{}, {}, {}, container] }] };
@@ -1041,7 +1041,7 @@ const gaugeSnapOfFes = (inc) => ({
   tree: gaugeTreeFes(inc),
   coordinate: { logical: { width: 1136, height: 640 } },
 });
-const fesDetailSnap = (details, incTable) => () => {
+const fesDetailSnap = (details, incTable, cursTable) => () => {
   const last = taps[taps.length - 1];
   const idx = Math.round((last.x - 423.5) / 204);
   const d = details[idx];
@@ -1052,7 +1052,7 @@ const fesDetailSnap = (details, incTable) => () => {
       { text: d.effect, path: '(render-hook root)/0/0/7/0/0/3', center: { x: 389, y: 238 } },
       { text: d.status, path: '(render-hook root)/0/0/7/0/0/4/1', center: { x: 469, y: 154 } },
     ],
-    tree: gaugeTreeFes(incTable[idx]),
+    tree: gaugeTreeFes(incTable[idx], cursTable && cursTable[idx]),
     coordinate: { logical: { width: 1136, height: 640 } },
   };
 };
@@ -1602,6 +1602,42 @@ console.log('ok V: 打てる札が決まらなくても止まらない');
   sandbox.__scProbe.snapshot = keepSnap;
   sandbox.__scProbe.snapshotWithTree = keepSnapTree;
   console.log('ok X: 増加幅が負の中止にデバッグログ (cur/pv/inc)');
+}
+
+// X2. 満杯 (撃破済み) 審査員のプレビューが負でも詳細読みは中止しない
+//     (2026-11-24 実機ログ: 倒した直後の審査員だけ cur100 で負になる)
+{
+  sandbox.__scBattle.config.gamemode = 1;
+  sandbox.__scBattle.config.cardDetail = true;
+  sandbox.__scBattle.config.stats = { vo: 100, da: 500, vi: 100 };
+  sandbox.__scBattle.config.trend = null;
+  util.mode = 2;
+  const detailsX2 = [
+    { name: 'ボーカルアピール', effect: 'Vocal1倍アピール', status: '100' },
+    { name: 'ダンスアピール', effect: 'Dance1倍アピール', status: '500' },
+    { name: 'ビジュアルアピール', effect: 'Visual1倍アピール', status: '100' },
+  ];
+  const incX2 = [[10, 20, -56], [10, 30, -56], [10, 25, -56]]; // Vi は満杯で負
+  const cursX2 = [[10, 10, 100], [10, 10, 100], [10, 10, 100]];
+  sandbox.__scProbe.snapshotWithTree = fesDetailSnap(detailsX2, incX2, cursX2);
+  sandbox.__scProbe.snapshot = fesDetailSnap(detailsX2, incX2, cursX2);
+  const abortBefore = sandbox.__scBattle.status().log.filter((l) => l.msg.includes('増加幅が負のまま')).length;
+  taps.length = 0; runCalls.length = 0;
+  util.lastfail = Date.now() - 2000;
+  await drive(util.run1turn({
+    images: ICONS,
+    tree: buildTreeFesCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+  }));
+  const abortAfter = sandbox.__scBattle.status().log.filter((l) => l.msg.includes('増加幅が負のまま')).length;
+  assert.equal(abortAfter, abortBefore, 'X2: 満杯審査員の負では中止しない');
+  assert.ok(sandbox.__scBattle.status().log.some((l) => l.msg.includes('札詳細')), 'X2: 詳細読みが通る');
+  assert.ok(taps.some((t) => t.x === 627.5 && t.y === 591.93), 'X2: Da プレビュー最大の2枚目を選ぶ');
+  assert.ok(taps.some((t) => t.x === 62.5 && t.y === 229), 'X2: 審査員2を叩く');
+  sandbox.__scBattle.config.cardDetail = false;
+  sandbox.__scBattle.config.stats = null;
+  sandbox.__scProbe.snapshot = keepSnap;
+  sandbox.__scProbe.snapshotWithTree = keepSnapTree;
+  console.log('ok X2: 満杯審査員の負プレビューは無視して読みが通る');
 }
 
 // W. ポーズ画面 (デッキ一覧) が開いていたら resumeButton で閉じて継続する
