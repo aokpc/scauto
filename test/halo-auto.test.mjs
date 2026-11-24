@@ -197,7 +197,7 @@ test('A: 週進行 (成長→レッスン決定→招待見送り→翌週)', as
   await ticks(w, scheduleSnap(1), 1); // ダンスレッスンを選択
   await ticks(w, scheduleSnap(2), 1); // 決定
   await ticks(w, inviteSnap('「ボーカルアドバイス」「メンタルアドバイス」「ひらめきアドバイス」「お仕事アドバイス」が獲得可能'), 1); // 特化でない → 見送り
-  await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN(null, 657, 381, 'terminate_cancel_button.png@1,1,10x10')] }, 1); // 見送りを確定
+  await ticks(w, { scene: { path: '/produce' }, images: [], texts: [T('勧誘せずに終了しますか？', 568, 300)], buttons: [BTN(null, 657, 381, 'terminate_cancel_button.png@1,1,10x10')] }, 1); // 見送りを確定
   await ticks(w, homeSnap(7), 1); // 翌週: 成長画面へ
   assert.deepEqual(w.taps, [
     'btnGrowth',
@@ -314,14 +314,42 @@ test('H: 成長ロック判定はテキストで行う (ホームの鍵アイコ
   // 実機 (2026-11-24) で確認: skill_panel_lock.png は S1 ホームのスキルパネルに
   // 常時表示されるため、画像判定だとホームで誤ってダイアログ扱いし続けた。
   // 本物のダイアログ (halo-07) は文言テキスト「成長はシーズン２から解放されます」
-  // でのみ区別できる。実フィクスチャで往復 (成長→閉じる→スケジュールへ) を確認する
+  // でのみ区別できる。また halo-05 は目標パネルが開いた状態の実キャプチャで、
+  // パネルは名前なしの閉じボタン (テクスチャのみ) で閉じる必要がある
   const fixture = (name) => JSON.parse(readFileSync(new URL('./fixtures/' + name + '.json', import.meta.url), 'utf8'));
+  const s1Home = {
+    scene: { path: '/produce' },
+    images: [IMG('produce_header_sixth_base.png'), IMG('sixth_season_01.png'), IMG('text_week_4.png')],
+    texts: adviceTexts(),
+    buttons: [BTN('produceButton', 133, 514), BTN('btnRest', 369, 557), BTN('btnGrowth', 991, 458)],
+  };
   const w = makeWorld();
   w.halo.start({ mode: 2 });
-  await ticks(w, fixture('halo-05-home'), 1); // 鍵アイコンはあるがダイアログではない → 成長へ
+  await ticks(w, fixture('halo-05-home'), 1); // 目標パネルを閉じる (鍵アイコンでは誤反応しない)
+  await ticks(w, s1Home, 1); // 成長へ
   await ticks(w, fixture('halo-07-growth'), 1); // 本物のロックダイアログ → 閉じる
-  await ticks(w, fixture('halo-05-home'), 1); // 同じ週は成長済み → スケジュールへ
-  assert.deepEqual(w.taps, ['btnGrowth', { x: 568, y: 381 }, 'produceButton']);
+  await ticks(w, s1Home, 1); // 同じ週は成長済み → スケジュールへ
+  assert.deepEqual(w.taps, [{ x: 568, y: 569 }, 'btnGrowth', { x: 568, y: 381 }, 'produceButton']);
+  w.halo.stop();
+});
+
+test('I: 招待の見送り確認は文言で判定し、閉じボタンを押し直さない', async () => {
+  // 実機 (2026-11-24) で確認: 確認ダイアログが出ても土台の勧誘画面がツリーに
+  // 残るため screen は 'invite' のまま変わらず、screen 条件では確定できなかった。
+  // また見送りボタンを毎 tick 押し直すと、確定で閉じた直後に開き直してしまう
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  const inv = inviteSnap('「ボーカルアドバイス」「メンタルアドバイス」「ひらめきアドバイス」「お仕事アドバイス」が獲得可能');
+  await ticks(w, inv, 1); // 見送り (閉じる)
+  await ticks(w, inv, 1); // 確認ダイアログが出るまで待つ: 押し直さない
+  const confirm = {
+    scene: { path: '/produce' },
+    images: [IMG('produce_invitation_team_base.png')],
+    texts: [T('櫻木 真乃（さくらぎ まの）', 568, 200), T('勧誘せずに終了しますか？', 568, 300)],
+    buttons: [BTN('inviteToTeamButton', 861, 446), BTN('closeProduceInvitationButton', 597, 446), BTN(null, 657, 381, 'terminate_cancel_button.png@1,1,10x10')],
+  };
+  await ticks(w, confirm, 1); // 土台が残っていても文言で判定して確定する
+  assert.deepEqual(w.taps, ['closeProduceInvitationButton', { x: 657, y: 381 }]);
   w.halo.stop();
 });
 

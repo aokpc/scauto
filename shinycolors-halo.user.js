@@ -348,6 +348,8 @@
 			this.acquireTries = 0;
 			this.jointKey = '';
 			this.auditionKey = '';
+			this.inviteKey = '';
+			this.inviteTick = -99;
 			this.liveStageKey = '';
 			this.liveTapTick = -99;
 			/** @type {string | null} */
@@ -404,9 +406,11 @@
 				blog('ダイアログ: 再抽選の注意を閉じる');
 				return true;
 			}
-			// 招待を見送った後の確認ダイアログ: 肯定ボタンは terminate_cancel_button。
-			// 再開ダイアログの同名ボタン (y=561) と区別するため y<450 のものだけを押す
-			if (st.screen !== 'invite') {
+			// 招待を見送った後の確認ダイアログは文言で判定する: 土台の勧誘画面が
+			// ツリーに残るため screen は 'invite' のまま変わらない (2026-11-24 実機で確認)。
+			// 肯定ボタンは terminate_cancel_button。再開ダイアログの同名ボタン
+			// (y=561) と区別するため y<450 のものだけを押す
+			if (texts.some((t) => t.indexOf('勧誘せずに終了しますか') >= 0)) {
 				const term = buttons.find((b) => b && b.texture && b.texture.indexOf('terminate_cancel_button') >= 0 && b.center && b.center.y < 450);
 				if (term) {
 					try { await probe().tap(term.center); } catch (e) { /* noop */ }
@@ -450,11 +454,20 @@
 				if (hasBtn('fast4Button') || (snap.texts || []).length) { try { await probe().tap({ x: 1100, y: 30 }); } catch (e) { /* noop */ } }
 				return false;
 			}
-			// ホームに重なるページ送りダイアログ (目標パネル等) は closeButton で閉じる
+			// ホームに重なるプロデュース目標パネルは、名前なし (テクスチャのみ) の
+			// 閉じボタンで閉じる。名前判定だけでは閉じられず、裏の produceButton を
+			// 押し続けてしまう (2026-11-24 実機で確認)
+			if (st.screen === 'home' && images.some((i) => i && i.file === 'produce_goal_base.png')) {
+				const close = buttons.find((b) => b && b.texture && b.texture.indexOf('close_button.png') >= 0 && b.center);
+				if (close) { try { await probe().tap(close.center); } catch (e) { /* noop */ } return true; }
+				if (hasBtn('closeButton')) { try { await probe().tap('closeButton'); } catch (e) { /* noop */ } return true; }
+			}
+			// その他のホーム上のダイアログは closeButton で閉じる
 			if (st.screen === 'home' && hasBtn('closeButton')) {
 				try { await probe().tap('closeButton'); } catch (e) { /* noop */ }
 				return true;
 			}
+			if (st.screen !== 'invite') this.inviteKey = '';
 			if (st.screen === 'home') return this.homeAction(st, key);
 			if (st.screen === 'schedule') return this.scheduleAction(st, key);
 			if (st.screen === 'jointPractice') return this.jointPracticeAction(st, key);
@@ -639,8 +652,18 @@
 				await probe().tap('closeButton');
 				return true;
 			}
+			// 既にこの招待へ操作済みなら、確認ダイアログか画面遷移を待つ。
+			// 毎 tick 押し直すと、確定で閉じた直後にダイアログを開き直してしまう
+			// (2026-11-24 実機で確認)。30 tick 経っても変わらなければやり直す
+			if (this.inviteKey === key) {
+				if (S.ticks - this.inviteTick < 30) return true;
+				blog('招待: 操作が反映されていない → やり直す');
+				this.inviteKey = '';
+			}
 			const advText = texts0(lastSnap).find((t) => t.indexOf('が獲得可能') >= 0) || '';
 			const specAdv = ADVICE_JA[config.mode];
+			this.inviteKey = key;
+			this.inviteTick = S.ticks;
 			if (advText.indexOf(specAdv) >= 0) {
 				blog('招待: 特化アドバイス (' + specAdv + ') が獲得可能 → 勧誘する');
 				await probe().tap('inviteToTeamButton');
