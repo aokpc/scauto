@@ -378,8 +378,10 @@
 			const hasBtn = (name) => buttons.some((b) => b && b.name === name);
 
 			// --- ダイアログ先行処理 ---
-			// 成長ロック (シーズン1) のダイアログは無名ボタン (568,381) で閉じる
-			if (images.some((i) => i && i.file === 'skill_panel_lock.png')) {
+			// 成長ロック (シーズン1) のダイアログは無名ボタン (568,381) で閉じる。
+			// 判定は文言テキストで行う: skill_panel_lock.png はホーム画面の
+			// スキルパネルにも常時表示されるため、画像だけでは誤判定する (2026-11-24 実機で確認)
+			if (texts.some((t) => t.indexOf('成長はシーズン２から解放されます') >= 0)) {
 				try { await probe().tap({ x: 568, y: 381 }); } catch (e) { /* noop */ }
 				blog('ダイアログ: 成長ロックを閉じる');
 				return true;

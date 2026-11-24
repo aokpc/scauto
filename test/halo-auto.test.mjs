@@ -310,6 +310,21 @@ test('F: HLUI の state / log セクション (state は差し替え、log は b
   w.halo.stop();
 });
 
+test('H: 成長ロック判定はテキストで行う (ホームの鍵アイコンでは誤反応しない)', async () => {
+  // 実機 (2026-11-24) で確認: skill_panel_lock.png は S1 ホームのスキルパネルに
+  // 常時表示されるため、画像判定だとホームで誤ってダイアログ扱いし続けた。
+  // 本物のダイアログ (halo-07) は文言テキスト「成長はシーズン２から解放されます」
+  // でのみ区別できる。実フィクスチャで往復 (成長→閉じる→スケジュールへ) を確認する
+  const fixture = (name) => JSON.parse(readFileSync(new URL('./fixtures/' + name + '.json', import.meta.url), 'utf8'));
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  await ticks(w, fixture('halo-05-home'), 1); // 鍵アイコンはあるがダイアログではない → 成長へ
+  await ticks(w, fixture('halo-07-growth'), 1); // 本物のロックダイアログ → 閉じる
+  await ticks(w, fixture('halo-05-home'), 1); // 同じ週は成長済み → スケジュールへ
+  assert.deepEqual(w.taps, ['btnGrowth', { x: 568, y: 381 }, 'produceButton']);
+  w.halo.stop();
+});
+
 test('G: オーディションタブ (成功率が高ければ挑戦、低ければ戻る)', async () => {
   const w = makeWorld();
   w.halo.start({ mode: 2 });

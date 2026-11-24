@@ -27,6 +27,16 @@ async function startHalo(ctx) {
 		throw new Error('timeout: ' + label);
 	};
 	const haloState = () => (__scHalo ? __scHalo.haloState() : null);
+	// 開始・再開直後はコミュが画面を塞いでシーズンが読めないことがある
+	// (2026-11-24 実測: 開始待ちがタイムアウトした)。sc-auto を先に起動して
+	// コミュを送らせてから待つ
+	const ensureAutoForCommu = () => {
+		const auto = (typeof __scAuto !== 'undefined') ? __scAuto : undefined;
+		if (!auto) return;
+		auto.config.maxMinutes = Math.max(auto.config.maxMinutes || 0, 240);
+		const ast = auto.status ? auto.status() : null;
+		if (!ast || !ast.running) auto.start();
+	};
 
 	// 起動/停止
 	if (!ctx.args.start) {
@@ -58,6 +68,7 @@ async function startHalo(ctx) {
 	// 再開ダイアログが出たら再開する (進行中の Halo がある場合)
 	if (texts().some((t) => t.indexOf('プロデュース再開') >= 0)) {
 		await probe.tap({ x: 726, y: 561 });
+		ensureAutoForCommu();
 		await waitFor(() => {
 			const st = haloState();
 			return probe.snapshot().scene.path === '/produce' && st && st.season != null;
@@ -111,10 +122,11 @@ async function startHalo(ctx) {
 	await sleep(2000);
 	await probe.tap({ x: 657, y: 443 }); // 確認ダイアログの「プロデュース開始」
 
+	ensureAutoForCommu(); // オープニングコミュを sc-auto に送らせてから待つ
 	await waitFor(() => {
 		const st = haloState();
 		return probe.snapshot().scene.path === '/produce' && st && st.season != null;
-	}, 60000, 'プロデュース開始');
+	}, 120000, 'プロデュース開始');
 	__scHalo.start({ mode });
 	ctx.log('Halo 開始 → sc-halo 開始 (mode=' + mode + ', unit=' + unit + ')');
 	return __scHalo.status();
