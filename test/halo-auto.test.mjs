@@ -504,3 +504,12 @@ test('M: 招待は候補を1人ずつ処理する (勧誘済みは除外、選�
   ]);
   w.halo.stop();
 });
+
+test('N: 誕生確認ダイアログ (無名の fes_idol_decide) をテクスチャで確定する', async () => {
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  const ending = JSON.parse(readFileSync(new URL('./fixtures/halo-68-ending.json', import.meta.url), 'utf8'));
+  await ticks(w, ending, 1);
+  assert.deepEqual(w.taps, [{ x: 657, y: 431 }]);
+  w.halo.stop();
+});

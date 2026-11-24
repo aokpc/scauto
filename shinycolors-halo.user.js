@@ -490,6 +490,18 @@
 				blog('終了: フェスアイドルの誕生を確定');
 				return true;
 			}
+			// 同ダイアログで確定ボタンが無名 (fes_idol_decide テクスチャ) の場合。
+			// 終了画面本体の btnDecide (y=589) と区別するため y<500 に限る
+			// (2026-11-25 実機 halo-68: 名前付き birthButton が無く、btnDecide を
+			// ダイアログ裏で押し続けて止まった)
+			if (texts.some((t) => t.indexOf('フェスアイドル誕生確認') >= 0 || t.indexOf('誕生させますか') >= 0)) {
+				const dec = buttons.find((b) => b && b.texture && b.texture.indexOf('fes_idol_decide') >= 0 && b.center && b.center.y < 500);
+				if (dec) {
+					try { await probe().tap(dec.center); } catch (e) { /* noop */ }
+					blog('終了: フェスアイドルの誕生を確定');
+					return true;
+				}
+			}
 			// --- 約束コミュの二択 (いいよ / ごめん) ---
 			// 特化施設の約束なら受け、他は断る。提案文に特化名が含まれるかで判定し、
 			// 判定できなければ断る側に倒す
