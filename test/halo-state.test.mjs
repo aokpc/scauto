@@ -1,0 +1,150 @@
+// sc-halo の haloState 状態判定テスト。
+// フィクスチャは手動ランで取得した実スナップショット
+// (~/workspace/browser-test/halo-capture/halo-*.json) から
+// scene/texts/images/buttons だけを残したもの。
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+function loadHalo() {
+	const src = fs.readFileSync(new URL('../shinycolors-halo.user.js', import.meta.url), 'utf8');
+	const fakeDoc = {
+		getElementById: () => null,
+		createElement: () => ({ style: {}, addEventListener: () => {} }),
+		addEventListener: () => {},
+		body: null,
+	};
+	const sandbox = { setTimeout, clearTimeout, Promise, Date, Math, JSON, console: { log: () => {} } };
+	sandbox.window = {
+		__scProbe: { getConsole: () => console, snapshotWithTree: () => null, contexts: [], setContexts(c) { this.contexts = c; } },
+		document: fakeDoc,
+		addEventListener: () => {},
+	};
+	sandbox.document = fakeDoc;
+	sandbox.globalThis = sandbox;
+	vm.createContext(sandbox);
+	vm.runInContext(src, sandbox);
+	return sandbox.window.__scHalo;
+}
+
+const halo = loadHalo();
+const fixture = (name) => JSON.parse(fs.readFileSync(new URL('./fixtures/' + name + '.json', import.meta.url), 'utf8'));
+
+test('halo-05: S1 ホーム (アドバイスは全て 0)', () => {
+	const st = halo.haloState(fixture('halo-05-home'));
+	assert.equal(st.screen, 'home');
+	assert.equal(st.season, 1);
+	assert.equal(st.weeksLeft, 4);
+	assert.equal(st.camp, false);
+	assert.equal(st.live, false);
+	assert.deepEqual(JSON.parse(JSON.stringify(st.advice)), [0, 0, 0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('halo-06: S1 スケジュール (6施設 Lv1、合同練習なし、タブはロック)', () => {
+	const st = halo.haloState(fixture('halo-06-schedule'));
+	assert.equal(st.screen, 'schedule');
+	assert.equal(st.season, 1);
+	assert.equal(st.selectedSlot, 1);
+	assert.equal(st.troubleRate, 0);
+	assert.equal(st.facilities.length, 6);
+	assert.equal(st.facilities[1].name, 'danceLesson');
+	assert.equal(st.facilities[1].lv, 1);
+	assert.equal(st.jointAvailable, false);
+	assert.equal(st.auditionUnlocked, false);
+});
+
+test('halo-09: 勧誘画面', () => {
+	const st = halo.haloState(fixture('halo-09-invite'));
+	assert.equal(st.screen, 'invite');
+});
+
+test('halo-14: シーズン終了ダイアログは screen=null (btnOk で処理)', () => {
+	const st = halo.haloState(fixture('halo-14-s1-end'));
+	assert.equal(st.screen, null);
+});
+
+test('halo-16: S2 成長画面 (STEP と同型に読める)', () => {
+	const st = halo.haloState(fixture('halo-16-s2-growth'));
+	assert.equal(st.screen, 'growth');
+	assert.deepEqual(JSON.parse(JSON.stringify(st.growth.pts)), [30, 78, 10, 0, 9]);
+	assert.equal(st.growth.stats.dance, 120);
+	assert.equal(st.growth.caps.dance, 500);
+	assert.equal(st.sp, 0);
+});
+
+test('halo-19: 合同練習パネル (中央=歌唱力、全カード shortage、効率相談は genre=null)', () => {
+	const st = halo.haloState(fixture('halo-19-joint-practice'));
+	assert.equal(st.screen, 'jointPractice');
+	assert.equal(st.season, 2);
+	assert.equal(st.jointCards.length, 3);
+	const center = st.jointCards.find((c) => c.isCenter);
+	assert.equal(center.genre, 1);
+	assert.equal(center.name, '歌唱力強化練習');
+	assert.ok(st.jointCards.every((c) => c.shortage));
+	const soudan = st.jointCards.find((c) => c.name === 'ダンス効率相談');
+	assert.ok(soudan);
+	assert.equal(soudan.genre, null);
+});
+
+test('halo-24: 合宿ホーム', () => {
+	const st = halo.haloState(fixture('halo-24-camp-home'));
+	assert.equal(st.screen, 'home');
+	assert.equal(st.camp, true);
+	assert.equal(st.season, 2);
+	assert.equal(st.weeksLeft, 2);
+});
+
+test('halo-27: ファーストライブ週のホーム (btnGrowth が無くても home)', () => {
+	const st = halo.haloState(fixture('halo-27-first-live'));
+	assert.equal(st.screen, 'home');
+	assert.equal(st.live, true);
+	assert.equal(st.season, 2);
+	assert.equal(st.weeksLeft, null);
+});
+
+test('halo-33: ライブ結果 (ファン数が読める)', () => {
+	const st = halo.haloState(fixture('halo-33-live-result'));
+	assert.equal(st.screen, 'result');
+	assert.equal(st.fans, 5055);
+});
+
+test('halo-35: S3 オーディションタブ (中央候補の成功率 100%)', () => {
+	const st = halo.haloState(fixture('halo-35-s3-audition-tab'));
+	assert.equal(st.screen, 'audition');
+	assert.equal(st.season, 3);
+	assert.equal(st.audition.successRate, 100);
+	assert.equal(st.audition.genre, 2);
+});
+
+test('halo-39: 約束コミュは screen=null (二択は tick 側で処理)', () => {
+	const st = halo.haloState(fixture('halo-39-s3-promise'));
+	assert.equal(st.screen, null);
+});
+
+test('halo-43: ファイナルライブ選択 (3行のジャンルと挑戦ボタン)', () => {
+	const st = halo.haloState(fixture('halo-43-final-live-list'));
+	assert.equal(st.screen, 'liveSelect');
+	assert.equal(st.live, true);
+	assert.equal(st.liveRows.length, 3);
+	assert.deepEqual(JSON.parse(JSON.stringify(st.liveRows.map((r) => r.genre))), [1, 2, 3]);
+	assert.equal(st.liveRows[0].selected, true);
+	assert.deepEqual(JSON.parse(JSON.stringify(st.challengeCenter)), { x: 657, y: 567 });
+});
+
+test('halo-45: プロデュース評価画面は ending', () => {
+	const st = halo.haloState(fixture('halo-45-ending'));
+	assert.equal(st.screen, 'ending');
+});
+
+test('halo-48: フェスアイドルカード画面は screen=null (okButton で処理)', () => {
+	const st = halo.haloState(fixture('halo-48-fes-idol'));
+	assert.equal(st.screen, null);
+});
+
+test('haloState は空スナップでも例外を投げない', () => {
+	const st = halo.haloState(null);
+	assert.equal(st.screen, null);
+	const st2 = halo.haloState({});
+	assert.equal(st2.screen, null);
+});

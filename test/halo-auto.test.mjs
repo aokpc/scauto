@@ -1,0 +1,327 @@
+// sc-halo の tick 実行の検証: 合成スナップを台本に、週進行・招待・約束・
+// 合同練習・オーディション・ライブ〜終了画面のタップ列を確認する。
+// node --test test/halo-auto.test.mjs
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert';
+import vm from 'node:vm';
+
+const src = readFileSync(new URL('../shinycolors-halo.user.js', import.meta.url), 'utf8');
+
+class El {
+  constructor() { this.style = {}; this.children = []; this.textContent = ''; }
+  addEventListener() {}
+  appendChild(c) { this.children.push(c); return c; }
+}
+
+function makeWorld() {
+  const world = {
+    snap: { images: [], texts: [], buttons: [] },
+    taps: [],
+    timers: [],
+  };
+  const sandbox = {
+    __scProbe: {
+      contexts: [],
+      setContexts(c) { this.contexts = c; },
+      getConsole: () => ({ log: () => {} }),
+      snapshotWithTree: () => world.snap,
+      snapshot: () => world.snap,
+      tap: (target) => {
+        world.taps.push(typeof target === 'string' ? target : { x: target.x, y: target.y });
+        return Promise.resolve({ changed: true });
+      },
+    },
+    document: {
+      body: new El(),
+      createElement: () => new El(),
+      addEventListener() {},
+      getElementById: () => null,
+    },
+    setTimeout: (fn, ms) => { world.timers.push({ fn, ms }); return world.timers.length; },
+    clearTimeout() {},
+    Date, console,
+  };
+
+  // HLUI の偽物: writeUi / pushUi の意味論だけ再現し、内容を保持する
+  world.hluiTabs = {};
+  class FakeTab {
+    constructor(name) { this.name = name; this.content = []; this.closed = false; }
+    _section(id) { return this.content.find((n) => n && n.id === id && Array.isArray(n.section)); }
+    writeUi(contents, id) {
+      const items = JSON.parse(JSON.stringify(contents));
+      if (!id || id === 'root') { this.content = items; return true; }
+      const node = this._section(id);
+      if (!node) return false;
+      node.section = items; return true;
+    }
+    pushUi(contents, id) {
+      const items = JSON.parse(JSON.stringify(contents));
+      if (!id || id === 'root') { this.content.push(...items); return true; }
+      const node = this._section(id);
+      if (!node) return false;
+      node.section.push(...items); return true;
+    }
+    state() { return this.closed; }
+  }
+  sandbox.__scHLUI = { Tab: (name) => (world.hluiTabs[name] = new FakeTab(name)) };
+  sandbox.window = sandbox;
+  sandbox.unsafeWindow = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(src, sandbox);
+  world.halo = sandbox.__scHalo;
+  // 1 tick 分進める: poll (700ms) の sleep を 1 つ解放し、内部 sleep も流す
+  world.tick = async () => {
+    const i = world.timers.findIndex((t) => t.ms === 700);
+    assert.ok(i >= 0, 'poll sleep が積まれている');
+    const [t] = world.timers.splice(i, 1);
+    t.fn();
+    for (let guard = 0; guard < 50; guard++) {
+      await new Promise((r) => setImmediate(r));
+      const rest = world.timers.filter((x) => x.ms !== 700);
+      if (!rest.length) break;
+      world.timers = world.timers.filter((x) => x.ms === 700);
+      for (const x of rest) x.fn();
+    }
+    await new Promise((r) => setImmediate(r));
+  };
+  return world;
+}
+
+// ------------------------------------------------------------ スナップ台本
+
+const T = (text, x, y) => ({ text, center: { x, y } });
+const IMG = (file, x, y) => ({ file, center: x == null ? undefined : { x, y } });
+const BTN = (name, x, y, texture) => ({ name, center: { x, y }, texture });
+const adviceTexts = () => Array.from({ length: 9 }, (_, i) => T('x0', 576 + i * 25, 58));
+
+const homeSnap = (week, opts = {}) => ({
+  scene: { path: '/produce' },
+  images: [IMG('produce_header_sixth_base.png'), IMG('sixth_season_02.png'), IMG('text_week_' + week + '.png')],
+  texts: adviceTexts(),
+  buttons: [
+    BTN('produceButton', 133, 514),
+    BTN('btnRest', 369, 557),
+    ...(opts.growth === false ? [] : [BTN('btnGrowth', 991, 458)]),
+  ],
+});
+
+const growthSnap = (pts, opts = {}) => {
+  const labels = [
+    ['Vocal＋10', 250, 189], ['Dance＋10', 700, 302], ['Visual＋10', 250, 415], ['メンタル＋10', 700, 528],
+    ['Vocal上限＋10', 250, 215], ['Dance上限＋10', 700, 328], ['Visual上限＋10', 250, 441], ['メンタル上限＋10', 700, 554],
+  ];
+  const texts = [
+    ...pts.map((p, i) => T(String(p), [631, 739, 848, 959, 1069][i], 53)),
+    ...labels.map(([t, x, y]) => T(t, x, y)),
+    ...labels.map(([, x, y]) => T('0回', x + 180, y)),
+    T('120', 214, 578), T('120', 347, 578), T('120', 478, 578), T('115', 613, 578),
+    T('500', 214, 604), T('500', 347, 604), T('500', 478, 604), T('500', 613, 604),
+    ...(opts.danceCost ? [T('10', 736, 340)] : []),
+  ];
+  const buttons = [];
+  for (const [, x, y] of labels) {
+    const bx = x > 550 ? 1032 : 516;
+    buttons.push(BTN('plusButton', bx - 40, y - 6), BTN('maxButton', bx, y - 6));
+  }
+  buttons.push(BTN(null, 1046, 589, 'acquire_button.png@1,1,10x10'));
+  buttons.push(BTN(null, 51, 589, 'back_button.png@1,1,10x10'));
+  return { scene: { path: '/produce' }, images: [], texts, buttons };
+};
+
+const scheduleSnap = (base, opts = {}) => ({
+  scene: { path: '/produce' },
+  images: [
+    IMG('produce_header_sixth_base.png'), IMG('sixth_season_02.png'), IMG('text_week_8.png'),
+    ...[1, 2, 3, 4, 5, 6].map((n) => IMG('action_table_action_button_' + n + '.png', 171 + n * 146, 467)),
+    IMG('action_table_base_' + base + '.png', 568, 320),
+    IMG('trouble_rate_base.png', 1032, 168),
+    ...(opts.unlocked ? [IMG('tab_3_on_audition_live.png'), IMG('tab_3_off_audition_live.png')] : [IMG('tab_3_lock_audition_live.png')]),
+  ],
+  texts: [T('0', 1032, 208), ...adviceTexts()],
+  buttons: [
+    BTN('decisionButton', 1046, 589),
+    ...(opts.joint ? [BTN(null, 115, 457, 'on_joint_practice.png@1,1,10x10')] : []),
+  ],
+});
+
+const inviteSnap = (adviceText) => ({
+  scene: { path: '/produce' },
+  images: [IMG('produce_invitation_team_base.png')],
+  texts: [T('櫻木 真乃（さくらぎ まの）', 568, 200), T(adviceText, 568, 300)],
+  buttons: [BTN('inviteToTeamButton', 861, 446), BTN('closeProduceInvitationButton', 597, 446)],
+});
+
+const jointSnap = (specShortage) => ({
+  scene: { path: '/produce' },
+  images: [
+    IMG('joint_practice_carousel_base.png'),
+    ...(specShortage ? [IMG('joint_practice_carousel_lesson_card_shortage_label.png', 683, 412)] : []),
+  ],
+  texts: [T('歌唱力強化\n練習', 415, 255), T('安定感強化\n練習', 686, 223), T('表現力強化\n練習', 973, 255)],
+  buttons: [
+    BTN('base', 412, 321, 'joint_practice_carousel_content_base_0.png@1,1,10x10'),
+    BTN('base', 682, 305, 'joint_practice_carousel_content_base_0.png@1,1,10x10'),
+    BTN('base', 970, 321, 'joint_practice_carousel_content_base_0.png@1,1,10x10'),
+    BTN('decisionButton', 1046, 589),
+  ],
+});
+
+const auditionSnap = (centerRate) => ({
+  scene: { path: '/produce' },
+  images: [IMG('audition_carousel_content_base_audition.png'), IMG('audition_carousel_content_genre_dance.png', 761, 264)],
+  texts: [
+    T('％', 463, 322), T('100', 434, 321),
+    T('％', 761, 310), T(String(centerRate), 716, 309),
+    T('％', 1031, 321), T('72', 1002, 320),
+  ],
+  buttons: [BTN('decisionButton', 1046, 589), BTN('arrowNext', 1078, 321)],
+});
+
+async function ticks(w, snap, n) {
+  w.snap = snap;
+  for (let i = 0; i < n; i++) await w.tick();
+}
+
+// ------------------------------------------------------------ シナリオ
+
+test('A: 週進行 (成長→レッスン決定→招待見送り→翌週)', async () => {
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  await ticks(w, homeSnap(8), 1); // 成長画面へ
+  await ticks(w, growthSnap([0, 78, 0, 0, 0]), 1); // Dance 行を max で割り振り
+  await ticks(w, growthSnap([0, 78, 0, 0, 0]), 1); // 習得する
+  await ticks(w, { scene: { path: '/produce' }, images: [], texts: [T('成長確認', 568, 300)], buttons: [] }, 1); // 確認ダイアログ
+  await ticks(w, growthSnap([0, 0, 0, 0, 0], { danceCost: true }), 1); // pt 不足 → 戻る
+  await ticks(w, homeSnap(8), 1); // 同じ週は成長済み → スケジュールへ
+  await ticks(w, scheduleSnap(1), 1); // ダンスレッスンを選択
+  await ticks(w, scheduleSnap(2), 1); // 決定
+  await ticks(w, inviteSnap('「ボーカルアドバイス」「メンタルアドバイス」「ひらめきアドバイス」「お仕事アドバイス」が獲得可能'), 1); // 特化でない → 見送り
+  await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN(null, 657, 381, 'terminate_cancel_button.png@1,1,10x10')] }, 1); // 見送りを確定
+  await ticks(w, homeSnap(7), 1); // 翌週: 成長画面へ
+  assert.deepEqual(w.taps, [
+    'btnGrowth',
+    { x: 1032, y: 296 },
+    { x: 1046, y: 589 },
+    { x: 657, y: 564 },
+    { x: 51, y: 589 },
+    'produceButton',
+    { x: 463, y: 467 },
+    'decisionButton',
+    'closeProduceInvitationButton',
+    { x: 657, y: 381 },
+    'btnGrowth',
+  ]);
+  w.halo.stop();
+});
+
+test('B: 招待で特化アドバイスが獲得可能なら勧誘する', async () => {
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  await ticks(w, inviteSnap('「ダンスアドバイス」「メンタルアドバイス」が獲得可能'), 1);
+  assert.deepEqual(w.taps, ['inviteToTeamButton']);
+  w.halo.stop();
+});
+
+test('C: 約束コミュは特化なら受け、他は断る', async () => {
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  const promise = (text) => ({
+    scene: { path: '/produce' },
+    images: [],
+    texts: [T('いいよ', 212, 190), T('ごめん', 912, 190), T(text, 568, 500)],
+    buttons: [BTN('fast4Button', 1046, 100), BTN('menuButton', 60, 60)],
+  });
+  await ticks(w, promise('今度のダンスレッスン、二週間後でもいい？'), 1);
+  await ticks(w, promise('ボーカルレッスンに付き合ってほしい'), 1);
+  assert.deepEqual(w.taps, [{ x: 212, y: 217 }, { x: 912, y: 217 }]);
+  w.halo.stop();
+});
+
+test('D: 合同練習 (特化カードが中央で不足なしなら実行、不足なら閉じる)', async () => {
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  await ticks(w, scheduleSnap(1, { joint: true, unlocked: true }), 1); // パネルを開く
+  await ticks(w, jointSnap(false), 1); // 安定感 (中央) を実行
+  assert.deepEqual(w.taps, [{ x: 115, y: 457 }, 'decisionButton']);
+  w.halo.stop();
+
+  const w2 = makeWorld();
+  w2.halo.start({ mode: 2 });
+  await ticks(w2, scheduleSnap(1, { joint: true, unlocked: true }), 1);
+  await ticks(w2, jointSnap(true), 1); // 不足 → 閉じる
+  assert.deepEqual(w2.taps, [{ x: 115, y: 457 }, { x: 117, y: 159 }]);
+  w2.halo.stop();
+});
+
+test('E: ライブ週 → ライブ選択 (行タップ→待ち→挑戦) → 結果 → 終了画面', async () => {
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  const liveHome = {
+    scene: { path: '/produce' },
+    images: [IMG('produce_header_sixth_base.png'), IMG('sixth_season_02_live.png')],
+    texts: adviceTexts(),
+    buttons: [BTN('produceButton', 133, 514), BTN('btnRest', 369, 557)],
+  };
+  const liveSelect = {
+    scene: { path: '/produce' },
+    images: [IMG('sixth_auto_concert_list_concert_base.png'), IMG('sixth_season_02_live.png')],
+    texts: [T('「ファーストライブ～Vocal～」を解放', 520, 158), T('「ファーストライブ～Dance～」を解放', 523, 314), T('「ファーストライブ～Visual～」を解放', 521, 470)],
+    buttons: [
+      BTN('base', 555, 196, 'sixth_auto_concert_list_concert_base.png@1,1,10x10'),
+      BTN('base', 555, 352, 'sixth_auto_concert_list_concert_base.png@1,1,10x10'),
+      BTN('base', 555, 508, 'sixth_auto_concert_list_concert_base.png@1,1,10x10'),
+      BTN(null, 657, 567, 'challenge_button.png@1,1,10x10'),
+      BTN(null, 479, 567, 'cancel_button.png@1,1,10x10'),
+    ],
+  };
+  await ticks(w, liveHome, 1); // ライブ選択へ
+  await ticks(w, liveSelect, 1); // Dance の行をタップ
+  await ticks(w, liveSelect, 1); // 1 tick 待つ (タップなし)
+  await ticks(w, liveSelect, 1); // 挑戦
+  await ticks(w, { scene: { path: '/produce' }, images: [IMG('auto_concert_result_success_stamp.png')], texts: [], buttons: [BTN('nextButton', 1046, 589)] }, 1); // 結果
+  await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN('btnDecide', 1046, 589), BTN('btnLookBack', 874, 589)] }, 1); // 評価/誕生画面
+  await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN('birthButton', 657, 448)] }, 1); // 誕生確認
+  await ticks(w, { scene: { path: '/produce' }, images: [], texts: [T('プロデュースクリア報酬', 568, 100)], buttons: [] }, 1); // クリア報酬
+  await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN('okButton', 1044, 589)] }, 1); // カード画面
+  assert.deepEqual(w.taps, [
+    'produceButton',
+    { x: 555, y: 352 },
+    { x: 657, y: 567 },
+    'nextButton',
+    'btnDecide',
+    'birthButton',
+    { x: 568, y: 549 },
+    'okButton',
+  ]);
+  w.halo.stop();
+});
+
+test('F: HLUI の state / log セクション (state は差し替え、log は blog が積む)', async () => {
+  const w = makeWorld();
+  w.halo.start();
+  const tab = w.hluiTabs['sc-halo'];
+  assert.ok(tab, 'F: HLUI タブが作られる');
+  const state = tab.content.find((n) => n.id === 'state');
+  const log = tab.content.find((n) => n.id === 'log');
+  assert.ok(state && Array.isArray(state.section), 'F: state セクションがある');
+  assert.ok(log && Array.isArray(log.section), 'F: log セクションがある');
+  assert.ok(log.section.some((n) => typeof n.text === 'string' && n.text.includes('開始')), 'F: blog (開始) が log に積まれる');
+  w.halo.stop();
+});
+
+test('G: オーディションタブ (成功率が高ければ挑戦、低ければ戻る)', async () => {
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  await ticks(w, scheduleSnap(1, { unlocked: true }), 1); // タブを開く
+  await ticks(w, auditionSnap(100), 1); // 中央 100% → 決定
+  assert.deepEqual(w.taps, [{ x: 107, y: 307 }, 'decisionButton']);
+  w.halo.stop();
+
+  const w2 = makeWorld();
+  w2.halo.start({ mode: 2 });
+  await ticks(w2, scheduleSnap(1, { unlocked: true }), 1);
+  await ticks(w2, auditionSnap(5), 1); // 中央 5% → 戻る
+  assert.deepEqual(w2.taps, [{ x: 107, y: 307 }, { x: 117, y: 159 }]);
+  w2.halo.stop();
+});
