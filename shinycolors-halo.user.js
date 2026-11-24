@@ -114,6 +114,7 @@
 			facilities: [], selectedSlot: null, troubleRate: null,
 			jointAvailable: false, jointBtnCenter: null, auditionUnlocked: false, jointCards: [],
 			audition: null, liveRows: [], challengeCenter: null, cancelCenter: null, growth: null, sp: null,
+			inviteCandidates: [],
 		};
 		if (!snap) return st;
 		const texts = snap.texts || [];
@@ -156,6 +157,21 @@
 		// 画面判定 (重なる画面から順に)
 		if (hasImg('produce_invitation_team_base.png')) {
 			st.screen = 'invite';
+			// 候補一覧: 画面下部の character_profile_footer/NNN.png (NNN = キャラ番号)。
+			// 勧誘済みは produce_invitation_label_invited.png が近傍に出て、選択中は
+			// character_profile_select_frame.png が重なる (2026-11-24 実機 halo-61 で確認)
+			const footers = images.filter((i) => i && i.center && /character_profile_footer\/(\d+)\.png$/.test(i.file || ''));
+			const invitedImgs = images.filter((i) => i && i.file === 'produce_invitation_label_invited.png' && i.center);
+			const frameImg = images.find((i) => i && i.file === 'character_profile_select_frame.png' && i.center);
+			st.inviteCandidates = footers.map((f) => {
+				const m = /character_profile_footer\/(\d+)\.png$/.exec(f.file || '');
+				return {
+					chara: m ? parseInt(m[1], 10) : null,
+					center: f.center,
+					invited: invitedImgs.some((v) => Math.abs(v.center.x - f.center.x) < 60 && Math.abs(v.center.y - f.center.y) < 60),
+					selected: !!(frameImg && Math.abs(frameImg.center.x - f.center.x) < 60 && Math.abs(frameImg.center.y - f.center.y) < 60),
+				};
+			}).sort((a, b) => a.center.x - b.center.x);
 		} else if (hasImg('confirm_auto_concert_pop_base_sixth.png') && buttons.some((b) => b && b.texture && b.texture.indexOf('challenge_button.png') >= 0)) {
 			// ライブ挑戦確認ポップアップ。リスト本体が無い状態で開くことがあり、
 			// home と誤判定すると裏の produceButton を押し続けて止まる (2026-11-24 実機)
@@ -379,6 +395,8 @@
 			this.audScan = 0;
 			this.inviteKey = '';
 			this.inviteTick = -99;
+			/** @type {Set<number>} */
+			this.inviteDone = new Set();
 			this.liveStageKey = '';
 			this.liveTapTick = -99;
 			/** @type {string | null} */
@@ -507,7 +525,7 @@
 				try { await probe().tap('closeButton'); } catch (e) { /* noop */ }
 				return true;
 			}
-			if (st.screen !== 'invite') this.inviteKey = '';
+			if (st.screen !== 'invite') { this.inviteKey = ''; this.inviteDone.clear(); }
 			if (st.screen !== 'audition') this.audScan = 0;
 			if (st.screen === 'home') return this.homeAction(st, key);
 			if (st.screen === 'schedule') return this.scheduleAction(st, key);
@@ -761,38 +779,77 @@
 				await probe().tap('closeButton');
 				return true;
 			}
-			// 既にこの招待へ操作済みなら、確認ダイアログか画面遷移を待つ。
-			// 毎 tick 押し直すと、確定で閉じた直後にダイアログを開き直してしまう
-			// (2026-11-24 実機で確認)。30 tick 経っても変わらなければやり直す
-			if (this.inviteKey === key) {
-				if (S.ticks - this.inviteTick < 30) return true;
-				blog('招待: 操作が反映されていない → やり直す');
-				this.inviteKey = '';
-			}
 			const advText = texts0(lastSnap).find((t) => t.indexOf('が獲得可能') >= 0) || '';
-			const specAdv = ADVICE_JA[config.mode];
-			this.inviteKey = key;
-			this.inviteTick = S.ticks;
-			if (config.spec2000) {
-				// 目標B: アドバイス収入が生命線。ジャンル系アドバイスを持つ候補と
-				// 総合向きの5人は勧誘し、それ以外は見送る
-				const sogo = texts0(lastSnap).some((t) => SOGO_FAMILY.some((n) => t.indexOf(n) >= 0));
-				if (/(ボーカル|ダンス|ビジュアル)アドバイス/.test(advText) || sogo) {
-					blog('招待[2000]: アドバイス確保のため勧誘する' + (sogo ? ' (総合向き)' : ''));
-					await probe().tap('inviteToTeamButton');
-					return true;
+			const nameText = texts0(lastSnap).find((t) => t.indexOf('（') >= 0) || '';
+			const judge = () => {
+				if (config.spec2000) {
+					// 目標B: アドバイス収入が生命線。ジャンル系アドバイスを持つ候補と
+					// 総合向きの5人は勧誘し、それ以外は見送る
+					const sogo = SOGO_FAMILY.some((n) => nameText.indexOf(n) >= 0);
+					return { recruit: /(ボーカル|ダンス|ビジュアル)アドバイス/.test(advText) || sogo, why: sogo ? '総合向き' : 'ジャンル系アドバイス' };
 				}
-				blog('招待[2000]: ジャンル系アドバイスなし → 見送り');
+				return { recruit: advText.indexOf(ADVICE_JA[config.mode]) >= 0, why: '特化アドバイス' };
+			};
+			const cands = st.inviteCandidates || [];
+			if (!cands.length) {
+				// 候補一覧が読めない画面では従来どおり表示中の候補を直接判断する。
+				// 既に操作済みなら確認ダイアログか画面遷移を待つ (毎 tick 押し直すと
+				// 確定で閉じた直後にダイアログを開き直す。2026-11-24 実機で確認)
+				if (this.inviteKey === key) {
+					if (S.ticks - this.inviteTick < 30) return true;
+					blog('招待: 操作が反映されていない → やり直す');
+					this.inviteKey = '';
+				}
+				this.inviteKey = key;
+				this.inviteTick = S.ticks;
+				const j = judge();
+				if (j.recruit) {
+					blog('招待: 勧誘する (' + j.why + ')');
+					await probe().tap('inviteToTeamButton');
+				} else {
+					blog('招待: 見送り (' + j.why + 'なし)');
+					await probe().tap('closeProduceInvitationButton');
+				}
+				return true;
+			}
+			// 候補を 1 人ずつ処理する: 未処理かつ未勧誘の候補を選び、判断し、
+			// 勧誘する場合は確認ダイアログ (tick の先行処理) に確定させる。
+			// 勧誘済みの候補はボタンが無反応になるため最初から除外する
+			// (2026-11-24 実機: 加入済みの真乃が毎週提示され続け、押しても開かなかった)
+			const next = cands.find((c) => !c.invited && !this.inviteDone.has(c.chara));
+			if (!next) {
+				if (this.inviteKey === 'close:' + key) {
+					if (S.ticks - this.inviteTick < 30) return true;
+					this.inviteKey = '';
+				}
+				this.inviteKey = 'close:' + key;
+				this.inviteTick = S.ticks;
+				blog('招待: 候補をすべて処理した → 終了する');
 				await probe().tap('closeProduceInvitationButton');
 				return true;
 			}
-			if (advText.indexOf(specAdv) >= 0) {
-				blog('招待: 特化アドバイス (' + specAdv + ') が獲得可能 → 勧誘する');
-				await probe().tap('inviteToTeamButton');
+			if (!next.selected) {
+				if (this.inviteKey === 'sel:' + key + ':' + next.chara) {
+					if (S.ticks - this.inviteTick < 30) return true;
+					blog('招待: 候補 (キャラ ' + next.chara + ') を選べない → 次の候補へ');
+					this.inviteDone.add(next.chara);
+					this.inviteKey = '';
+					return true;
+				}
+				this.inviteKey = 'sel:' + key + ':' + next.chara;
+				this.inviteTick = S.ticks;
+				blog('招待: 候補 (キャラ ' + next.chara + ') を選択');
+				await probe().tap(next.center);
 				return true;
 			}
-			blog('招待: 特化アドバイスなし → 見送り');
-			await probe().tap('closeProduceInvitationButton');
+			const j = judge();
+			this.inviteDone.add(next.chara);
+			if (j.recruit) {
+				blog('招待: ' + (nameText || ('キャラ ' + next.chara)) + ' を勧誘する (' + j.why + ')');
+				await probe().tap('inviteToTeamButton');
+			} else {
+				blog('招待: ' + (nameText || ('キャラ ' + next.chara)) + ' は見送り (' + j.why + 'なし)');
+			}
 			return true;
 		}
 		/** @param {ScHaloSnapshotState} st */

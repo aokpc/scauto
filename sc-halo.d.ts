@@ -122,6 +122,19 @@ interface ScHaloSnapshotState {
   cancelCenter: ScPoint | null;
   growth: ScHaloGrowth | null;
   sp: number | null;
+  /** 招待画面の候補一覧 (下部のプロフィールアイコン列) */
+  inviteCandidates: ScHaloInviteCandidate[];
+}
+
+/** 招待画面の候補 1 人分 */
+interface ScHaloInviteCandidate {
+  /** キャラ番号 (character_profile_footer/NNN.png の NNN) */
+  chara: number | null;
+  center: ScPoint;
+  /** 勧誘済み (produce_invitation_label_invited.png が近傍にある) */
+  invited: boolean;
+  /** 選択中 (character_profile_select_frame.png が重なっている) */
+  selected: boolean;
 }
 
 declare class Halo {
@@ -133,6 +146,7 @@ declare class Halo {
 interface ScHaloStartOpts {
   mode?: 1 | 2 | 3;
   maxMinutes?: number;
+  spec2000?: boolean;
 }
 
 interface ScHaloStatus {

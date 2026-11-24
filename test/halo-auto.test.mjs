@@ -467,3 +467,40 @@ test('L: 勧誘確認ダイアログは decision テクスチャ (y<450) で確�
   assert.deepEqual(w.taps, ['inviteToTeamButton', { x: 657, y: 393 }]);
   w.halo.stop();
 });
+
+test('M: 招待は候補を1人ずつ処理する (勧誘済みは除外、選択→勧誘→確認→全員処理で終了)', async () => {
+  const F = (n, x) => IMG('images/content/characters/character_profile_footer/' + n + '.png', x, 541);
+  const inv = (opts = {}) => ({
+    scene: { path: '/produce' },
+    images: [
+      IMG('produce_invitation_team_base.png'),
+      F('001', 464), F('002', 598),
+      ...(opts.invited1 === false ? [] : [IMG('produce_invitation_label_invited.png', 461, 572)]),
+      ...(opts.invited2 ? [IMG('produce_invitation_label_invited.png', 595, 572)] : []),
+      IMG('character_profile_select_frame.png', opts.frameX || 463, 539),
+    ],
+    texts: opts.name
+      ? [T(opts.name, 617, 133), T(opts.advice, 728, 202)]
+      : [T('櫻木 真乃（さくらぎ まの）', 617, 133), T('「ボーカルアドバイス」「メンタルアドバイス」が獲得可能', 728, 202)],
+    buttons: [BTN('inviteToTeamButton', 861, 446), BTN('closeProduceInvitationButton', 597, 446)],
+  });
+  const w = makeWorld();
+  w.halo.start({ mode: 2, spec2000: true });
+  await ticks(w, inv(), 1); // 真乃は勧誘済み → 次候補 (002) を選択
+  await ticks(w, inv({ frameX: 597, name: '八宮 めぐる（はちみや めぐる）', advice: '「ダンスアドバイス」「メンタルアドバイス」が獲得可能' }), 1); // 勧誘
+  const confirm = {
+    scene: { path: '/produce' },
+    images: [IMG('produce_invitation_team_base.png')],
+    texts: [T('勧誘確認', 412, 220), T('八宮 めぐるを\rチームメンバーに勧誘しますか？', 568, 309)],
+    buttons: [BTN(null, 479, 393, 'cancel_button.png@1,1,10x10'), BTN(null, 657, 393, 'decision_button.png@1,1,10x10')],
+  };
+  await ticks(w, confirm, 1); // 確認ダイアログを確定
+  await ticks(w, inv({ invited2: true, frameX: 597, name: '八宮 めぐる（はちみや めぐる）', advice: '「ダンスアドバイス」「メンタルアドバイス」が獲得可能' }), 1); // 全員処理済み → 終了
+  assert.deepEqual(w.taps, [
+    { x: 598, y: 541 },
+    'inviteToTeamButton',
+    { x: 657, y: 393 },
+    'closeProduceInvitationButton',
+  ]);
+  w.halo.stop();
+});

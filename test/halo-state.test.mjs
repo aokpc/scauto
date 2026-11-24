@@ -171,3 +171,11 @@ test('ライブ詳細ポップアップ (challenge 無し) は liveDetail', () =
 	assert.equal(st.screen, 'liveDetail');
 	assert.deepEqual(st.cancelCenter, { x: 568, y: 566 });
 });
+
+test('halo-61: 招待画面の候補一覧 (5人、真乃は勧誘済み・選択中)', () => {
+	const st = halo.haloState(fixture('halo-61-invite-w3'));
+	assert.equal(st.screen, 'invite');
+	assert.deepEqual(st.inviteCandidates.map((c) => c.chara), [1, 2, 3, 4, 5]);
+	assert.deepEqual(st.inviteCandidates.map((c) => c.invited), [true, false, false, false, false]);
+	assert.deepEqual(st.inviteCandidates.map((c) => c.selected), [true, false, false, false, false]);
+});
