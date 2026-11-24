@@ -374,11 +374,13 @@
 			if (__scProbe.evalConditions([{ hasContext: "battle" }], snap)) {
 				S.battleMiss = 0;
 				if (!battleRunning) {
-					// バトル側へ寄せる: フェスなら gamemode=1、プロデュースの
-					// 流行が分かっていれば trend (審査員プラン用)。特化 (mode) は sc-wing の tick が代入
+					// バトル側へ寄せる: gamemode は URL パスで分ける (/produce
+					// ならオーディション 0、それ以外 (フェス / グレードフェス
+					// /fesMatchConcert 等) は 1)。流行が分かっていれば trend
+					// (審査員プラン用)。特化 (mode) は sc-wing の tick が代入
 					if (__scBattle.config) {
 						__scBattle.config.gamemode =
-							__scProbe.evalConditions([{ hasContext: 'fesConcert' }], snap) ? 1 : 0;
+							(snap.scene && snap.scene.path) === '/produce' ? 0 : 1;
 						const wp = wingProduce();
 						if (wp && wp.state && wp.state.trend) {
 							__scBattle.config.trend = wp.state.trend;

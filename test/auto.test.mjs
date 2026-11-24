@@ -15,12 +15,13 @@ class El {
 }
 
 const active = new Set();       // 'ctx:<name>' / 'img:<file>'
+let snapPath = '/produce';
 const runCalls = [];
 const tapCalls = [];
 const timers = [];
 let runImpl = () => Promise.resolve({ status: 'done' });
 const battle = {
-  running: false, starts: 0, stops: 0,
+  running: false, starts: 0, stops: 0, config: {},
   start() { this.starts++; this.running = true; },
   stop() { this.stops++; this.running = false; },
   status() { return { running: this.running }; },
@@ -39,8 +40,8 @@ const sandbox = {
     },
     run(flow) { runCalls.push(flow); return runImpl(flow); },
     tap(pt) { tapCalls.push(pt); return Promise.resolve({ changed: false }); },
-    snapshotWithTree() { return { images: [], texts: [], buttons: [] }; },
-    snapshot() { return { images: [], texts: [], buttons: [] }; },
+    snapshotWithTree() { return { images: [], texts: [], buttons: [], scene: { path: snapPath } }; },
+    snapshot() { return { images: [], texts: [], buttons: [], scene: { path: snapPath } }; },
   },
   __scBattle: battle,
   document: {
@@ -131,6 +132,25 @@ assert.equal(battle.stops, 0, 'battle: 14 tick 外れではまだ stop しない
 await step();
 assert.equal(battle.stops, 1, 'battle: 15 tick 連続で外れたら stop 1回だけ');
 console.log('ok: battle 遷移ガード');
+
+// 2b. battle 自動起動時の gamemode は URL パスで分ける (/produce → 0、それ以外 → 1)
+snapPath = '/produce';
+active.clear(); active.add('ctx:battle');
+await step();
+assert.equal(battle.config.gamemode, 0, 'gamemode: /produce は 0 (オーディション)');
+active.clear();
+for (let i = 0; i < 15; i++) { await step(); } // stop させる
+snapPath = '/fesMatchConcert';
+active.add('ctx:battle');
+await step();
+assert.equal(battle.config.gamemode, 1, 'gamemode: /fesMatchConcert は 1 (フェス)');
+active.clear();
+for (let i = 0; i < 15; i++) { await step(); } // stop させる
+snapPath = '/fesConcert';
+active.add('ctx:battle');
+await step();
+assert.equal(battle.config.gamemode, 1, 'gamemode: /fesConcert は 1 (フェス)');
+console.log('ok: battle gamemode は URL パスで振り分け');
 
 // 3. 直列化: run が終わるまで次 tick は入らない
 let release;
