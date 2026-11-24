@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import readline from 'node:readline';
 import {
-  PROFILE_DIR, CHROME_BIN, SNAP_PATH, SHOT_PATH, LOG_PATH,
+  PROFILE_DIR, CHROME_BIN, SNAP_PATH, SHOT_PATH, LOG_PATH, CONSOLE_LOG_PATH,
   PROBE_PATH, BATTLE_PATH, AUTO_PATH, WING_PATH, STEP_PATH, FES_PATH, HALO_PATH, TOOLS_PATH, NODRAW_PATH, HLUI_PATH, DB_PATH
 } from './paths.mjs';
 
@@ -43,6 +43,17 @@ function logToFile(obj) {
 function emit(obj) {
   console.log(JSON.stringify(obj));
   logToFile(obj);
+}
+
+// ページの console だけを抜き出した専用ログ (DATA_DIR/console.log へ追記)。
+// session.log はネット失敗や pageerror と混ざるため、userscript の blog
+// ([sc-halo] 等) の追跡にはこちらを使う (2026-11-24 圭介の指示)
+const consoleLogStream = fs.createWriteStream(CONSOLE_LOG_PATH, { flags: 'a' });
+consoleLogStream.on('error', () => { /* ログが書けなくてもドライバは止めない */ });
+function logConsole(type, text) {
+  try {
+    consoleLogStream.write(JSON.stringify({ at: new Date().toISOString(), type, text }) + '\n');
+  } catch { /* noop */ }
 }
 
 // プロキシ経由では 127.0.0.1:8080 (scheadless / __scHLUI の中継先) に
@@ -111,7 +122,7 @@ try {
 }
 // 診断ログ: ページの console、ネットワーク失敗/エラー応答、ページエラーを
 // stdout と session.log の両方へ流す (リクエスト開始ログは量が多すぎるため落とした)
-page.on('console', (m) => emit({ console: m.type(), text: m.text().slice(0, 500) }));
+page.on('console', (m) => { const text = m.text().slice(0, 500); emit({ console: m.type(), text }); logConsole(m.type(), text); });
 page.on('requestfailed', (r) => emit({ net: 'failed', err: r.failure()?.errorText, url: r.url().slice(0, 130) }));
 page.on('response', (r) => { if (r.status() >= 400) emit({ net: 'bad', status: r.status(), url: r.url().slice(0, 130) }); });
 page.on('pageerror', (e) => emit({ net: 'pageerror', msg: String(e).slice(0, 200) }));

@@ -145,6 +145,8 @@ node client.mjs stop
   コマンドエラー、セッション開始/終了マーカー。各行 JSON + 時刻)。
   同じイベントは従来通り stdout にも流れ、server の logTail にも入る。
   コマンド応答そのもの (shotData の base64 等) は記録しない。
+- ページの console だけは `DATA_DIR/console.log` にも分けて追記する
+  (userscript の blog — [sc-halo] 等 — の追跡用。各行 JSON + 時刻)。
 - 認証なし・127.0.0.1 のみ。外部に公開しないこと。
 - セッションは単一。同時に2つは起動しない。
 - /cookies はプロファイルロックのためセッション停止中のみ実行可 (409 を返す)。

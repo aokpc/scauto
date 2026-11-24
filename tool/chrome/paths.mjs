@@ -22,6 +22,7 @@ export const SNAP_PATH = path.join(DATA_DIR, 'snap.json');
 export const SHOT_PATH = path.join(DATA_DIR, 'session-shot.png');
 /** enza-session のイベントログ (console / net / pageerror 等) の追記先 */
 export const LOG_PATH = path.join(DATA_DIR, 'session.log');
+export const CONSOLE_LOG_PATH = path.join(DATA_DIR, 'console.log');
 export const cookieBackupPath = (stamp) => path.join(DATA_DIR, `cookies-backup-${stamp}.json`);
 
 export const PROBE_PATH = path.join(REPO_ROOT, 'shinycolors-pixi-probe.user.js');
