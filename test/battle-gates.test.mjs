@@ -480,18 +480,47 @@ sandbox.__scBattle.stop();
 assert.equal(util.deckInfo, null, 'N: stop でクリアされる');
 console.log('ok N: デッキ取得 (一時停止 > スキルタブ)');
 
-// O. fes ではデッキ取得をしない
+// O. fes でもデッキ取得する (実機フィクスチャ fes-pause-deck.json)。
+//    役割レイアウトで10枚読み、10018 の札は attr: null で保持する。
+//    stats 未設定ならユニット合計で補完し、設定済みなら上書きしない。
 sandbox.__scBattle.config.gamemode = 1;
+sandbox.__scBattle.config.stats = null;
+const fesDeckFixture = JSON.parse(fs.readFileSync(new URL('./fixtures/fes-pause-deck.json', import.meta.url), 'utf8'));
+sandbox.__scProbe.snapshotWithTree = () => (paused ? fesDeckFixture : {
+  buttons: [{ name: 'pauseButton', path: '(render-hook root)/0/0/2', center: { x: 1098, y: 38 } }],
+  texts: [], images: ICONS, tree: buildTree(true),
+  coordinate: { logical: { width: 1136, height: 640 } },
+});
 taps.length = 0;
 sandbox.__scBattle.start();
-await flush(); await flush();
-assert.equal(util.deckInfo, null, 'O: fes では取得しない');
-assert.ok(!taps.some((p) => p.x === 1098 && p.y === 38), 'O: pauseButton を押さない');
+for (let i = 0; i < 100 && !util.deckInfo; i++) await flush();
+assert.ok(util.deckInfo, 'O: fes でも deckInfo が取得できる');
+assert.equal(util.deckInfo.skills.length, 10, 'O: スキルは 10 枚 (思い出カードは除く)');
+assert.deepEqual(util.deckInfo.skills.map((sk) => sk.owner),
+  ['リーダー', 'リーダー', 'ボーカル担当', 'ボーカル担当', 'センター', 'センター',
+   'ダンス担当', 'ダンス担当', 'ビジュアル担当', 'ビジュアル担当'],
+  'O: owner は役割名で役割順');
+assert.deepEqual(util.deckInfo.skills.map((sk) => sk.attr),
+  [1, 1, 1, 1, 1, null, 2, 2, 3, 3],
+  'O: 10018 の札は attr: null で残る');
+assert.deepEqual(util.deckInfo.stats, { vo: 6785, da: 6524, vi: 7466 }, 'O: ユニット合計');
+assert.deepEqual(util.deckInfo.mental, { cur: 4250, max: 4250 }, 'O: メンタル');
+assert.equal(util.deckInfo.produceCard, null, 'O: fes では produceCard は null');
+assert.deepEqual(sandbox.__scBattle.config.stats, { vo: 6785, da: 6524, vi: 7466 },
+  'O: stats 未設定ならユニット合計で補完する');
 sandbox.__scBattle.stop();
+sandbox.__scBattle.config.stats = { vo: 1, da: 2, vi: 3 };
+sandbox.__scBattle.start();
+for (let i = 0; i < 100 && !util.deckInfo; i++) await flush();
+assert.ok(util.deckInfo, 'O: 2回目も取得できる');
+assert.deepEqual(sandbox.__scBattle.config.stats, { vo: 1, da: 2, vi: 3 },
+  'O: stats 設定済みなら上書きしない');
+sandbox.__scBattle.stop();
+sandbox.__scBattle.config.stats = null;
 sandbox.__scBattle.config.gamemode = 0;
 sandbox.__scProbe.tap = origTap;
 sandbox.__scProbe.snapshotWithTree = origSnapWithTree;
-console.log('ok O: fes ではデッキ取得なし');
+console.log('ok O: fes デッキ取得 (役割レイアウト + ユニット合計で stats 補完)');
 
 // P. 札タップ後に選択 UI が出ない (タップ未処理) 場合は、審査員を叩かず
 //    札を1回打ち直し、それでもダメなら見送る (lastfail が立つ)

@@ -19,7 +19,11 @@ interface ScBattleConfig {
   plan: 'auto' | 'spec' | 'trend1' | 'trend2';
   /** 流行順 (1位→3位の属性コード、例 ['da','vo','vi'])。null なら特化狙い */
   trend: string[] | null;
-  /** P 本人のステータス。札の予測アピール計算用。null なら特化札優先 (従来動作) */
+  /**
+   * ステータス。札の予測アピール計算用。null なら特化札優先 (従来動作)。
+   * オーディションでは P 本人、フェスでは fetchDeck が入れるユニット合計
+   * (意味が違うので、絶対値でなく札同士の比較に使う想定)
+   */
   stats: { vo: number; da: number; vi: number } | null;
   /** 思い出アピール: la = 増加幅でゲージ満杯になる時だけ撃つ / now = 溜まったら即撃ち (従来) */
   memory: 'la' | 'now';
@@ -45,22 +49,32 @@ interface ScBattleLogEntry {
 }
 
 interface ScBattleDeckSkill {
-  /** produce = P 本人の札 / support = サポートの札 */
-  owner: 'produce' | 'support';
+  /**
+   * 持ち主。オーディション: 'produce' = P 本人 / 'support' = サポート。
+   * フェス: 役割名 (リーダー / ボーカル担当 / センター / ダンス担当 /
+   * ビジュアル担当)
+   */
+  owner: string;
   /** 持ち主の concert_card ファイル名 (キャラ ID は使用中のキャラ依存) */
   card: string;
-  /** 属性 (1=Vo / 2=Da / 3=Vi、active_skills/icon の番号) */
-  attr: number;
+  /**
+   * 属性 (1=Vo / 2=Da / 3=Vi、active_skills/icon の番号)。
+   * フェスでアイコンが 10001〜10003 以外 (10018 等) の札は null
+   */
+  attr: number | null;
   center: { x: number; y: number };
 }
 
-/** 一時停止 > スキルタブから取得した使用中キャラとデッキ (オーディションのみ) */
+/** 一時停止 > スキルタブから取得した使用中キャラとデッキ */
 interface ScBattleDeckInfo {
-  /** P 本人のステータス (ヘッダー表示値) */
+  /**
+   * ヘッダー表示値。オーディションでは P 本人のステータス、
+   * フェスではユニット合計
+   */
   stats: { vo: number; da: number; vi: number } | null;
-  /** P 本人のメンタル */
+  /** メンタル (フェスでは自ユニットの値) */
   mental: { cur: number; max: number } | null;
-  /** P 本人の concert_card ファイル名 */
+  /** P 本人の concert_card ファイル名 (フェスでは null) */
   produceCard: string | null;
   skills: ScBattleDeckSkill[];
 }

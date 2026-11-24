@@ -156,10 +156,17 @@
 				? p.snapshotWithTree() : p.snapshot();
 		} catch (e) { return null; }
 	}
+	const FES_ROLE_NAMES = ['リーダー', 'ボーカル担当', 'センター',
+		'ダンス担当', 'ビジュアル担当'];
 	function hasDeckHeaders(snap) {
-		return (snap.texts || []).some(function (t) {
+		const texts = snap.texts || [];
+		if (texts.some(function (t) {
 			return t.text === 'プロデュースアイドル所持スキル' ||
 				t.text === 'サポートアイドル所持スキル';
+		})) return true;
+		// フェス: 役割ラベル5つが揃えばデッキ一覧 (スキルタブ) とみなす
+		return FES_ROLE_NAMES.every(function (name) {
+			return texts.some(function (t) { return t.text === name; });
 		});
 	}
 	// スキルタブのスナップショットから {stats, mental, produceCard, skills}
@@ -238,10 +245,54 @@
 					info.produceCard = ownerImg.file;
 				}
 			});
-		info.skills.sort(function (a, b) {
-			if (a.owner !== b.owner) return a.owner === 'produce' ? -1 : 1;
-			return a.center.x - b.center.x;
-		});
+		if (!heads.length) {
+			// フェス: 札は …/1/{役割}/1/{枠}/0 に並ぶ。owner は役割名。
+			// 属性アイコンが 10001〜10003 以外 (10018 等) の札も落とさず、
+			// attr: null で保持する (打ち分け側は属性不明として扱える)。
+			const fes = [];
+			images.filter(function (e) { return e.file === 'skill_card_base.png'; })
+				.forEach(function (base) {
+					const m = /\/1\/(\d)\/1\/(\d)\/0$/.exec(base.path || '');
+					if (!m) return;
+					const role = parseInt(m[1], 10);
+					if (!FES_ROLE_NAMES[role]) return;
+					const hw = base.bounds ? base.bounds.width / 2 : 110;
+					const hh = base.bounds ? base.bounds.height / 2 : 45;
+					const inside = images.filter(function (e) {
+						return e !== base && e.center &&
+							Math.abs(e.center.x - base.center.x) <= hw &&
+							Math.abs(e.center.y - base.center.y) <= hh;
+					});
+					const ownerImg = inside.find(function (e) {
+						return e.file.indexOf('concert_card/') >= 0;
+					});
+					if (!ownerImg) return;
+					const iconImg = inside.find(function (e) {
+						return /active_skills\/icon\/100\d+\.png/.test(e.file);
+					});
+					const am = iconImg &&
+						/active_skills\/icon\/1000(\d)\.png/.exec(iconImg.file);
+					fes.push({
+						owner: FES_ROLE_NAMES[role], card: ownerImg.file,
+						attr: am ? parseInt(am[1], 10) : null,
+						center: base.center,
+						role: role, slot: parseInt(m[2], 10),
+					});
+				});
+			fes.sort(function (a, b) {
+				return a.role - b.role || a.slot - b.slot;
+			});
+			fes.forEach(function (sk) {
+				delete sk.role; delete sk.slot;
+				info.skills.push(sk);
+			});
+		}
+		if (heads.length) {
+			info.skills.sort(function (a, b) {
+				if (a.owner !== b.owner) return a.owner === 'produce' ? -1 : 1;
+				return a.center.x - b.center.x;
+			});
+		}
 		return info;
 	}
 
@@ -1513,7 +1564,9 @@
 		}
 		/**
 		 * 使用中のキャラとデッキを、一時停止 > スキルタブから取得する。
-		 * オーディション (gamemode=0) のみ。start から1回だけ呼ばれる。
+		 * オーディション / フェス共通。start から1回だけ呼ばれる。
+		 * フェスではヘッダーの Vo/Da/Vi は P 本人でなくユニット合計で、
+		 * config.stats 未設定時のみその合計で補完する (札同士の比較用)。
 		 * 取得中は S.deckBusy が立ち、メインループは tick しない。
 		 * 失敗しても null のままバトルは続行する。
 		 * 1回失敗したら少し待って再試行する (計2回)。1回目でダイアログの
@@ -1521,7 +1574,6 @@
 		 * @returns {Promise<object|null>} this.deckInfo
 		 */
 		async fetchDeck() {
-			if (config.gamemode !== 0) return null;
 			for (let i = 0; i < 2; i++) {
 				if (i > 0) await sleep(500); // ダイアログの閉じ終わりを待つ
 				const got = await this.fetchDeckAttempt(i === 1);
@@ -1537,7 +1589,6 @@
 		 * @returns {Promise<object|null>} this.deckInfo
 		 */
 		async fetchDeckAttempt(last) {
-			if (config.gamemode !== 0) return null;
 			const p = probe();
 			if (!p) return null;
 			const snap = snapNow();
@@ -1579,7 +1630,9 @@
 					this.deckInfo = info;
 					if (!config.stats && info.stats) config.stats = info.stats;
 					blog('デッキ取得: スキル ' + info.skills.length + ' 枚' +
-						(info.stats ? ' / P ステ Vo' + info.stats.vo +
+						(info.stats ? ' / ' +
+							(config.gamemode === 1 ? 'ユニット合計' : 'P ステ') +
+							' Vo' + info.stats.vo +
 							' Da' + info.stats.da + ' Vi' + info.stats.vi : ''));
 				} else {
 					blog(last ? 'デッキ取得に失敗 (スキルタブが読めない)'
@@ -1791,7 +1844,7 @@
 		loop(S.loopGen);
 		hluiInit();
 		blog('開始');
-		// オーディションでは使用中キャラとデッキを1回だけ取得する
+		// 使用中キャラとデッキを1回だけ取得する (オーディション / フェス共通)
 		battleUtil.deckInfo = null;
 		battleUtil.judgeInfo = null;
 		battleUtil.fesInfo = null;
@@ -1799,7 +1852,7 @@
 		// 流行順はバトル画面のスナップショットから読む (フェスでも有効)
 		battleUtil.readTrend();
 		let initDone = Promise.resolve();
-		if (config.gamemode === 0) initDone = battleUtil.fetchDeck();
+		initDone = battleUtil.fetchDeck();
 		// 審査員の興味値 (実数) を1回だけ取得する (デッキ取得の後)
 		if (config.judgeDetail) {
 			initDone.then(function () { battleUtil.readJudgeInterests(); });
