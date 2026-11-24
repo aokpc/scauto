@@ -143,6 +143,7 @@ test('C: シーズン2でファン不足 + 成功率100% → オーディショ�
   for (const t of aud.texts) {
     if (t.text === 'シーズン 1') t.text = 'シーズン 2';
     if (t.center && Math.abs(t.center.x - 789) < 30 && Math.abs(t.center.y - 50) < 15 && t.text === '1') t.text = '5,000';
+    if (t.center && Math.abs(t.center.x - 1024) < 75 && Math.abs(t.center.y - 472) < 32) t.text = '+20000'; // ファン報酬 20,000 (S2 基準超)
   }
   w.step.start();
   w.snap = aud; await w.tick();
@@ -255,12 +256,60 @@ test('J: オーディションの決定が反映されないまま 30tick 経つ
   for (const t of aud.texts) {
     if (t.text === 'シーズン 1') t.text = 'シーズン 2';
     if (t.center && Math.abs(t.center.x - 789) < 30 && Math.abs(t.center.y - 50) < 15 && t.text === '1') t.text = '5,000';
+    if (t.center && Math.abs(t.center.x - 1024) < 75 && Math.abs(t.center.y - 472) < 32) t.text = '+20000'; // ファン報酬 20,000 (S2 基準超)
   }
   w.step.start();
   w.snap = aud; await w.tick(); // 決定
   for (let i = 0; i < 35; i++) { w.snap = aud; await w.tick(); }
   w.step.stop();
   assert.deepEqual(w.taps, ['decisionButton', 'decisionButton']);
+});
+
+test('L: ファン増加が基準以下の候補のみなら特化強化へ戻り、その週はオーディションへ行かない', async () => {
+  const w = makeWorld();
+  const aud = load('step-audition-tab.json'); // ファン報酬 2,000 (S2 基準 14,000 以下), 成功率 100%
+  for (const t of aud.texts) {
+    if (t.text === 'シーズン 1') t.text = 'シーズン 2';
+    if (t.center && Math.abs(t.center.x - 789) < 30 && Math.abs(t.center.y - 50) < 15 && t.text === '1') t.text = '5,000';
+  }
+  const sched = load('step-schedule.json');
+  for (const t of sched.texts) {
+    if (t.text === 'シーズン 1') t.text = 'シーズン 2';
+    if (t.center && Math.abs(t.center.x - 789) < 30 && Math.abs(t.center.y - 50) < 15 && t.text === '1') t.text = '5,000';
+  }
+  w.step.config.mode = 2;
+  w.step.start();
+  for (let i = 0; i < 6; i++) { w.snap = aud; await w.tick(); } // 走査5回 → 候補なしで戻る
+  w.snap = sched; await w.tick(); // スキップ済みの週なので特化レッスンを選ぶ
+  w.step.stop();
+  assert.deepEqual(w.taps, ['arrowNext', 'arrowNext', 'arrowNext', 'arrowNext', 'arrowNext', 'scheduleControllButton', { x: 463, y: 467 }]);
+  assert.ok(w.step.status().log.some((l) => l.msg.includes('特化強化へ戻る')), 'L: 特化強化へ戻るログ');
+});
+
+test('M: S4 はファン 100万までオーディションへ行く', async () => {
+  const w = makeWorld();
+  const sched = load('step-schedule.json');
+  for (const t of sched.texts) {
+    if (t.text === 'シーズン 1') t.text = 'シーズン 4';
+    if (t.center && Math.abs(t.center.x - 789) < 30 && Math.abs(t.center.y - 50) < 15 && t.text === '1') t.text = '600,000';
+  }
+  w.step.config.mode = 2;
+  w.step.start();
+  w.snap = sched; await w.tick(); // 600,000 < 1,000,000 → オーディションタブ
+  w.step.stop();
+  assert.deepEqual(w.taps, [{ x: 110, y: 425 }]);
+
+  const w2 = makeWorld();
+  const sched2 = load('step-schedule.json');
+  for (const t of sched2.texts) {
+    if (t.text === 'シーズン 1') t.text = 'シーズン 4';
+    if (t.center && Math.abs(t.center.x - 789) < 30 && Math.abs(t.center.y - 50) < 15 && t.text === '1') t.text = '1,000,000';
+  }
+  w2.step.config.mode = 2;
+  w2.step.start();
+  w2.snap = sched2; await w2.tick(); // 100万到達 → 特化レッスン
+  w2.step.stop();
+  assert.deepEqual(w2.taps, [{ x: 463, y: 467 }]);
 });
 
 test('K: HLUI の state / log セクション (state は差し替え、log は blog が積む)', async () => {

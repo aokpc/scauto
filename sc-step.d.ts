@@ -29,6 +29,7 @@ interface ScStepConfig {
   auditionMinRate: number;
   /** シーズン目標ファン数 (シーズン番号 → ファン数) */
   fanGoal: Record<number, number>;
+  auditionFanMin: Record<number, number>;
   /** 成長 pt 合計がこれ以上溜まったら成長画面で割り振る */
   growthThreshold: number;
   /** 成長画面での自動割り振りを行うか */

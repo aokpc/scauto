@@ -42,7 +42,8 @@
 		troubleRest: 8, // トラブル率がこれを超えたら休む (%)
 		staminaRest: 20, // 体力がこれ以下なら休む (%)
 		auditionMinRate: 80, // オーディションを受ける最低成功率 (%)
-		fanGoal: { 2: 20000, 3: 250000, 4: 500000 }, // シーズン目標ファン数
+		fanGoal: { 2: 20000, 3: 250000, 4: 1000000 }, // シーズン目標ファン数 (S4 は SP 換算上限の 100万まで狙う)
+		auditionFanMin: { 2: 14000, 3: 65000, 4: 185000 }, // ファン増加がこれ以下のオーディションは受けず特化強化に行く
 		growthThreshold: 50, // 成長 pt 合計がこれ以上溜まったら成長画面で割り振る
 		allocateGrowth: true,
 		valueTargets: { spec: 1000, other: 700, mental: 500 }, // 成長割り振りの目標値 (上限はこの値までしか上げない)
@@ -312,6 +313,8 @@
 			this.actTick = -99;
 			this.growthKey = '';
 			this.scanCount = 0;
+			this.scanLowReward = false;
+			this.auditionSkipKey = '';
 			this.staged = false;
 		}
 		weekKey(st) { return (st && st.season != null ? st.season : '?') + '-' + (st && st.weeksLeft != null ? st.weeksLeft : '?'); }
@@ -354,7 +357,7 @@
 				blog('成長: 確認ダイアログで習得を確定');
 				return true;
 			}
-			if (st.screen !== 'audition') this.scanCount = 0;
+			if (st.screen !== 'audition') { this.scanCount = 0; this.scanLowReward = false; }
 			if (st.screen !== 'growth') this.staged = false;
 
 			if (!st.screen) {
@@ -420,7 +423,7 @@
 				if (back) await probe().tap(back);
 				return true;
 			}
-			if (this.fansNeeded(st) && st.weeksLeft != null && st.weeksLeft > 1) {
+			if (this.fansNeeded(st) && st.weeksLeft != null && st.weeksLeft > 1 && this.auditionSkipKey !== key) {
 				blog('スケジュール: ファン不足 (' + st.fans + '/' + config.fanGoal[st.season] + ') → オーディションタブへ');
 				await probe().tap({ x: 110, y: 425 });
 				return true;
@@ -455,7 +458,11 @@
 				try { await probe().tap('scheduleControllButton'); } catch (e) { /* noop */ }
 				return true;
 			}
-			if (a.successRate != null && a.successRate >= config.auditionMinRate) {
+			// ファン増加が基準以下のオーディションは受けない (ライブは対象外。
+			// ファン増加が読めない候補は従来通り成功率だけで判断する)
+			const fanMin = config.auditionFanMin ? config.auditionFanMin[st.season] : null;
+			const rewardLow = !a.isLive && fanMin != null && a.fansReward != null && a.fansReward <= fanMin;
+			if (!rewardLow && a.successRate != null && a.successRate >= config.auditionMinRate) {
 				this.actedKey = 'sch:' + key;
 				this.actTick = S.ticks;
 				blog('オーディション: 成功率 ' + a.successRate + '% (ファン +' + a.fansReward + ') → 決定');
@@ -465,11 +472,24 @@
 			}
 			if (this.scanCount < 5) {
 				this.scanCount++;
-				blog('オーディション: 成功率 ' + a.successRate + '% が低い → 次の候補へ (' + this.scanCount + ')');
+				if (rewardLow) {
+					this.scanLowReward = true;
+					blog('オーディション: ファン +' + a.fansReward + ' が基準 ' + fanMin + ' 以下 → 次の候補へ (' + this.scanCount + ')');
+				} else {
+					blog('オーディション: 成功率 ' + a.successRate + '% が低い → 次の候補へ (' + this.scanCount + ')');
+				}
 				try { await probe().tap('arrowNext'); } catch (e) { await probe().tap({ x: 1000, y: 300 }); }
 				return true;
 			}
-			blog('オーディション: 条件を満たす候補なし → レッスンへ戻る');
+			if (this.scanLowReward) {
+				// 基準以下の候補しかなかった週は、スケジュールに戻っても
+				// オーディションタブへは行かず特化強化する
+				this.auditionSkipKey = key;
+				this.scanLowReward = false;
+				blog('オーディション: ファン増加が基準以下の候補のみ → 特化強化へ戻る');
+			} else {
+				blog('オーディション: 条件を満たす候補なし → レッスンへ戻る');
+			}
 			try { await probe().tap('scheduleControllButton'); } catch (e) { /* noop */ }
 			return true;
 		}
