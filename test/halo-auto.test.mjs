@@ -449,3 +449,21 @@ test('K: spec2000 (招待はジャンル系で勧誘 / 成長は上限を plus �
   assert.deepEqual(w4.taps, [{ x: 1078, y: 321 }, 'decisionButton']);
   w4.halo.stop();
 });
+
+test('L: 勧誘確認ダイアログは decision テクスチャ (y<450) で確定する', async () => {
+  const w = makeWorld();
+  w.halo.start({ mode: 2, spec2000: true });
+  await ticks(w, inviteSnap('「ボーカルアドバイス」「メンタルアドバイス」が獲得可能'), 1); // 勧誘する
+  const confirm = {
+    scene: { path: '/produce' },
+    images: [IMG('produce_invitation_team_base.png')],
+    texts: [T('勧誘確認', 412, 220), T('櫻木 真乃を\rチームメンバーに勧誘しますか？', 568, 309)],
+    buttons: [
+      BTN('inviteToTeamButton', 861, 446), BTN('closeProduceInvitationButton', 597, 446),
+      BTN(null, 479, 393, 'cancel_button.png@1,1,10x10'), BTN(null, 657, 393, 'decision_button.png@1,1,10x10'),
+    ],
+  };
+  await ticks(w, confirm, 1);
+  assert.deepEqual(w.taps, ['inviteToTeamButton', { x: 657, y: 393 }]);
+  w.halo.stop();
+});

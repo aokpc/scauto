@@ -447,6 +447,17 @@
 					return true;
 				}
 			}
+			// 勧誘の確認ダイアログ (「○○をチームメンバーに勧誘しますか？」) は
+			// decision_button テクスチャの肯定ボタンで確定する。スケジュール等の
+			// decisionButton (y=589) と区別するため y<450 のものだけを押す
+			if (texts.some((t) => t.indexOf('勧誘確認') >= 0 || t.indexOf('チームメンバーに勧誘しますか') >= 0)) {
+				const dec = buttons.find((b) => b && b.texture && b.texture.indexOf('decision_button') >= 0 && b.center && b.center.y < 450);
+				if (dec) {
+					try { await probe().tap(dec.center); } catch (e) { /* noop */ }
+					blog('招待: 勧誘を確定する');
+					return true;
+				}
+			}
 			// 成長確認ダイアログ (習得する→確認) が開いていたら確定する
 			if (texts.some((t) => t === '成長確認')) {
 				try { await probe().tap({ x: 657, y: 564 }); } catch (e) { /* noop */ }
