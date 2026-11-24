@@ -298,6 +298,17 @@
 			if (this.run1turn.locked) {
 				return;
 			}
+			// ポーズ画面 (デッキ一覧) が開いていたら閉じて継続する。
+			// 開いたままだと手札ゲートで全ターン見送りになり止まる
+			if (this.pauseDialogShown(snap)) {
+				blog('ポーズ画面が開いているため、閉じて継続する');
+				const resumeBtn = (snap.buttons || []).find(function (b) {
+					return b.name === 'resumeButton';
+				});
+				await __scProbe.tap(resumeBtn && resumeBtn.center ? resumeBtn.center : 'resumeButton');
+				await sleep(500);
+				return;
+			}
 			if (!snap.images.find(e => e.file.startsWith("active_skills/icon/100"))) {
 				this.lastfail = Date.now();
 				return;
@@ -395,6 +406,19 @@
 		 * (パッシブカットイン / ターン表示)。
 		 * @param {ScSnapshot} snap
 		 */
+		/**
+		 * ポーズ画面 (デッキ一覧) が開いているか。終了/再開ボタンと
+		 * ポーズ用タブが揃っていることで判定する (ダイアログの
+		 * ルート path はオーディション/フェスで違うため依存しない)
+		 * @param {ScSnapshot} snap
+		 * @returns {boolean}
+		 */
+		pauseDialogShown(snap) {
+			const files = (snap.images || []).map(function (e) { return e.file; });
+			return files.includes('resume_button.png') &&
+				files.includes('end_button.png') &&
+				files.some(function (f) { return f.indexOf('concert_pause_dialog_') === 0; });
+		}
 		overlayBlockingShown(snap) {
 			return this.passiveCutinShown(snap) || this.turnDispShown(snap);
 		}

@@ -1568,6 +1568,19 @@ assert.ok(taps.some((t) => t.x === 62.5 && t.y === 229), 'V: 次のターンで�
 sandbox.__scBattle.config.gamemode = 0;
 console.log('ok V: 打てる札が決まらなくても止まらない');
 
+// W. ポーズ画面 (デッキ一覧) が開いていたら resumeButton で閉じて継続する
+//    (実機スナップショット test/fixtures/fes-pause-deck.json で検証)
+{
+  const fixture = JSON.parse(fs.readFileSync(new URL('./fixtures/fes-pause-deck.json', import.meta.url), 'utf8'));
+  assert.equal(util.pauseDialogShown(fixture), true, 'W: 実機スナップショットでポーズ判定が立つ');
+  assert.equal(util.pauseDialogShown({ images: ICONS }), false, 'W: 通常のバトル画面では立たない');
+  taps.length = 0; runCalls.length = 0;
+  await drive(util.run1turn({ images: fixture.images, buttons: fixture.buttons, tree: buildTree(false) }));
+  assert.deepEqual(taps, [{ x: 647, y: 552 }], 'W: resumeButton をタップして閉じる');
+  assert.ok(sandbox.__scBattle.status().log.some((l) => l.msg.includes('ポーズ画面')), 'W: 閉じたことがログに残る');
+  console.log('ok W: ポーズ画面は閉じて継続 (フェス実機スナップショット)');
+}
+
 // HLUI: 最初に state / log の 2 セクション。state は publish で差し替え、log は blog が積む
 {
   if (sandbox.__scBattle.status().running) sandbox.__scBattle.stop();

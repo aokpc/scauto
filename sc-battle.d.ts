@@ -214,6 +214,7 @@ declare class BattleUtil {
   fesMemoryTarget(): number | null;
   passiveCutinShown(snap: ScSnapshot): boolean;
   turnDispShown(snap: ScSnapshot): boolean;
+  pauseDialogShown(snap: ScSnapshot): boolean;
   overlayBlockingShown(snap: ScSnapshot): boolean;
   waitOverlayEnd(): Promise<ScSnapshotWithTree | null>;
   readJudgeInterests(): Promise<(ScBattleJudgeInfo | null)[] | null>;
