@@ -148,3 +148,26 @@ test('haloState は空スナップでも例外を投げない', () => {
 	const st2 = halo.haloState({});
 	assert.equal(st2.screen, null);
 });
+
+test('halo-49: ライブ挑戦確認ポップアップ (リスト無し) は liveConfirm', () => {
+	const st = halo.haloState(fixture('halo-49-live-confirm'));
+	assert.equal(st.screen, 'liveConfirm');
+	assert.deepEqual(st.challengeCenter, { x: 657, y: 566 });
+});
+
+test('ライブ詳細ポップアップ (challenge 無し) は liveDetail', () => {
+	const st = halo.haloState({
+		scene: { path: '/produce' },
+		images: [
+			{ file: 'produce_header_sixth_base.png', center: { x: 568, y: 40 } },
+			{ file: 'confirm_auto_concert_pop_base_sixth.png', center: { x: 568, y: 294 } },
+		],
+		texts: [],
+		buttons: [
+			{ name: 'produceButton', center: { x: 146, y: 522 }, texture: null },
+			{ name: null, center: { x: 568, y: 566 }, texture: 'cancel_button.png@494,531,148x70' },
+		],
+	});
+	assert.equal(st.screen, 'liveDetail');
+	assert.deepEqual(st.cancelCenter, { x: 568, y: 566 });
+});

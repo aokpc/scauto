@@ -1,0 +1,312 @@
+{
+ "scene": {
+  "path": "/produce",
+  "href": "https://shinycolors.enza.fun/produce"
+ },
+ "texts": [
+  {
+   "text": "時間作ってください\n１日に、24時間くらい\n私のために",
+   "center": {
+    "x": 847,
+    "y": 257
+   }
+  },
+  {
+   "text": "にちか",
+   "center": {
+    "x": 774,
+    "y": 320
+   }
+  },
+  {
+   "text": "ファーストライブに挑戦！",
+   "center": {
+    "x": 439,
+    "y": 101
+   }
+  },
+  {
+   "text": "プロデュース",
+   "center": {
+    "x": 133,
+    "y": 514
+   }
+  },
+  {
+   "text": "x0",
+   "center": {
+    "x": 576,
+    "y": 58
+   }
+  },
+  {
+   "text": "x0",
+   "center": {
+    "x": 608,
+    "y": 58
+   }
+  },
+  {
+   "text": "x0",
+   "center": {
+    "x": 636,
+    "y": 58
+   }
+  },
+  {
+   "text": "x0",
+   "center": {
+    "x": 669,
+    "y": 58
+   }
+  },
+  {
+   "text": "x0",
+   "center": {
+    "x": 701,
+    "y": 58
+   }
+  },
+  {
+   "text": "x1",
+   "center": {
+    "x": 731,
+    "y": 58
+   }
+  },
+  {
+   "text": "x1",
+   "center": {
+    "x": 762,
+    "y": 58
+   }
+  },
+  {
+   "text": "x0",
+   "center": {
+    "x": 794,
+    "y": 58
+   }
+  },
+  {
+   "text": "x3",
+   "center": {
+    "x": 826,
+    "y": 58
+   }
+  },
+  {
+   "text": "挑戦確認",
+   "center": {
+    "x": 568,
+    "y": 60
+   }
+  },
+  {
+   "text": "ダンスを鍛えて挑戦するファーストライブ\nダンスに関連するスキルやアビリティなどを習得することで成功率が上昇",
+   "center": {
+    "x": 700,
+    "y": 250
+   }
+  },
+  {
+   "text": "成功することで専用のアビリティのノウハウが発現",
+   "center": {
+    "x": 700,
+    "y": 320
+   }
+  },
+  {
+   "text": "「ファーストライブ～Dance～」解放",
+   "center": {
+    "x": 700,
+    "y": 420
+   }
+  },
+  {
+   "text": "57",
+   "center": {
+    "x": 300,
+    "y": 380
+   }
+  },
+  {
+   "text": "％",
+   "center": {
+    "x": 330,
+    "y": 380
+   }
+  }
+ ],
+ "images": [
+  {
+   "file": "produce_header_sixth_base.png",
+   "center": {
+    "x": 568,
+    "y": 40
+   }
+  },
+  {
+   "file": "sixth_season_02_live.png",
+   "center": {
+    "x": 100,
+    "y": 40
+   }
+  },
+  {
+   "file": "produce_goal_base.png",
+   "center": {
+    "x": 568,
+    "y": 320
+   }
+  },
+  {
+   "file": "confirm_auto_concert_pop_base_sixth.png",
+   "center": {
+    "x": 568,
+    "y": 294
+   }
+  },
+  {
+   "file": "auto_concert_info_base_concert.png",
+   "center": {
+    "x": 275,
+    "y": 298
+   }
+  },
+  {
+   "file": "auto_concert_difficulty_base_1.png",
+   "center": {
+    "x": 201,
+    "y": 295
+   }
+  },
+  {
+   "file": "images/content/produce_concerts/banner/014.jpg",
+   "center": {
+    "x": 275,
+    "y": 198
+   }
+  },
+  {
+   "file": "cancel_button.png",
+   "center": {
+    "x": 479,
+    "y": 566
+   }
+  },
+  {
+   "file": "challenge_button.png",
+   "center": {
+    "x": 657,
+    "y": 566
+   }
+  }
+ ],
+ "buttons": [
+  {
+   "name": "produceButton",
+   "center": {
+    "x": 145.6,
+    "y": 522.3
+   },
+   "texture": null
+  },
+  {
+   "name": "btnRest",
+   "center": {
+    "x": 365,
+    "y": 554
+   },
+   "texture": null
+  },
+  {
+   "name": "reflectionButton",
+   "center": {
+    "x": 778,
+    "y": 593
+   },
+   "texture": null
+  },
+  {
+   "name": "btnFormationInfo",
+   "center": {
+    "x": 530,
+    "y": 577
+   },
+   "texture": null
+  },
+  {
+   "name": "btnGrowth",
+   "center": {
+    "x": 991,
+    "y": 458
+   },
+   "texture": null
+  },
+  {
+   "name": "btnHome",
+   "center": {
+    "x": 1073,
+    "y": 123
+   },
+   "texture": null
+  },
+  {
+   "name": "btnOption",
+   "center": {
+    "x": 1073,
+    "y": 219
+   },
+   "texture": null
+  },
+  {
+   "name": "btnEvents",
+   "center": {
+    "x": 1072,
+    "y": 317
+   },
+   "texture": null
+  },
+  {
+   "name": "btnUnit",
+   "center": {
+    "x": 61,
+    "y": 105
+   },
+   "texture": null
+  },
+  {
+   "name": "btnCloth",
+   "center": {
+    "x": 61,
+    "y": 211
+   },
+   "texture": null
+  },
+  {
+   "name": "btnItem",
+   "center": {
+    "x": 61,
+    "y": 318
+   },
+   "texture": null
+  },
+  {
+   "name": null,
+   "center": {
+    "x": 479,
+    "y": 566
+   },
+   "texture": "cancel_button.png@405,531,148x70"
+  },
+  {
+   "name": null,
+   "center": {
+    "x": 657,
+    "y": 566
+   },
+   "texture": "challenge_button.png@583,531,148x70"
+  }
+ ]
+}

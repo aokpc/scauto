@@ -60,11 +60,16 @@
 		return [d.getHours(), d.getMinutes(), d.getSeconds()].map((v) => String(v).padStart(2, '0')).join(':');
 	}
 	const console = window.__scProbe.getConsole();
+	// blog の出力先は呼ぶたびに取り直す。起動時 (document-start) に捕捉した
+	// console はドライバの console イベントに届かない (2026-11-24 実機確認)
+	function liveConsole() {
+		try { return window.__scProbe.getConsole(); } catch (e) { return console; }
+	}
 	function blog(msg) {
 		const line = { t: ts(), msg: String(msg) };
 		S.log.push(line);
 		if (S.log.length > 300) S.log.splice(0, S.log.length - 300);
-		console.log('[sc-halo] ' + line.msg);
+		liveConsole().log('[sc-halo] ' + line.msg);
 		// HLUI がある時は log セクションにも積む
 		try { if (hluiTab) hluiTab.pushUi([{ text: line.t + ' ' + line.msg, tag: 'p' }], 'log'); } catch (e) { /* noop */ }
 		renderBadge();
@@ -103,7 +108,7 @@
 			fans: null, advice: null,
 			facilities: [], selectedSlot: null, troubleRate: null,
 			jointAvailable: false, jointBtnCenter: null, auditionUnlocked: false, jointCards: [],
-			audition: null, liveRows: [], challengeCenter: null, growth: null, sp: null,
+			audition: null, liveRows: [], challengeCenter: null, cancelCenter: null, growth: null, sp: null,
 		};
 		if (!snap) return st;
 		const texts = snap.texts || [];
@@ -146,6 +151,13 @@
 		// 画面判定 (重なる画面から順に)
 		if (hasImg('produce_invitation_team_base.png')) {
 			st.screen = 'invite';
+		} else if (hasImg('confirm_auto_concert_pop_base_sixth.png') && buttons.some((b) => b && b.texture && b.texture.indexOf('challenge_button.png') >= 0)) {
+			// ライブ挑戦確認ポップアップ。リスト本体が無い状態で開くことがあり、
+			// home と誤判定すると裏の produceButton を押し続けて止まる (2026-11-24 実機)
+			st.screen = 'liveConfirm';
+		} else if (hasImg('confirm_auto_concert_pop_base_sixth.png')) {
+			// ライブ詳細ポップアップ (challenge が無く、閉じるだけの画面)
+			st.screen = 'liveDetail';
 		} else if (hasImg('sixth_auto_concert_list_concert_base.png')) {
 			st.screen = 'liveSelect';
 		} else if (hasBtn('nextButton') && images.some((i) => i && /auto_concert_result/.test(i.file || ''))) {
@@ -276,6 +288,16 @@
 			});
 			const ch = buttons.find((b) => b && b.texture && b.texture.indexOf('challenge_button.png') >= 0 && b.center);
 			st.challengeCenter = ch ? ch.center : { x: 657, y: 567 };
+		}
+
+		if (st.screen === 'liveConfirm') {
+			const ch = buttons.find((b) => b && b.texture && b.texture.indexOf('challenge_button.png') >= 0 && b.center);
+			st.challengeCenter = ch ? ch.center : { x: 657, y: 566 };
+		}
+
+		if (st.screen === 'liveDetail') {
+			const ca = buttons.find((b) => b && b.texture && b.texture.indexOf('cancel_button.png') >= 0 && b.center);
+			st.cancelCenter = ca ? ca.center : { x: 568, y: 566 };
 		}
 
 		if (st.screen === 'growth') {
@@ -473,6 +495,8 @@
 			if (st.screen === 'jointPractice') return this.jointPracticeAction(st, key);
 			if (st.screen === 'audition') return this.auditionAction(st, key);
 			if (st.screen === 'liveSelect') return this.liveSelectAction(st, key);
+			if (st.screen === 'liveConfirm') return this.liveConfirmAction(st, key);
+			if (st.screen === 'liveDetail') return this.liveDetailAction(st, key);
 			if (st.screen === 'result') {
 				blog('結果: 次へ');
 				await probe().tap('nextButton');
@@ -625,6 +649,33 @@
 			blog('ライブ: 挑戦する');
 			await probe().tap(st.challengeCenter || { x: 657, y: 567 });
 			await sleepMs(2000);
+			return true;
+		}
+		/** @param {ScHaloSnapshotState} st */
+		async liveConfirmAction(st, key) {
+			if (this.actedKey === 'live:' + key) {
+				if (S.ticks - this.actTick < 30) return false;
+				blog('ライブ: 挑戦確認が反映されていない → 押し直す');
+				this.actedKey = '';
+			}
+			this.actedKey = 'live:' + key;
+			this.actTick = S.ticks;
+			blog('ライブ: 挑戦確認ポップアップ → 挑戦する');
+			await probe().tap(st.challengeCenter || { x: 657, y: 566 });
+			await sleepMs(2000);
+			return true;
+		}
+		/** @param {ScHaloSnapshotState} st */
+		async liveDetailAction(st, key) {
+			if (this.actedKey === 'livedetail:' + key) {
+				if (S.ticks - this.actTick < 30) return false;
+				blog('ライブ: 詳細ポップアップが閉じない → 押し直す');
+				this.actedKey = '';
+			}
+			this.actedKey = 'livedetail:' + key;
+			this.actTick = S.ticks;
+			blog('ライブ: 詳細ポップアップを閉じる');
+			await probe().tap(st.cancelCenter || { x: 568, y: 566 });
 			return true;
 		}
 		/** @param {ScHaloSnapshotState} st */

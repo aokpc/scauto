@@ -368,3 +368,32 @@ test('G: オーディションタブ (成功率が高ければ挑戦、低けれ
   assert.deepEqual(w2.taps, [{ x: 107, y: 307 }, { x: 117, y: 159 }]);
   w2.halo.stop();
 });
+
+test('J: ライブ挑戦確認ポップアップ (リスト無し) では produceButton を押さず挑戦し、詳細ポップアップは閉じる', async () => {
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  const confirm = {
+    scene: { path: '/produce' },
+    images: [IMG('produce_header_sixth_base.png'), IMG('sixth_season_02_live.png'), IMG('confirm_auto_concert_pop_base_sixth.png', 568, 294)],
+    texts: adviceTexts(),
+    buttons: [
+      BTN('produceButton', 146, 522), BTN('btnRest', 365, 554),
+      BTN(null, 479, 566, 'cancel_button.png@405,531,148x70'),
+      BTN(null, 657, 566, 'challenge_button.png@583,531,148x70'),
+    ],
+  };
+  await ticks(w, confirm, 1);
+  assert.deepEqual(w.taps, [{ x: 657, y: 566 }]);
+  const detail = {
+    scene: { path: '/produce' },
+    images: [IMG('produce_header_sixth_base.png'), IMG('sixth_season_02_live.png'), IMG('confirm_auto_concert_pop_base_sixth.png', 568, 294)],
+    texts: adviceTexts(),
+    buttons: [
+      BTN('produceButton', 146, 522), BTN('btnRest', 365, 554),
+      BTN(null, 568, 566, 'cancel_button.png@494,531,148x70'),
+    ],
+  };
+  await ticks(w, detail, 1);
+  assert.deepEqual(w.taps, [{ x: 657, y: 566 }, { x: 568, y: 566 }]);
+  w.halo.stop();
+});

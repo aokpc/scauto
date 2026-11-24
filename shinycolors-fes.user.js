@@ -54,11 +54,16 @@
 		return [d.getHours(), d.getMinutes(), d.getSeconds()].map((v) => String(v).padStart(2, '0')).join(':');
 	}
 	const console = window.__scProbe.getConsole();
+	// blog の出力先は呼ぶたびに取り直す。起動時 (document-start) に捕捉した
+	// console はドライバの console イベントに届かない (2026-11-24 実機確認)
+	function liveConsole() {
+		try { return window.__scProbe.getConsole(); } catch (e) { return console; }
+	}
 	function blog(msg) {
 		const line = { t: ts(), msg: String(msg) };
 		S.log.push(line);
 		if (S.log.length > 300) S.log.splice(0, S.log.length - 300);
-		console.log('[sc-fes] ' + line.msg);
+		liveConsole().log('[sc-fes] ' + line.msg);
 		// HLUI がある時は log セクションにも積む
 		try { if (hluiTab) hluiTab.pushUi([{ text: line.t + ' ' + line.msg, tag: 'p' }], 'log'); } catch (e) { /* noop */ }
 		renderBadge();

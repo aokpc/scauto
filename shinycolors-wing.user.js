@@ -116,11 +116,16 @@
 	function sleepMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 	function ts() { return new Date().toTimeString().slice(0, 8); }
 	const console = __scProbe.getConsole();
+	// blog の出力先は呼ぶたびに取り直す。起動時 (document-start) に捕捉した
+	// console はドライバの console イベントに届かない (2026-11-24 実機確認)
+	function liveConsole() {
+		try { return __scProbe.getConsole(); } catch (e) { return console; }
+	}
 	function blog(msg) {
 		const at = ts();
 		S.log.push({ at: at, msg: msg });
 		if (S.log.length > 100) S.log.shift();
-		try { console.log('[sc-wing]', msg); } catch (e) { /* noop */ }
+		try { liveConsole().log('[sc-wing]', msg); } catch (e) { /* noop */ }
 		// HLUI がある時は log セクションにも積む
 		try { if (hluiTab) hluiTab.pushUi([{ text: at + ' ' + msg, tag: 'p' }], 'log'); } catch (e) { /* noop */ }
 		renderBadge();

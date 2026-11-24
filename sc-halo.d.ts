@@ -84,7 +84,7 @@ interface ScHaloGrowth {
 
 /** haloState() がスナップショットから読む状態 */
 interface ScHaloSnapshotState {
-  screen: 'home' | 'schedule' | 'growth' | 'jointPractice' | 'audition' | 'liveSelect' | 'result' | 'ending' | 'invite' | null;
+  screen: 'home' | 'schedule' | 'growth' | 'jointPractice' | 'audition' | 'liveSelect' | 'liveConfirm' | 'liveDetail' | 'result' | 'ending' | 'invite' | null;
   season: number | null;
   weeksLeft: number | null;
   /** 合宿中か (sixth_season_0X_camp.png) */
@@ -110,8 +110,10 @@ interface ScHaloSnapshotState {
   jointCards: ScHaloJointCard[];
   audition: ScHaloAudition | null;
   liveRows: ScHaloLiveRow[];
-  /** ライブ選択画面の挑戦ボタンの中心 (無ければ既定座標) */
+  /** ライブ選択/挑戦確認の挑戦ボタンの中心 (無ければ既定座標) */
   challengeCenter: ScPoint | null;
+  /** ライブ詳細ポップアップのキャンセルボタンの中心 */
+  cancelCenter: ScPoint | null;
   growth: ScHaloGrowth | null;
   sp: number | null;
 }
