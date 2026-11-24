@@ -105,6 +105,14 @@ async function startStep(ctx) {
 	await tapBtn('deck' + (args.unit || 1));
 	await sleep(1500);
 	await tapBtn('decisionButton');
+	// デッキ切替直後は decisionButton のタップが取りこぼされることがある (2026-11-23 実測)。
+	// ブック画面に進んでいなければ最大3回まで押し直す。進んでいれば押し直さない。
+	for (let retry = 0; retry < 3 && !hasBtn('deckEditAutoSelectButton'); retry++) {
+		await sleep(1500);
+		if (hasBtn('deckEditAutoSelectButton')) break;
+		log('startStep: ブック画面に進んでいないため decisionButton を押し直す (' + (retry + 1) + '回目)');
+		await tapBtn('decisionButton');
+	}
 	log('startStep: ユニット' + (args.unit || 1) + ' を選択');
 
 	// --- ノウハウブック: おまかせ編成 ---
