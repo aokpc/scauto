@@ -1,0 +1,877 @@
+// ==UserScript==
+// @name         sc-halo
+// @namespace    local.sc-halo
+// @version      0.1.0
+// @description  say "Halo"編のプロデュース実行本体 (haloState + 週間スケジュール/合同練習/オーディション/ライブ/成長の自動実行)。sc-probe の後に読み込むこと。
+// @match        https://shinycolors.enza.fun/*
+// @run-at       document-idle
+// @grant        none
+// ==/UserScript==
+
+/// <reference path="./sc-probe.d.ts" />
+/// <reference path="./sc-halo.d.ts" />
+
+(function () {
+	'use strict';
+	if (typeof window !== 'undefined' && window.__scHalo) return;
+	// unsafeWindow がある環境 (Tampermonkey) ではページ側 window を使う。
+	// この代入は var の巻き上げに依存するため var のままにする (意図的)。
+	if (typeof unsafeWindow !== 'undefined') { var window = unsafeWindow; } else { var window = globalThis.window; }
+
+	const VERSION = '0.1.0';
+
+	// プローブに文脈が無ければ Halo 用を追加する (sc-auto 登録済みなら何もしない)。
+	// 判定は haloState の構造判定が主で、文脈は表示・相互運用のための補助。
+	(function registerContexts() {
+		const probe = window.__scProbe;
+		if (!probe || !Array.isArray(probe.contexts) || typeof probe.setContexts !== 'function') return;
+		const need = [
+			{ name: 'halo', priority: 0, conditions: [{ path: '/produce' }, { image: 'produce_header_sixth_base.png' }] },
+		];
+		const have = new Set(probe.contexts.map((c) => c && c.name));
+		const add = need.filter((c) => !have.has(c.name));
+		if (add.length) { try { probe.setContexts(probe.contexts.concat(add)); } catch (e) { /* noop */ } }
+	})();
+
+	/** @type {ScHaloConfig} */
+	const config = {
+		pollMs: 700,
+		maxMinutes: 240,
+		autoMaxMinutes: 0, // sc-auto 起動時の maxMinutes (0 = 自分の maxMinutes)
+		mode: 2, // 1=Vocal / 2=Dance / 3=Visual (特化属性)
+		troubleRest: 8, // トラブル率がこれを超えたら休む (%)
+		auditionMinRate: 80, // オーディションを受ける最低成功率 (%)
+	};
+
+	/** @type {ScHaloState} */
+	const S = {
+		running: false,
+		loopGen: 0,
+		startedAt: 0,
+		ticks: 0,
+		log: [],
+		stopReason: '',
+	};
+
+	const now = () => Date.now();
+	const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+	function ts() {
+		const d = new Date();
+		return [d.getHours(), d.getMinutes(), d.getSeconds()].map((v) => String(v).padStart(2, '0')).join(':');
+	}
+	const console = window.__scProbe.getConsole();
+	function blog(msg) {
+		const line = { t: ts(), msg: String(msg) };
+		S.log.push(line);
+		if (S.log.length > 300) S.log.splice(0, S.log.length - 300);
+		console.log('[sc-halo] ' + line.msg);
+		// HLUI がある時は log セクションにも積む
+		try { if (hluiTab) hluiTab.pushUi([{ text: line.t + ' ' + line.msg, tag: 'p' }], 'log'); } catch (e) { /* noop */ }
+		renderBadge();
+	}
+	function probe() {
+		const p = window.__scProbe;
+		if (!p) throw new Error('__scProbe がありません');
+		return p;
+	}
+	function snapNow() {
+		try { return probe().snapshotWithTree(); } catch (e) { return null; }
+	}
+
+	// ------------------------------------------------------------ 状態読み取り
+
+	const FACILITY_NAMES = ['vocalLesson', 'danceLesson', 'visualLesson', 'radioWork', 'talkWork', 'magazineWork'];
+	const PT_TYPES = ['vocal', 'dance', 'visual', 'mental', 'unity']; // 歌唱力/安定感/表現力/集中力/団結力
+	const GENRE_JA = { 1: 'ボーカル', 2: 'ダンス', 3: 'ビジュアル' };
+	const ADVICE_JA = { 1: 'ボーカルアドバイス', 2: 'ダンスアドバイス', 3: 'ビジュアルアドバイス' };
+	const PRACTICE_GENRE = { '歌唱力': 1, '安定感': 2, '表現力': 3 }; // 合同練習の強化練習名 → ジャンル
+	const num = (t) => {
+		if (t == null) return null;
+		const v = parseInt(String(t).replace(/[,，]/g, ''), 10);
+		return Number.isNaN(v) ? null : v;
+	};
+
+	/**
+	 * Halo のスナップショットから状態を読む (例外を投げない)。
+	 * @param {ScSnapshot} snap
+	 * @returns {ScHaloSnapshotState}
+	 */
+	function haloState(snap) {
+		/** @type {ScHaloSnapshotState} */
+		const st = {
+			screen: null, season: null, weeksLeft: null, camp: false, live: false,
+			fans: null, advice: null,
+			facilities: [], selectedSlot: null, troubleRate: null,
+			jointAvailable: false, jointBtnCenter: null, auditionUnlocked: false, jointCards: [],
+			audition: null, liveRows: [], challengeCenter: null, growth: null, sp: null,
+		};
+		if (!snap) return st;
+		const texts = snap.texts || [];
+		const images = snap.images || [];
+		const buttons = snap.buttons || [];
+		const hasBtn = (name) => buttons.some((b) => b && b.name === name);
+		const hasImg = (file) => images.some((i) => i && i.file === file);
+		const textNear = (x, y, dx, dy) => {
+			let best = null, bd = 1e9;
+			for (const t of texts) {
+				if (!t.center) continue;
+				const d = Math.abs(t.center.x - x) + Math.abs(t.center.y - y);
+				if (Math.abs(t.center.x - x) <= dx && Math.abs(t.center.y - y) <= dy && d < bd) { bd = d; best = t; }
+			}
+			return best;
+		};
+
+		// ヘッダー (シーズン / 合宿 / ライブ / 残り週)
+		for (const img of images) {
+			const m = /^sixth_season_0(\d)(_camp|_live)?\.png$/.exec((img && img.file) || '');
+			if (m) {
+				st.season = parseInt(m[1], 10);
+				st.camp = m[2] === '_camp';
+				st.live = m[2] === '_live';
+				break;
+			}
+		}
+		for (const img of images) {
+			const m = /^text_week_(\d+)\.png$/.exec((img && img.file) || '');
+			if (m) { st.weeksLeft = parseInt(m[1], 10); break; }
+		}
+		// アドバイス所持数: ヘッダー (y=58) の 'xN' ×9 を x 昇順に読む。
+		// 並び順とアドバイス種別の対応は未確定 (入手元仮説の検証用に変化を blog へ残す)
+		{
+			const adv = texts.filter((t) => t.center && t.center.y > 45 && t.center.y < 75 && t.center.x > 550 && t.center.x < 850 && /^x\d+$/.test(t.text || ''))
+				.sort((a, b) => a.center.x - b.center.x);
+			if (adv.length) st.advice = adv.map((t) => parseInt(t.text.slice(1), 10));
+		}
+
+		// 画面判定 (重なる画面から順に)
+		if (hasImg('produce_invitation_team_base.png')) {
+			st.screen = 'invite';
+		} else if (hasImg('sixth_auto_concert_list_concert_base.png')) {
+			st.screen = 'liveSelect';
+		} else if (hasBtn('nextButton') && images.some((i) => i && /auto_concert_result/.test(i.file || ''))) {
+			st.screen = 'result';
+		} else if (hasBtn('btnDecide') || hasBtn('btnNext')) {
+			st.screen = 'ending';
+		} else if (hasImg('joint_practice_carousel_base.png')) {
+			st.screen = 'jointPractice';
+		} else if (hasImg('audition_carousel_content_base_audition.png') || hasImg('audition_carousel_content_base_live.png')) {
+			st.screen = 'audition';
+		} else if (buttons.some((b) => b && b.name === 'plusButton') && texts.some((t) => /＋10$/.test(t.text || ''))) {
+			st.screen = 'growth';
+		} else if (images.some((i) => i && /^action_table_action_button_\d\.png$/.test(i.file || ''))) {
+			st.screen = 'schedule';
+		} else if (hasBtn('produceButton') && hasImg('produce_header_sixth_base.png')) {
+			st.screen = 'home';
+		}
+
+		if (st.screen === 'result') {
+			// ファン数: 結果画面右側の累計表示
+			const t = textNear(1026, 358, 70, 25);
+			if (t && /[0-9]/.test(t.text)) st.fans = num(t.text);
+		}
+
+		if (st.screen === 'schedule') {
+			const cards = [];
+			for (const img of images) {
+				const m = /^action_table_action_button_(\d)\.png$/.exec((img && img.file) || '');
+				if (m && img.center) cards.push({ slot: parseInt(m[1], 10), center: img.center });
+			}
+			cards.sort((a, b) => a.slot - b.slot);
+			st.facilities = cards.map((c) => {
+				let lv = null;
+				for (const img of images) {
+					const m = /^action_table_place_level_(\d+)\.png$/.exec((img && img.file) || '');
+					if (m && img.center && Math.abs(img.center.x - c.center.x) < 80 && img.center.y < c.center.y + 30) lv = parseInt(m[1], 10);
+				}
+				return { slot: c.slot, name: FACILITY_NAMES[c.slot - 1] || null, lv, center: c.center };
+			});
+			// 選択中: action_table_base_N.png の N がそのまま選択スロット
+			for (const img of images) {
+				const m = /^action_table_base_(\d)\.png$/.exec((img && img.file) || '');
+				if (m) { st.selectedSlot = parseInt(m[1], 10); break; }
+			}
+			// トラブル率: trouble_rate_base.png 付近の数字 %
+			const tb = images.find((i) => i && i.file === 'trouble_rate_base.png' && i.center);
+			if (tb) {
+				const t = textNear(tb.center.x, tb.center.y + 40, 60, 45);
+				if (t) st.troubleRate = num(t.text);
+			}
+			// 合同練習ボタン (左下 (115,457)) と オーディションタブの解放状態
+			const jb = buttons.find((b) => b && b.center && Math.abs(b.center.x - 115) < 30 && Math.abs(b.center.y - 457) < 30);
+			if (jb) { st.jointAvailable = true; st.jointBtnCenter = jb.center; }
+			st.auditionUnlocked = !hasImg('tab_3_lock_audition_live.png')
+				&& (hasImg('tab_3_on_audition_live.png') || hasImg('tab_3_off_audition_live.png'));
+		}
+
+		if (st.screen === 'jointPractice') {
+			// カルーセルのカード (base ボタン)。タップで回転し、中央 (x≈682) が選択対象
+			const cards = buttons.filter((b) => b && b.name === 'base' && b.texture && b.texture.indexOf('joint_practice_carousel_content_base') >= 0 && b.center);
+			const shortages = images.filter((i) => i && i.file === 'joint_practice_carousel_lesson_card_shortage_label.png' && i.center);
+			let centerCard = null, cd = 1e9;
+			for (const c of cards) { const d = Math.abs(c.center.x - 682); if (d < cd) { cd = d; centerCard = c; } }
+			st.jointCards = cards.map((c) => {
+				// カード名: カード上方の「○○強化 練習」/「○○効率相談」テキスト
+				let name = null, genre = null;
+				for (const t of texts) {
+					if (!t.center) continue;
+					if (Math.abs(t.center.x - c.center.x) > 120 || t.center.y < c.center.y - 130 || t.center.y > c.center.y - 20) continue;
+					const m = /(歌唱力|安定感|表現力)強化/.exec(t.text || '');
+					if (m) { name = t.text.replace(/\s+/g, ''); genre = PRACTICE_GENRE[m[1]]; break; }
+					if (/効率相談/.test(t.text || '')) { name = t.text.replace(/\s+/g, ''); }
+				}
+				if (genre == null && !name) {
+					// 名前が読めたカード (強化練習 / 効率相談) は名前で確定。
+					// 読めなかった場合だけジャンル画像で判定する
+					// (効率相談カードにもジャンル画像が付くため、画像を優先すると誤判定する)
+					for (const img of images) {
+						const m = /^joint_practice_carousel_genre_(vocal|dance|visual)\.png$/.exec((img && img.file) || '');
+						if (m && img.center && Math.abs(img.center.x - c.center.x) < 120 && Math.abs(img.center.y - c.center.y) < 130) {
+							genre = { vocal: 1, dance: 2, visual: 3 }[m[1]];
+							break;
+						}
+					}
+				}
+				const shortage = shortages.some((s) => Math.abs(s.center.x - c.center.x) < 100 && s.center.y > c.center.y + 40 && s.center.y < c.center.y + 140);
+				return { genre, name, center: c.center, shortage, isCenter: c === centerCard };
+			});
+		}
+
+		if (st.screen === 'audition') {
+			// 中央候補の成功率: '％' のうち x がカルーセル中央 (682) に最も近いもの
+			let rate = null, bd = 1e9;
+			for (const t of texts) {
+				if (t.text === '％' && t.center) {
+					const d = Math.abs(t.center.x - 682);
+					if (d < bd) {
+						const n = textNear(t.center.x - 45, t.center.y, 55, 12);
+						if (n) { bd = d; rate = num(n.text); }
+					}
+				}
+			}
+			// 中央候補のジャンル画像
+			let genre = null; bd = 1e9;
+			for (const img of images) {
+				const m = /^audition_carousel_content_genre_(vocal|dance|visual)\.png$/.exec((img && img.file) || '');
+				if (m && img.center) {
+					const d = Math.abs(img.center.x - 682);
+					if (d < bd) { bd = d; genre = { vocal: 1, dance: 2, visual: 3 }[m[1]]; }
+				}
+			}
+			st.audition = { genre, successRate: rate };
+		}
+
+		if (st.screen === 'liveSelect') {
+			const rows = buttons.filter((b) => b && b.name === 'base' && b.texture && b.texture.indexOf('sixth_auto_concert_list_concert_base') >= 0 && b.center)
+				.sort((a, b) => a.center.y - b.center.y);
+			const frame = images.find((i) => i && i.file === 'auto_concert_choice_frame.png' && i.center);
+			st.liveRows = rows.map((r) => {
+				let genre = null;
+				for (const t of texts) {
+					if (!t.center) continue;
+					if (Math.abs(t.center.x - r.center.x) > 200 || t.center.y < r.center.y - 90 || t.center.y > r.center.y - 5) continue;
+					const m = /～(Vocal|Dance\+?|Visual)～/.exec(t.text || '');
+					if (m) { genre = m[1].indexOf('Dance') === 0 ? 2 : (m[1] === 'Vocal' ? 1 : 3); break; }
+				}
+				return { genre, center: r.center, selected: !!(frame && Math.abs(frame.center.y - r.center.y) < 40) };
+			});
+			const ch = buttons.find((b) => b && b.texture && b.texture.indexOf('challenge_button.png') >= 0 && b.center);
+			st.challengeCenter = ch ? ch.center : { x: 657, y: 567 };
+		}
+
+		if (st.screen === 'growth') {
+			// sc-step と同型の成長画面 (行・コスト・現在値/上限は STEP と同じ座標系)
+			const bal = texts.filter((t) => t.center && t.center.y > 45 && t.center.y < 75 && /^[0-9][0-9,]*$/.test(t.text || ''))
+				.sort((a, b) => a.center.x - b.center.x);
+			const pts = bal.length >= 5 ? bal.slice(0, 5).map((t) => num(t.text)) : null;
+			const rows = [];
+			const labelRe = /^(Vocal|Dance|Visual|メンタル)(上限)?＋10$/;
+			for (const t of texts) {
+				const m = labelRe.exec(t.text || '');
+				if (!m || !t.center) continue;
+				const attrName = { Vocal: 'vocal', Dance: 'dance', Visual: 'visual', 'メンタル': 'mental' }[m[1]];
+				const isCap = !!m[2];
+				const colRight = t.center.x > 550;
+				const btnY = t.center.y - 6;
+				const findBtn = (name, bx) => {
+					let best = null, bd2 = 1e9;
+					for (const b of buttons) {
+						if (!b || b.name !== name || !b.center) continue;
+						const d = Math.abs(b.center.x - bx) + Math.abs(b.center.y - btnY);
+						if (d < bd2) { bd2 = d; best = b; }
+					}
+					return bd2 < 90 ? best : null;
+				};
+				const plus = findBtn('plusButton', colRight ? 992 : 476);
+				const max = findBtn('maxButton', colRight ? 1032 : 516);
+				let count = null;
+				for (const t2 of texts) {
+					const mm = /^(\d+)回$/.exec(t2.text || '');
+					if (mm && t2.center && Math.abs(t2.center.y - t.center.y) < 12 && t2.center.x > t.center.x && t2.center.x < t.center.x + 330) count = parseInt(mm[1], 10);
+				}
+				const costTexts = texts.filter((t2) => t2.center && t2.center.y > t.center.y + 30 && t2.center.y < t.center.y + 62)
+					.sort((a, b) => a.center.x - b.center.x);
+				const costs = [];
+				const xs = colRight ? [635, 736, 830, 924, 1023] : [119, 220, 314, 408, 507];
+				for (const x of xs) {
+					const ct = costTexts.find((t2) => Math.abs(t2.center.x - x) < 45);
+					costs.push(ct && ct.text !== '-' ? num(ct.text) : null);
+				}
+				rows.push({ attr: attrName, cap: isCap, label: t.text, count, costs, plusCenter: plus ? plus.center : null, maxCenter: max ? max.center : null });
+			}
+			const statXs = [214, 347, 478, 613];
+			const pickRow = (y0, y1) => statXs.map((x) => texts.find((t) => t.center && Math.abs(t.center.x - x) < 25 && t.center.y > y0 && t.center.y < y1 && /^[0-9][0-9,]*$/.test(t.text || '')) || null);
+			const vals = pickRow(570, 595);
+			const caps = pickRow(595, 620);
+			const stats = vals.every(Boolean) ? { vocal: num(vals[0].text), dance: num(vals[1].text), visual: num(vals[2].text), mental: num(vals[3].text) } : null;
+			const capVals = caps.every(Boolean) ? { vocal: num(caps[0].text), dance: num(caps[1].text), visual: num(caps[2].text), mental: num(caps[3].text) } : null;
+			const spT = texts.find((t) => t.center && t.center.x > 700 && t.center.x < 780 && t.center.y > 585 && /^[0-9][0-9,]*$/.test(t.text || ''));
+			st.growth = { pts, rows, stats, caps: capVals };
+			st.sp = spT ? num(spT.text) : null;
+		}
+		return st;
+	}
+
+	// ------------------------------------------------------------ 実行本体
+
+	function texts0(snap) { return (snap && snap.texts || []).map((t) => (t && t.text) || ''); }
+
+	class Halo {
+		constructor() {
+			/** @type {ScHaloSnapshotState | null} */
+			this.state = null;
+			this.restPending = false;
+			this.actedKey = '';
+			this.actTick = -99;
+			this.homeActTick = -99;
+			this.growthKey = '';
+			this.staged = false;
+			this.acquireTries = 0;
+			this.jointKey = '';
+			this.auditionKey = '';
+			this.liveStageKey = '';
+			this.liveTapTick = -99;
+			/** @type {string | null} */
+			this.lastAdvice = null;
+		}
+		weekKey(st) {
+			return (st && st.season != null ? st.season : '?') + '-' + (st && st.weeksLeft != null ? st.weeksLeft : (st && st.live ? 'L' : '?'));
+		}
+		/** @param {ScSnapshot} snap */
+		async tick(snap) {
+			const st = haloState(snap);
+			this.state = st;
+			const key = this.weekKey(st);
+			// アドバイス所持数の変化を記録する (入手元は未確定の仮説:
+			// レッスンでは増えず施設にいるアイドル由来らしい、の検証用)
+			if (st.advice) {
+				const cur = st.advice.join(',');
+				if (this.lastAdvice != null && this.lastAdvice !== cur) {
+					blog('アドバイス変化: [' + this.lastAdvice + '] → [' + cur + '] (シーズン' + st.season + ' 残り' + st.weeksLeft + '週)');
+				}
+				this.lastAdvice = cur;
+			}
+			// Halo の操作は /produce の画面だけ (ホームのダイアログ等は sc-auto に任せる)
+			if (!snap.scene || snap.scene.path !== '/produce') return false;
+			const texts = texts0(snap);
+			const buttons = snap.buttons || [];
+			const images = snap.images || [];
+			const hasBtn = (name) => buttons.some((b) => b && b.name === name);
+
+			// --- ダイアログ先行処理 ---
+			// 成長ロック (シーズン1) のダイアログは無名ボタン (568,381) で閉じる
+			if (images.some((i) => i && i.file === 'skill_panel_lock.png')) {
+				try { await probe().tap({ x: 568, y: 381 }); } catch (e) { /* noop */ }
+				blog('ダイアログ: 成長ロックを閉じる');
+				return true;
+			}
+			// シーズン終了ダイアログ (はづき) は btnOk
+			if (hasBtn('btnOk')) {
+				try { await probe().tap('btnOk'); } catch (e) { /* noop */ }
+				blog('ダイアログ: シーズン終了を確認');
+				return true;
+			}
+			// プロデュースクリア報酬は OK (568,549)
+			if (texts.some((t) => t.indexOf('プロデュースクリア報酬') >= 0)) {
+				try { await probe().tap({ x: 568, y: 549 }); } catch (e) { /* noop */ }
+				blog('ダイアログ: クリア報酬を確認');
+				return true;
+			}
+			// 再抽選の注意ダイアログは okButton で閉じるだけ (再抽選はしない)
+			if (texts.some((t) => t.indexOf('再抽選') >= 0) && hasBtn('okButton')) {
+				try { await probe().tap('okButton'); } catch (e) { /* noop */ }
+				blog('ダイアログ: 再抽選の注意を閉じる');
+				return true;
+			}
+			// 招待を見送った後の確認ダイアログ: 肯定ボタンは terminate_cancel_button。
+			// 再開ダイアログの同名ボタン (y=561) と区別するため y<450 のものだけを押す
+			if (st.screen !== 'invite') {
+				const term = buttons.find((b) => b && b.texture && b.texture.indexOf('terminate_cancel_button') >= 0 && b.center && b.center.y < 450);
+				if (term) {
+					try { await probe().tap(term.center); } catch (e) { /* noop */ }
+					blog('招待: 見送りを確定する');
+					return true;
+				}
+			}
+			// 成長確認ダイアログ (習得する→確認) が開いていたら確定する
+			if (texts.some((t) => t === '成長確認')) {
+				try { await probe().tap({ x: 657, y: 564 }); } catch (e) { /* noop */ }
+				this.staged = false;
+				this.acquireTries = 0;
+				blog('成長: 確認ダイアログで習得を確定');
+				return true;
+			}
+			// フェスアイドル誕生の確認ダイアログ
+			if (hasBtn('birthButton')) {
+				try { await probe().tap('birthButton'); } catch (e) { /* noop */ }
+				blog('終了: フェスアイドルの誕生を確定');
+				return true;
+			}
+			// --- 約束コミュの二択 (いいよ / ごめん) ---
+			// 特化施設の約束なら受け、他は断る。提案文に特化名が含まれるかで判定し、
+			// 判定できなければ断る側に倒す
+			if (hasBtn('fast4Button') && texts.indexOf('いいよ') >= 0 && texts.indexOf('ごめん') >= 0) {
+				const specJa = GENRE_JA[config.mode];
+				if (texts.some((t) => t.indexOf(specJa) >= 0)) {
+					try { await probe().tap({ x: 212, y: 217 }); } catch (e) { /* noop */ }
+					blog('約束: 特化 (' + specJa + ') の約束を受ける');
+				} else {
+					try { await probe().tap({ x: 912, y: 217 }); } catch (e) { /* noop */ }
+					blog('約束: 特化でない約束を断る');
+				}
+				return true;
+			}
+
+			if (!st.screen) {
+				// フェスアイドルのカード画面など okButton だけの画面は閉じる
+				if (hasBtn('okButton')) { try { await probe().tap('okButton'); } catch (e) { /* noop */ } return true; }
+				// コミュ送り: sc-auto が止まっていると進まない場面があるためのフォールバック
+				if (hasBtn('fast4Button') || (snap.texts || []).length) { try { await probe().tap({ x: 1100, y: 30 }); } catch (e) { /* noop */ } }
+				return false;
+			}
+			// ホームに重なるページ送りダイアログ (目標パネル等) は closeButton で閉じる
+			if (st.screen === 'home' && hasBtn('closeButton')) {
+				try { await probe().tap('closeButton'); } catch (e) { /* noop */ }
+				return true;
+			}
+			if (st.screen === 'home') return this.homeAction(st, key);
+			if (st.screen === 'schedule') return this.scheduleAction(st, key);
+			if (st.screen === 'jointPractice') return this.jointPracticeAction(st, key);
+			if (st.screen === 'audition') return this.auditionAction(st, key);
+			if (st.screen === 'liveSelect') return this.liveSelectAction(st, key);
+			if (st.screen === 'result') {
+				blog('結果: 次へ');
+				await probe().tap('nextButton');
+				return true;
+			}
+			if (st.screen === 'ending') return this.endingAction(st, key);
+			if (st.screen === 'invite') return this.inviteAction(st, key);
+			if (st.screen === 'growth') return this.growthAction(st, key);
+			return false;
+		}
+		/** @param {ScHaloSnapshotState} st */
+		async homeAction(st, key) {
+			if (this.actedKey === key && S.ticks - this.homeActTick < 8) return false;
+			this.homeActTick = S.ticks;
+			if (this.restPending) {
+				this.restPending = false;
+				this.actedKey = key;
+				blog('ホーム: お休みする');
+				await probe().tap('btnRest');
+				return true;
+			}
+			const hasGrowth = (lastSnap && lastSnap.buttons || []).some((b) => b && b.name === 'btnGrowth');
+			if (hasGrowth && this.growthKey !== key) {
+				this.growthKey = key;
+				blog('ホーム: 成長画面で割り振りを確認');
+				await probe().tap('btnGrowth');
+				return true;
+			}
+			this.actedKey = key;
+			blog('ホーム: プロデュースへ (シーズン' + st.season + (st.live ? ' ライブ週' : ' 残り' + st.weeksLeft + '週') + ')');
+			await probe().tap('produceButton');
+			return true;
+		}
+		/** @param {ScHaloSnapshotState} st */
+		async scheduleAction(st, key) {
+			if (this.actedKey === 'sch:' + key) {
+				// 決定タップが空振りすると週が進まないまま固まるため、30 tick (≈21秒)
+				// 経っても同じ画面・同じ週なら actedKey を解除してやり直す (sc-step と同じ対策)
+				if (S.ticks - this.actTick < 30) return false;
+				blog('スケジュール: 決定が反映されていない → 再試行する');
+				this.actedKey = '';
+			}
+			if (st.troubleRate != null && st.troubleRate > config.troubleRest) {
+				blog('スケジュール: トラブル率 ' + st.troubleRate + '% > ' + config.troubleRest + '% → 戻って休む');
+				this.restPending = true;
+				const back = snapBackBtn();
+				if (back) await probe().tap(back);
+				return true;
+			}
+			if (st.jointAvailable && this.jointKey !== key) {
+				blog('スケジュール: 合同練習を確認する');
+				await probe().tap(st.jointBtnCenter || { x: 115, y: 457 });
+				return true;
+			}
+			if (st.auditionUnlocked && this.auditionKey !== key) {
+				blog('スケジュール: オーディションタブを確認する');
+				await probe().tap({ x: 107, y: 307 });
+				return true;
+			}
+			const fac = st.facilities.find((f) => f.slot === config.mode) || st.facilities.find((f) => f.name === FACILITY_NAMES[config.mode - 1]);
+			if (!fac) { blog('スケジュール: 施設が読めない'); return false; }
+			if (st.selectedSlot === fac.slot) {
+				this.actedKey = 'sch:' + key;
+				this.actTick = S.ticks;
+				blog('スケジュール: ' + fac.name + ' (Lv.' + fac.lv + ') を決定');
+				await probe().tap('decisionButton');
+				await sleepMs(2000); // 実行後の画面遷移 (招待が入る場合もある) を待つ
+				return true;
+			}
+			blog('スケジュール: ' + fac.name + ' を選択');
+			await probe().tap(fac.center);
+			return true;
+		}
+		/** @param {ScHaloSnapshotState} st */
+		async jointPracticeAction(st, key) {
+			// パネルを開いた週は、閉じた後にスケジュール側で再入しない
+			this.jointKey = key;
+			const spec = st.jointCards.find((c) => c.genre === config.mode);
+			if (!spec) {
+				blog('合同練習: 特化の強化練習が提示されていない → 閉じる');
+				await probe().tap({ x: 117, y: 159 });
+				return true;
+			}
+			if (spec.shortage) {
+				blog('合同練習: 特化の強化練習はアドバイス不足 → 閉じる');
+				await probe().tap({ x: 117, y: 159 });
+				return true;
+			}
+			if (!spec.isCenter) {
+				blog('合同練習: 特化カード (' + (spec.name || '') + ') を中央へ');
+				await probe().tap(spec.center);
+				return true;
+			}
+			if (this.actedKey === 'joint:' + key) {
+				if (S.ticks - this.actTick < 30) return false;
+				blog('合同練習: 決定が反映されていない → 再試行する');
+				this.actedKey = '';
+			}
+			this.actedKey = 'joint:' + key;
+			this.actTick = S.ticks;
+			blog('合同練習: ' + (spec.name || '特化の強化練習') + ' を実行');
+			await probe().tap('decisionButton');
+			await sleepMs(2000);
+			return true;
+		}
+		/** @param {ScHaloSnapshotState} st */
+		async auditionAction(st, key) {
+			// この週のオーディション確認は 1 回だけ (戻った後に再入しない)
+			this.auditionKey = key;
+			if (this.actedKey === 'sch:' + key) {
+				if (S.ticks - this.actTick < 30) return false;
+				blog('オーディション: 決定が反映されていない → 再試行する');
+				this.actedKey = '';
+			}
+			const a = st.audition;
+			if (a && a.successRate != null && a.successRate >= config.auditionMinRate) {
+				this.actedKey = 'sch:' + key;
+				this.actTick = S.ticks;
+				blog('オーディション: 中央候補の成功率 ' + a.successRate + '% → 決定');
+				await probe().tap('decisionButton');
+				await sleepMs(2000);
+				return true;
+			}
+			blog('オーディション: 中央候補の成功率 ' + (a ? a.successRate : null) + '% → レッスンへ戻る');
+			await probe().tap({ x: 117, y: 159 });
+			return true;
+		}
+		/** @param {ScHaloSnapshotState} st */
+		async liveSelectAction(st, key) {
+			const row = st.liveRows.find((r) => r.genre === config.mode) || st.liveRows[0];
+			if (!row) { blog('ライブ: 候補が読めない'); return false; }
+			if (this.actedKey === 'live:' + key) {
+				if (S.ticks - this.actTick < 30) return false;
+				blog('ライブ: 挑戦が反映されていない → 最初からやり直す');
+				this.actedKey = '';
+				this.liveStageKey = '';
+			}
+			if (this.liveStageKey !== key) {
+				// 行タップ直後は choice frame が出ないことがあるため、
+				// タップ → 数 tick 待つ → challenge の順にする (手動ランで検証済みの手順)
+				this.liveStageKey = key;
+				this.liveTapTick = S.ticks;
+				blog('ライブ: 特化 (' + GENRE_JA[config.mode] + ') の行を選択');
+				await probe().tap(row.center);
+				return true;
+			}
+			if (S.ticks - this.liveTapTick < 2) return false;
+			this.actedKey = 'live:' + key;
+			this.actTick = S.ticks;
+			blog('ライブ: 挑戦する');
+			await probe().tap(st.challengeCenter || { x: 657, y: 567 });
+			await sleepMs(2000);
+			return true;
+		}
+		/** @param {ScHaloSnapshotState} st */
+		async endingAction(st, key) {
+			const names = new Set((lastSnap && lastSnap.buttons || []).map((b) => b && b.name));
+			if (names.has('btnDecide')) {
+				blog('終了: フェスアイドル誕生画面を確定へ');
+				await probe().tap('btnDecide');
+				return true;
+			}
+			if (names.has('btnNext')) {
+				blog('終了: 評価画面を進める');
+				await probe().tap('btnNext');
+				return true;
+			}
+			return false;
+		}
+		/** @param {ScHaloSnapshotState} st */
+		async inviteAction(st, key) {
+			const buttons = (lastSnap && lastSnap.buttons) || [];
+			const hasBtn = (name) => buttons.some((b) => b && b.name === name);
+			// 初回のチュートリアルページャが重なっていたら先に閉じる
+			if (hasBtn('forwardButton') && hasBtn('closeButton')) {
+				blog('招待: チュートリアルを閉じる');
+				await probe().tap('closeButton');
+				return true;
+			}
+			const advText = texts0(lastSnap).find((t) => t.indexOf('が獲得可能') >= 0) || '';
+			const specAdv = ADVICE_JA[config.mode];
+			if (advText.indexOf(specAdv) >= 0) {
+				blog('招待: 特化アドバイス (' + specAdv + ') が獲得可能 → 勧誘する');
+				await probe().tap('inviteToTeamButton');
+				return true;
+			}
+			blog('招待: 特化アドバイスなし → 見送り');
+			await probe().tap('closeProduceInvitationButton');
+			return true;
+		}
+		/** @param {ScHaloSnapshotState} st */
+		async growthAction(st, key) {
+			const g = st.growth;
+			const back = snapBackBtn();
+			if (!g || !g.rows.length) { if (back) await probe().tap(back); return true; }
+			// 自分で割り振り (ステージング) したら「習得する」で確認ダイアログを開く
+			if (this.staged) {
+				const acq = snapButtons().find((b) => b && b.texture && b.texture.startsWith('acquire_button'));
+				if (acq && acq.center && this.acquireTries < 3) {
+					this.acquireTries++;
+					blog('成長: 習得する (確認ダイアログへ)');
+					await probe().tap(acq.center);
+					return true;
+				}
+				// 確認ダイアログが開かないままなら割り振りは無かったものとして戻る
+				this.staged = false;
+				this.acquireTries = 0;
+				if (back) await probe().tap(back);
+				return true;
+			}
+			const affordable = (row) => {
+				if (!row || !g.pts) return false;
+				return row.costs.every((c, i) => c == null || (g.pts[i] != null && g.pts[i] >= c));
+			};
+			// A の簡易配分: 特化属性だけを処理する。値 < 上限ならステータス行を max、
+			// 上限に達していたら上限行を max で上げる
+			const spec = PT_TYPES[config.mode - 1];
+			const val = g.stats ? g.stats[spec] : null;
+			const cap = g.caps ? g.caps[spec] : null;
+			const statRow = g.rows.find((r) => r.attr === spec && !r.cap);
+			const capRow = g.rows.find((r) => r.attr === spec && r.cap);
+			if (val != null && cap != null && val < cap && statRow && statRow.maxCenter && affordable(statRow)) {
+				blog('成長: ' + statRow.label + ' を最大まで割り振る (' + val + '/' + cap + ')');
+				await probe().tap(statRow.maxCenter);
+				this.staged = true;
+				return true;
+			}
+			if (val != null && cap != null && val >= cap && capRow && capRow.maxCenter && affordable(capRow)) {
+				blog('成長: ' + capRow.label + ' を最大まで上げる (' + val + '/' + cap + ')');
+				await probe().tap(capRow.maxCenter);
+				this.staged = true;
+				return true;
+			}
+			blog('成長: 特化に割り振れる pt がない → 戻る');
+			if (back) await probe().tap(back);
+			return true;
+		}
+	}
+
+	/** @type {Halo} */
+	const halo = new Halo();
+
+	// 直近スナップのボタンを引くための小さなキャッシュ (tick の snap を使う)
+	let lastSnap = null;
+	function snapButtons() { return (lastSnap && lastSnap.buttons) || []; }
+	function snapBackBtn() {
+		const bs = snapButtons().filter((x) => x && x.texture && x.texture.startsWith('back_button') && x.center);
+		const b = bs.find((x) => x.center.x < 100) || bs[0];
+		return b ? b.center : { x: 51, y: 589 };
+	}
+
+	// ------------------------------------------------------------ ループ
+
+	async function loop(gen) {
+		while (S.running && gen === S.loopGen) {
+			await sleepMs(config.pollMs);
+			if (!S.running || gen !== S.loopGen) break;
+			if (config.maxMinutes > 0 && now() - S.startedAt > config.maxMinutes * 60000) {
+				stop('時間上限 ' + config.maxMinutes + '分');
+				break;
+			}
+			try {
+				const snap = snapNow();
+				if (snap) {
+					lastSnap = snap;
+					S.ticks++;
+					await halo.tick(snap);
+				}
+			} catch (e) {
+				blog('tick エラー: ' + (e && e.message ? e.message : e));
+			}
+			hluiPublish(false);
+		}
+	}
+
+	// ------------------------------------------------------------ HLUI
+
+	function hluiApi() {
+		const h = window.__scHLUI;
+		return (h && typeof h.Tab === 'function') ? h : null;
+	}
+	let hluiTab = null;
+	function hluiInit() {
+		const h = hluiApi();
+		if (!h) return;
+		try {
+			hluiTab = h.Tab('sc-halo');
+			// 最初に state / log の 2 セクションを作る (state は publish で
+			// 中身を差し替え、log は blog が pushUi で積む)
+			hluiTab.writeUi([
+				{ section: [], id: 'state' },
+				{ section: [], id: 'log' },
+			]);
+			hluiPublish(true);
+		} catch (e) { hluiTab = null; }
+	}
+	function hluiPublish(force) {
+		if (!hluiTab) return;
+		try { if (hluiTab.state()) { hluiTab = null; return; } } catch (e) { hluiTab = null; return; }
+		if (!force && S.ticks % 5 !== 0) return;
+		const st = halo.state;
+		const last = S.log.length ? S.log[S.log.length - 1].msg : '';
+		const lines = [
+			{ text: 'sc-halo', tag: 'h2' },
+			{ text: '状態: ' + (S.running ? '実行中' : '停止') + ' / ticks ' + S.ticks + (S.stopReason ? ' / ' + S.stopReason : ''), tag: 'p', id: 'halo-status' },
+		];
+		if (st && st.season != null) lines.push({ text: 'シーズン' + st.season + (st.camp ? ' (合宿)' : '') + (st.live ? ' (ライブ)' : '') + ' / 残り' + st.weeksLeft + '週 / ファン ' + st.fans, tag: 'p', id: 'halo-produce' });
+		if (st) lines.push({ text: '画面: ' + (st.screen || '-') + ' / トラブル率 ' + (st.troubleRate != null ? st.troubleRate + '%' : '-') + ' / アドバイス ' + (st.advice ? '[' + st.advice.join(',') + ']' : '-'), tag: 'p', id: 'halo-params' });
+		lines.push({ text: '最新ログ: ' + last, tag: 'p', id: 'halo-log' });
+		try { hluiTab.writeUi(lines, 'state'); } catch (e) { /* noop */ }
+		// log セクションが長くなりすぎたら直近 300 件に切り詰める
+		try {
+			const logNode = (hluiTab.content || []).filter(function (n) { return n && n.id === 'log' && Array.isArray(n.section); })[0];
+			if (logNode && logNode.section.length > 300) hluiTab.writeUi(logNode.section.slice(-300), 'log');
+		} catch (e) { /* noop */ }
+	}
+
+	// ------------------------------------------------------------ 開始/停止
+
+	// sc-auto (okButton/nextButton 送り・コミュ送り担当) を maxMinutes 指定で起動する。
+	// 既に動いていれば、上限が短い場合にだけ延長する (auto は config.maxMinutes を毎 tick 読む)
+	function ensureAuto() {
+		const a = (typeof __scAuto !== 'undefined') ? __scAuto : null;
+		if (!a || !a.config || typeof a.start !== 'function' || typeof a.status !== 'function') return;
+		const want = config.autoMaxMinutes > 0 ? config.autoMaxMinutes : config.maxMinutes;
+		try {
+			if (!a.status().running) {
+				a.config.maxMinutes = want;
+				a.start();
+				blog('sc-auto を起動 (maxMinutes=' + want + ')');
+			} else if (a.config.maxMinutes < want) {
+				a.config.maxMinutes = want;
+				blog('sc-auto の maxMinutes を ' + want + ' に延長');
+			}
+		} catch (e) { /* noop */ }
+	}
+
+	function start(opts) {
+		if (opts && typeof opts === 'object') {
+			if (opts.mode === 1 || opts.mode === 2 || opts.mode === 3) config.mode = opts.mode;
+			if (typeof opts.maxMinutes === 'number') config.maxMinutes = opts.maxMinutes;
+		}
+		if (S.running) return status();
+		S.running = true;
+		S.startedAt = now();
+		S.ticks = 0;
+		S.stopReason = '';
+		halo.actedKey = '';
+		halo.actTick = -99;
+		hluiInit();
+		blog('sc-halo 開始 (mode=' + config.mode + ')');
+		renderBadge();
+		S.loopGen++;
+		loop(S.loopGen);
+		ensureAuto();
+		return status();
+	}
+	function stop(reason) {
+		if (!S.running) return status();
+		S.running = false;
+		S.loopGen++;
+		S.stopReason = reason || '手動停止';
+		blog('sc-halo 停止: ' + S.stopReason);
+		renderBadge();
+		hluiPublish(true);
+		return status();
+	}
+	function status() {
+		return {
+			version: VERSION,
+			running: S.running,
+			ticks: S.ticks,
+			elapsedMin: S.startedAt ? Math.round((now() - S.startedAt) / 600) / 100 : 0,
+			stopReason: S.stopReason,
+			config: Object.assign({}, config),
+			haloState: halo.state,
+			log: S.log.slice(),
+		};
+	}
+
+	// ------------------------------------------------------------ バッジ
+
+	const BADGE_ID = 'sc-halo-badge';
+	function renderBadge() {
+		try {
+			const doc = window.document;
+			if (!doc || !doc.body) return;
+			let el = doc.getElementById(BADGE_ID);
+			if (!el) {
+				el = doc.createElement('div');
+				el.id = BADGE_ID;
+				el.style.cssText = 'position:fixed;left:8px;bottom:145px;z-index:99999;background:rgba(20,20,30,.82);color:#fff;font:12px/1.5 sans-serif;padding:4px 8px;border-radius:6px;cursor:pointer;';
+				el.addEventListener('click', () => { if (S.running) stop('バッジ'); });
+				doc.body.appendChild(el);
+			}
+			el.textContent = '🌟 scHalo ' + (S.running ? '実行中 ticks=' + S.ticks + ' (クリックで停止)' : '停止中');
+		} catch (e) { /* noop */ }
+	}
+	window.document.addEventListener('keydown', (ev) => {
+		if (ev.key === 'Escape' && S.running) { stop('Esc'); return; }
+		if (ev.altKey && ev.shiftKey && (ev.key === 'H' || ev.key === 'h')) {
+			if (S.running) stop('Alt+Shift+H'); else start();
+		}
+	});
+	renderBadge();
+
+	window.__scHalo = {
+		version: VERSION,
+		config,
+		start,
+		stop,
+		status,
+		haloState: (snap) => haloState(snap || snapNow()),
+		halo,
+	};
+	if (window.__scProbe) window.__scProbe.__scHalo = window.__scHalo;
+})();

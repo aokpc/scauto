@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import readline from 'node:readline';
 import {
   PROFILE_DIR, CHROME_BIN, SNAP_PATH, SHOT_PATH, LOG_PATH,
-  PROBE_PATH, BATTLE_PATH, AUTO_PATH, WING_PATH, STEP_PATH, FES_PATH, TOOLS_PATH, NODRAW_PATH, HLUI_PATH, DB_PATH
+  PROBE_PATH, BATTLE_PATH, AUTO_PATH, WING_PATH, STEP_PATH, FES_PATH, HALO_PATH, TOOLS_PATH, NODRAW_PATH, HLUI_PATH, DB_PATH
 } from './paths.mjs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36';
@@ -18,6 +18,7 @@ let autoSrc = fs.readFileSync(AUTO_PATH, 'utf8');
 let wingSrc = fs.readFileSync(WING_PATH, 'utf8');
 let stepSrc = fs.readFileSync(STEP_PATH, 'utf8');
 let fesSrc = fs.readFileSync(FES_PATH, 'utf8');
+let haloSrc = fs.readFileSync(HALO_PATH, 'utf8');
 let toolsSrc = fs.readFileSync(TOOLS_PATH, 'utf8');
 let hluiSrc = fs.readFileSync(HLUI_PATH, 'utf8');
 
@@ -88,6 +89,7 @@ let autoInit = await ctx.addInitScript({ content: hostGuard(autoSrc) });
 let wingInit = await ctx.addInitScript({ content: hostGuard(wingSrc) });
 let stepInit = await ctx.addInitScript({ content: hostGuard(stepSrc) });
 let fesInit = await ctx.addInitScript({ content: hostGuard(fesSrc) });
+let haloInit = await ctx.addInitScript({ content: hostGuard(haloSrc) });
 let toolsInit = await ctx.addInitScript({ content: hostGuard(toolsSrc) });
 const page = ctx.pages().find((p) => p.url().includes('shinycolors')) || ctx.pages()[0] || (await ctx.newPage());
 // HLUI データ受け渡しブリッジ (フォールバック用): ページ側の
@@ -150,6 +152,7 @@ async function handle(c) {
         wing: typeof window.__scWing !== 'undefined',
         step: typeof window.__scStep !== 'undefined',
         fes: typeof window.__scFes !== 'undefined',
+        halo: typeof window.__scHalo !== 'undefined',
         tools: typeof window.__scProbe !== 'undefined' ? Object.keys(window.__scProbe.tools || {}) : [],
         pixi: typeof window.PIXI !== 'undefined',
         pixiVersion: window.PIXI?.VERSION ?? null,
@@ -268,6 +271,7 @@ async function handle(c) {
       wingSrc = fs.readFileSync(WING_PATH, 'utf8');
       stepSrc = fs.readFileSync(STEP_PATH, 'utf8');
       fesSrc = fs.readFileSync(FES_PATH, 'utf8');
+      haloSrc = fs.readFileSync(HALO_PATH, 'utf8');
       toolsSrc = fs.readFileSync(TOOLS_PATH, 'utf8');
       hluiSrc = fs.readFileSync(HLUI_PATH, 'utf8');
       try { await hluiInit?.dispose(); } catch (e) { }
@@ -276,6 +280,7 @@ async function handle(c) {
       try { await wingInit?.dispose(); } catch (e) { }
       try { await stepInit?.dispose(); } catch (e) { }
       try { await fesInit?.dispose(); } catch (e) { }
+      try { await haloInit?.dispose(); } catch (e) { }
       try { await toolsInit?.dispose(); } catch (e) { }
       hluiInit = await ctx.addInitScript({ content: hostGuard(hluiSrc) });
       battleInit = await ctx.addInitScript({ content: hostGuard(battleSrc) });
@@ -283,6 +288,7 @@ async function handle(c) {
       wingInit = await ctx.addInitScript({ content: hostGuard(wingSrc) });
       stepInit = await ctx.addInitScript({ content: hostGuard(stepSrc) });
       fesInit = await ctx.addInitScript({ content: hostGuard(fesSrc) });
+      haloInit = await ctx.addInitScript({ content: hostGuard(haloSrc) });
       toolsInit = await ctx.addInitScript({ content: hostGuard(toolsSrc) });
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
       const now = await withTimeout(page.evaluate(() => ({
@@ -294,9 +300,10 @@ async function handle(c) {
         wing: typeof window.__scWing !== 'undefined',
         step: typeof window.__scStep !== 'undefined',
         fes: typeof window.__scFes !== 'undefined',
+        halo: typeof window.__scHalo !== 'undefined',
         tools: typeof window.__scProbe !== 'undefined' ? Object.keys(window.__scProbe.tools || {}) : [],
-      })), 15000, 'reloadScripts-check').catch(() => ({ probe: false, hlui: false, battle: false, auto: false, wing: false, step: false, fes: false, tools: [] }));
-      return { scriptsReloaded: true, hluiBytes: hluiSrc.length, battleBytes: battleSrc.length, autoBytes: autoSrc.length, wingBytes: wingSrc.length, stepBytes: stepSrc.length, fesBytes: fesSrc.length, toolsBytes: toolsSrc.length, ...now };
+      })), 15000, 'reloadScripts-check').catch(() => ({ probe: false, hlui: false, battle: false, auto: false, wing: false, step: false, fes: false, halo: false, tools: [] }));
+      return { scriptsReloaded: true, hluiBytes: hluiSrc.length, battleBytes: battleSrc.length, autoBytes: autoSrc.length, wingBytes: wingSrc.length, stepBytes: stepSrc.length, fesBytes: fesSrc.length, haloBytes: haloSrc.length, toolsBytes: toolsSrc.length, ...now };
     }
     case 'hluiDeliver': {
       // server → ゲーム側 __scHLUI への配送 (値変更 / 閉じる / 状態応答)

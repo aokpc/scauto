@@ -3,6 +3,7 @@
 /// <reference path="../sc-auto.d.ts" />
 /// <reference path="../sc-step.d.ts" />
 /// <reference path="../sc-fes.d.ts" />
+/// <reference path="../sc-halo.d.ts" />
 // sc-probe.d.ts の利用サンプル兼型検証 (tsc --noEmit で確認する)
 
 __scProbe.contexts = [
@@ -127,6 +128,15 @@ const fesTickets: number | null = fst.tickets;
 __scFes.config.difficulty = 'hard';
 __scFes.start({ difficulty: 'hard', maxLoops: 5 });
 void fesStatus; void fesTickets;
+
+// ---- sc-halo.d.ts の利用サンプル ----
+const haloStatus: ScHaloStatus = __scHalo.status();
+const hst: ScHaloSnapshotState = __scHalo.haloState();
+const haloAdvice: number[] | null = hst.advice;
+const haloRate: number | null = hst.audition ? hst.audition.successRate : null;
+__scHalo.config.mode = 2;
+__scHalo.start({ mode: 2, maxMinutes: 240 });
+void haloStatus; void haloAdvice; void haloRate;
 
 void autoStatus; void fansLeft; void panelState; void tree; void weeks;
 void forgetRows;
