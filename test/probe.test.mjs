@@ -212,7 +212,7 @@ assert.ok(sandbox.__scProbe, '__scProbe が公開される');
 const badgeEl = documentStub.body.children.find((c) => c.id === 'sc-probe-badge');
 assert.ok(badgeEl, 'バッジ: sc-probe-badge が body に付く');
 assert.ok(!documentStub.body.children.some((c) => c.id === 'sc-probe-panel'), 'バッジ: 旧パネルは付かない');
-assert.equal(sandbox.__scProbe.version, '0.14.4', 'version 0.14.4');
+assert.equal(sandbox.__scProbe.version, '0.15.0', 'version 0.15.0');
 
 // PIXI 本体が後から window に代入される (defineProperty トラップが発火する)
 sandbox.__mockPixi = mockPixi;

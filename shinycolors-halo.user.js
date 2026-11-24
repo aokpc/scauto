@@ -400,6 +400,9 @@
 			this.audScan = 0;
 			this.inviteKey = '';
 			this.inviteTick = -99;
+			this.inviteScrollTick = -99;
+			this.inviteScrollKey = '';
+			this.inviteScrollCount = 0;
 			/** @type {Set<number>} */
 			this.inviteDone = new Set();
 			this.liveStageKey = '';
@@ -855,6 +858,24 @@
 				return true;
 			}
 			if (!next.selected) {
+				// 候補列は横スクロールで、左端 (x≈330) に来た候補はタップが
+				// ボタンに届かない (2026-11-25 実機検証: x≤350 は無反応、
+				// x=412 は可。ラン2で めぐる が2週連続で取りこぼされた原因)。
+				// タップ可能域 [430, 1000] の外にいる候補は、先にスワイプで
+				// 域内へ寄せてからタップする
+				if ((next.center.x < 430 || next.center.x > 1000) && probe().swipe) {
+					const skey = key + ':' + next.chara;
+					if (this.inviteScrollKey !== skey) { this.inviteScrollKey = skey; this.inviteScrollCount = 0; }
+					if (this.inviteScrollCount < 4) {
+						if (S.ticks - this.inviteScrollTick < 5) return true; // スワイプの着地待ち
+						this.inviteScrollTick = S.ticks;
+						this.inviteScrollCount++;
+						const targetX = next.center.x < 430 ? 520 : 880;
+						blog('招待: 候補 (キャラ ' + next.chara + ') をスワイプで移動 (x=' + Math.round(next.center.x) + ' → 目標 ' + targetX + ')');
+						await probe().swipe({ x: 700, y: 541 }, { x: 700 + (targetX - next.center.x), y: 541 }, { durationMs: 350 });
+						return true;
+					}
+				}
 				if (this.inviteKey === 'sel:' + key + ':' + next.chara) {
 					if (S.ticks - this.inviteTick === 15) {
 						// 画面遷移直後はタップが飲まれることがある (実機: 灯織を取りこぼした)

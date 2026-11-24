@@ -18,6 +18,7 @@ function makeWorld() {
   const world = {
     snap: { images: [], texts: [], buttons: [] },
     taps: [],
+    swipes: [],
     timers: [],
   };
   const sandbox = {
@@ -29,6 +30,10 @@ function makeWorld() {
       snapshot: () => world.snap,
       tap: (target) => {
         world.taps.push(typeof target === 'string' ? target : { x: target.x, y: target.y });
+        return Promise.resolve({ changed: true });
+      },
+      swipe: (from, to) => {
+        world.swipes.push({ from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y } });
         return Promise.resolve({ changed: true });
       },
     },
@@ -531,6 +536,27 @@ test('O: spec2000 の総合は効率100%の週だけ撃つ (58%は見送り)', a
   await ticks(w2, j100, 1);
   assert.deepEqual(w2.taps, ['decisionButton']);
   w2.halo.stop();
+});
+
+test('Q: 左端 (x<430) の候補はスワイプで域内へ寄せてからタップする', async () => {
+  const F = (n, x) => IMG('images/content/characters/character_profile_footer/' + n + '.png', x, 541);
+  const base = (footers) => ({
+    scene: { path: '/produce' },
+    images: [IMG('produce_invitation_team_base.png'), ...footers,
+      IMG('character_profile_select_frame.png', 731, 539)], // 選択は 008 のまま
+    texts: [T('幽谷 霧子（ゆうこく きりこ）', 617, 133), T('「ダンスアドバイス」が獲得可能', 728, 202)],
+    buttons: [BTN('inviteToTeamButton', 861, 446), BTN('closeProduceInvitationButton', 597, 446)],
+  });
+  const w = makeWorld();
+  w.halo.start({ mode: 2, spec2000: true });
+  // めぐる (003) が左端 x=330 にいる: タップせずスワイプで右へ寄せる
+  await ticks(w, base([F('003', 330), F('008', 732)]), 3);
+  assert.deepEqual(w.taps, []);
+  assert.deepEqual(w.swipes, [{ from: { x: 700, y: 541 }, to: { x: 890, y: 541 } }]); // 520-330=+190
+  // スワイプで x=520 へ移動した想定: 着地待ち (5tick) を過ぎたら通常タップ
+  await ticks(w, base([F('003', 520), F('008', 732)]), 8);
+  assert.deepEqual(w.taps, [{ x: 520, y: 541 }]);
+  w.halo.stop();
 });
 
 test('P: 招待の候補選択は15tickで再タップし、30tickで諦めて次へ進む', async () => {

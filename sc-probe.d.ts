@@ -197,6 +197,27 @@ interface ScTapReport {
   textsAfter: string[];
 }
 
+interface ScSwipeOptions {
+  /** スワイプにかける時間 ms (既定 350) */
+  durationMs?: number;
+  /** 移動の分割数 (既定 14) */
+  steps?: number;
+  /** 終端後の反応判定までの待ち ms (既定 300) */
+  wait?: number;
+}
+
+interface ScSwipeReport {
+  from: ScPoint;
+  to: ScPoint;
+  durationMs: number;
+  steps: number;
+  hrefBefore: string;
+  hrefAfter: string;
+  /** 画面が変化したか (判定不能なら null) */
+  changed: boolean | null;
+  textsAfter: string[];
+}
+
 // ------------------------------------------------------------ シーケンサ
 
 /**
@@ -445,6 +466,10 @@ interface ScProbe {
   // tap 実験 (手動)。対象はボタン名 / id / "path:<パス>" /
   // "名前 path:<パス>"、または論理座標 {x, y}
   tap(target: string | ScPoint, opts?: ScTapOptions): Promise<ScTapReport>;
+
+  // スワイプ (手動)。論理座標 from → to をドラッグ移動する
+  // (横スクロールのリスト等、ドラッグでスクロールする UI 用)
+  swipe(from: ScPoint, to: ScPoint, opts?: ScSwipeOptions): Promise<ScSwipeReport>;
 
   // シーケンサ
   run(flow: ScFlow | string, opts?: ScRunOptions): Promise<ScRunResult>;

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ShinyColors Pixi Probe (Phase 0, read-only)
 // @namespace    https://shinycolors.enza.fun/probe
-// @version      0.14.4
+// @version      0.15.0
 // @description  シャニマス (enza-game.js / PixiJS) の描画構造を調査・操作するプローブ。Phase 4: rAF ゲートによるフリーズ/フレームステップ/スローモーション＋タイマーゲート。
 // @author       Muse (for Keisuke)
 // @match        https://shinycolors.enza.fun/*
@@ -53,7 +53,7 @@
 	if (typeof window === 'undefined') return;
 	if (window.__scProbe) return; // 二重インストール防止
 
-	const VERSION = '0.14.4';
+	const VERSION = '0.15.0';
 	const NATIVE_DATE = Date; // 包摂前のネイティブ Date (プローブ内部用)
 	const PREFIX = '[sc-probe]';
 
@@ -1695,6 +1695,94 @@
 		});
 	}
 
+	// スワイプ: 論理座標 from → to を durationMs かけて steps 分割で移動する。
+	// ドラッグでスクロールする UI (横スクロールのリスト等) 用。pointer /
+	// mouse / touch の3系統を tap と同じ流儀で送る (down → move×steps → up)。
+	// click は送らない (スワイプの終端で tap 扱いにならないように)。
+	function swipe(from, to, opts) {
+		opts = opts || {};
+		const durationMs = opts.durationMs || 350;
+		const steps = Math.max(2, opts.steps || 14);
+		if (!from || typeof from.x !== 'number' || typeof from.y !== 'number' ||
+			!to || typeof to.x !== 'number' || typeof to.y !== 'number') {
+			return Promise.reject(new Error('from / to は {x, y} の論理座標で指定してください'));
+		}
+		const snap = snapshotNow();
+		if (!snap) return Promise.reject(new Error('stage 未捕捉 (render フック待ち)'));
+		const canvas = findGameCanvas();
+		if (!canvas) return Promise.reject(new Error('ゲーム canvas が特定できない'));
+		const rect = canvas.getBoundingClientRect();
+		const rectLeft = rect.left !== undefined ? rect.left : rect.x;
+		const rectTop = rect.top !== undefined ? rect.top : rect.y;
+		function client(lx, ly) {
+			return {
+				x: rectLeft + lx * (rect.width / canvas.width),
+				y: rectTop + ly * (rect.height / canvas.height)
+			};
+		}
+		function fireAll(type, lx, ly, down) {
+			const c = client(lx, ly);
+			const base = {
+				bubbles: true, cancelable: true, composed: true, view: window,
+				clientX: c.x, clientY: c.y, screenX: c.x, screenY: c.y, button: 0
+			};
+			try {
+				fireOn(canvas, new PointerEvent(type, Object.assign({}, base,
+					{ pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons: down ? 1 : 0 })));
+			} catch (e) { pushError('swipe:pointer', e); }
+			const mtype = type.replace('pointer', 'mouse');
+			try {
+				fireOn(canvas, new MouseEvent(mtype, Object.assign({}, base, { buttons: down ? 1 : 0 })));
+			} catch (e) { pushError('swipe:mouse', e); }
+			try {
+				const t = new Touch({
+					identifier: 1, target: canvas, clientX: c.x,
+					clientY: c.y, screenX: c.x, screenY: c.y, pageX: c.x, pageY: c.y
+				});
+				const ttype = type === 'pointerdown' ? 'touchstart'
+					: type === 'pointerup' ? 'touchend' : 'touchmove';
+				const isEnd = ttype === 'touchend';
+				fireOn(canvas, new TouchEvent(ttype, {
+					bubbles: true, cancelable: true, composed: true, view: window,
+					touches: isEnd ? [] : [t], targetTouches: isEnd ? [] : [t], changedTouches: [t]
+				}));
+			} catch (e) { pushError('swipe:touch', e); }
+		}
+		const before = { href: location.href, sig: snapSig(snap) };
+		log('swipe experiment:', '(' + from.x + ',' + from.y + ') -> (' + to.x + ',' + to.y + ')',
+			'durationMs=' + durationMs, 'steps=' + steps);
+		fireAll('pointerdown', from.x, from.y, true);
+		return new Promise(function (resolve) {
+			let i = 0;
+			(function next() {
+				i++;
+				const t = i / steps;
+				const lx = from.x + (to.x - from.x) * t;
+				const ly = from.y + (to.y - from.y) * t;
+				if (i < steps) {
+					fireAll('pointermove', lx, ly, true);
+					setTimeout(next, durationMs / steps);
+					return;
+				}
+				fireAll('pointermove', to.x, to.y, true);
+				fireAll('pointerup', to.x, to.y, false);
+				setTimeout(function () {
+					let after = null;
+					try { after = snapshotNow(); } catch (e) { pushError('swipe:after', e); }
+					const rep = {
+						from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y },
+						durationMs: durationMs, steps: steps,
+						hrefBefore: before.href, hrefAfter: location.href,
+						changed: after ? (before.href !== location.href || before.sig !== snapSig(after)) : null,
+						textsAfter: after ? after.texts.slice(0, 10).map(function (tx) { return tx.text; }) : []
+					};
+					log('swipe result:', JSON.stringify(rep));
+					resolve(rep);
+				}, opts.wait || 300);
+			})();
+		});
+	}
+
 	// ------------------------------------------------ Phase 3: シーケンサ
 	// ステップ仕様 (JSON 配列):
 	//   {tap: 'ボタン名'}        出現を待って中心を pointer tap
@@ -2348,6 +2436,7 @@
 		snapshotWithTree: snapshotWithTree,
 		downloadSnapshot: downloadSnapshot,
 		tap: tap,
+		swipe: swipe,
 		run: run,
 		stop: stopSeq,
 		flows: state.flows,
