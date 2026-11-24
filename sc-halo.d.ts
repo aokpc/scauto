@@ -16,6 +16,12 @@ interface ScHaloConfig {
   troubleRest: number;
   /** オーディションを受ける最低成功率 (%) */
   auditionMinRate: number;
+  /** 特化2000 目標 (B) ロジックを使うか */
+  spec2000: boolean;
+  /** spec2000: 特化属性の目標値 (値・上限とも) */
+  specTarget: number;
+  /** spec2000: 総合能力強化練習の解放条件 (他ジャンルの目標値) */
+  unlockTarget: number;
 }
 
 interface ScHaloLogEntry {

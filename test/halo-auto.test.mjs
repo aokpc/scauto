@@ -397,3 +397,55 @@ test('J: ライブ挑戦確認ポップアップ (リスト無し) では produc
   assert.deepEqual(w.taps, [{ x: 657, y: 566 }, { x: 568, y: 566 }]);
   w.halo.stop();
 });
+
+test('K: spec2000 (招待はジャンル系で勧誘 / 成長は上限を plus で / 合同練習は総合優先 / オデは走査)', async () => {
+  // K1: 招待 — 特化でないジャンル系アドバイスでも勧誘し、ジャンル系が無ければ見送る
+  const w = makeWorld();
+  w.halo.start({ mode: 2, spec2000: true });
+  await ticks(w, inviteSnap('「ボーカルアドバイス」「メンタルアドバイス」「ひらめきアドバイス」「お仕事アドバイス」が獲得可能'), 1);
+  assert.deepEqual(w.taps, ['inviteToTeamButton']); // 目標A では見送る候補を勧誘する
+  w.halo.stop();
+  const w1 = makeWorld();
+  w1.halo.start({ mode: 2, spec2000: true });
+  await ticks(w1, inviteSnap('「メンタルアドバイス」「お仕事アドバイス」が獲得可能'), 1);
+  assert.deepEqual(w1.taps, ['closeProduceInvitationButton']);
+  w1.halo.stop();
+
+  // K2: 成長 — 特化が上限到達なら上限行を plus で最大 +100 上げる (max は使わない)
+  const w2 = makeWorld();
+  w2.halo.start({ mode: 2, spec2000: true });
+  const g = growthSnap([0, 100, 0, 0, 0]);
+  g.texts = g.texts.map((t) => (t.center.x === 347 && t.center.y === 578 ? T('500', 347, 578) : t)); // Dance 値 500 = 上限 500
+  await ticks(w2, g, 1);
+  assert.deepEqual(w2.taps, Array.from({ length: 10 }, () => ({ x: 992, y: 322 })));
+  await ticks(w2, g, 1); // 習得する
+  assert.equal(w2.taps[w2.taps.length - 1].x, 1046);
+  w2.halo.stop();
+
+  // K3: 合同練習 — 総合能力強化練習 (中央・不足なし) を特化より優先して実行
+  const w3 = makeWorld();
+  w3.halo.start({ mode: 2, spec2000: true });
+  const j = jointSnap(false);
+  j.texts = [T('歌唱力強化\n練習', 415, 255), T('総合能力強化\n練習', 686, 223), T('安定感強化\n練習', 973, 255)];
+  await ticks(w3, j, 1);
+  assert.deepEqual(w3.taps, ['decisionButton']);
+  w3.halo.stop();
+  // K3b: 総合が不足なら特化の強化練習へ (中央でなければ寄せる)
+  const w3b = makeWorld();
+  w3b.halo.start({ mode: 2, spec2000: true });
+  const jb = jointSnap(false);
+  jb.texts = [T('歌唱力強化\n練習', 415, 255), T('総合能力強化\n練習', 686, 223), T('安定感強化\n練習', 973, 255)];
+  jb.images = [IMG('joint_practice_carousel_base.png'), IMG('joint_practice_carousel_lesson_card_shortage_label.png', 683, 412)];
+  await ticks(w3b, jb, 1);
+  assert.deepEqual(w3b.taps, [{ x: 970, y: 321 }]);
+  w3b.halo.stop();
+
+  // K4: オーディション — 中央が低ければ走査して受けられる候補を探す
+  const w4 = makeWorld();
+  w4.halo.start({ mode: 2, spec2000: true });
+  await ticks(w4, auditionSnap(30), 1);
+  assert.deepEqual(w4.taps, [{ x: 1078, y: 321 }]); // arrowNext
+  await ticks(w4, auditionSnap(100), 1);
+  assert.deepEqual(w4.taps, [{ x: 1078, y: 321 }, 'decisionButton']);
+  w4.halo.stop();
+});

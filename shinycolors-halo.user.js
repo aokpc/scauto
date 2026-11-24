@@ -41,6 +41,9 @@
 		mode: 2, // 1=Vocal / 2=Dance / 3=Visual (特化属性)
 		troubleRest: 8, // トラブル率がこれを超えたら休む (%)
 		auditionMinRate: 80, // オーディションを受ける最低成功率 (%)
+		spec2000: false, // 特化2000 目標 (B) ロジックを使うか
+		specTarget: 2000, // spec2000: 特化属性の目標値 (値・上限とも)
+		unlockTarget: 1000, // spec2000: 総合能力強化練習の解放条件 (他ジャンルの目標値)
 	};
 
 	/** @type {ScHaloState} */
@@ -89,6 +92,8 @@
 	const PT_TYPES = ['vocal', 'dance', 'visual', 'mental', 'unity']; // 歌唱力/安定感/表現力/集中力/団結力
 	const GENRE_JA = { 1: 'ボーカル', 2: 'ダンス', 3: 'ビジュアル' };
 	const ADVICE_JA = { 1: 'ボーカルアドバイス', 2: 'ダンスアドバイス', 3: 'ビジュアルアドバイス' };
+	// 総合向きアイドルの姓 (勧誘画面の名前表記は「姓 名（ふりがな）」のため姓で照合する)
+	const SOGO_FAMILY = ['白瀬', '杜野', '黛', '七草', '郁田'];
 	const PRACTICE_GENRE = { '歌唱力': 1, '安定感': 2, '表現力': 3 }; // 合同練習の強化練習名 → ジャンル
 	const num = (t) => {
 		if (t == null) return null;
@@ -230,6 +235,7 @@
 					const m = /(歌唱力|安定感|表現力)強化/.exec(t.text || '');
 					if (m) { name = t.text.replace(/\s+/g, ''); genre = PRACTICE_GENRE[m[1]]; break; }
 					if (/効率相談/.test(t.text || '')) { name = t.text.replace(/\s+/g, ''); }
+					if (/総合/.test(t.text || '')) { name = t.text.replace(/\s+/g, ''); break; }
 				}
 				if (genre == null && !name) {
 					// 名前が読めたカード (強化練習 / 効率相談) は名前で確定。
@@ -370,6 +376,7 @@
 			this.acquireTries = 0;
 			this.jointKey = '';
 			this.auditionKey = '';
+			this.audScan = 0;
 			this.inviteKey = '';
 			this.inviteTick = -99;
 			this.liveStageKey = '';
@@ -490,6 +497,7 @@
 				return true;
 			}
 			if (st.screen !== 'invite') this.inviteKey = '';
+			if (st.screen !== 'audition') this.audScan = 0;
 			if (st.screen === 'home') return this.homeAction(st, key);
 			if (st.screen === 'schedule') return this.scheduleAction(st, key);
 			if (st.screen === 'jointPractice') return this.jointPracticeAction(st, key);
@@ -574,6 +582,34 @@
 		async jointPracticeAction(st, key) {
 			// パネルを開いた週は、閉じた後にスケジュール側で再入しない
 			this.jointKey = key;
+			if (config.spec2000) {
+				// 目標B: 総合能力強化練習 (+300) > 特化の効率相談 (+300・上限+100) > 特化の強化練習
+				const pick =
+					st.jointCards.find((c) => c.name === '総合能力強化練習' && !c.shortage) ||
+					st.jointCards.find((c) => c.genre === config.mode && c.name && c.name.indexOf('効率相談') >= 0 && !c.shortage) ||
+					st.jointCards.find((c) => c.genre === config.mode && !c.shortage);
+				if (!pick) {
+					blog('合同練習[2000]: 実行できるカードがない → 閉じる');
+					await probe().tap({ x: 117, y: 159 });
+					return true;
+				}
+				if (!pick.isCenter) {
+					blog('合同練習[2000]: ' + (pick.name || '特化カード') + ' を中央へ');
+					await probe().tap(pick.center);
+					return true;
+				}
+				if (this.actedKey === 'joint:' + key) {
+					if (S.ticks - this.actTick < 30) return false;
+					blog('合同練習[2000]: 決定が反映されていない → 再試行する');
+					this.actedKey = '';
+				}
+				this.actedKey = 'joint:' + key;
+				this.actTick = S.ticks;
+				blog('合同練習[2000]: ' + (pick.name || '特化の強化練習') + ' を実行');
+				await probe().tap('decisionButton');
+				await sleepMs(2000);
+				return true;
+			}
 			const spec = st.jointCards.find((c) => c.genre === config.mode);
 			if (!spec) {
 				blog('合同練習: 特化の強化練習が提示されていない → 閉じる');
@@ -613,12 +649,23 @@
 			}
 			const a = st.audition;
 			if (a && a.successRate != null && a.successRate >= config.auditionMinRate) {
+				this.audScan = 0;
 				this.actedKey = 'sch:' + key;
 				this.actTick = S.ticks;
 				blog('オーディション: 中央候補の成功率 ' + a.successRate + '% → 決定');
 				await probe().tap('decisionButton');
 				await sleepMs(2000);
 				return true;
+			}
+			if (config.spec2000 && this.audScan < 5) {
+				// 目標B: 中央が低くても他の候補に受けられるものがないか走査する
+				const nx = (lastSnap && lastSnap.buttons || []).find((b) => b && b.name === 'arrowNext');
+				if (nx && nx.center) {
+					this.audScan++;
+					blog('オーディション[2000]: 中央候補の成功率 ' + (a ? a.successRate : null) + '% → 次の候補へ (' + this.audScan + ')');
+					await probe().tap(nx.center);
+					return true;
+				}
 			}
 			blog('オーディション: 中央候補の成功率 ' + (a ? a.successRate : null) + '% → レッスンへ戻る');
 			await probe().tap({ x: 117, y: 159 });
@@ -715,6 +762,19 @@
 			const specAdv = ADVICE_JA[config.mode];
 			this.inviteKey = key;
 			this.inviteTick = S.ticks;
+			if (config.spec2000) {
+				// 目標B: アドバイス収入が生命線。ジャンル系アドバイスを持つ候補と
+				// 総合向きの5人は勧誘し、それ以外は見送る
+				const sogo = texts0(lastSnap).some((t) => SOGO_FAMILY.some((n) => t.indexOf(n) >= 0));
+				if (/(ボーカル|ダンス|ビジュアル)アドバイス/.test(advText) || sogo) {
+					blog('招待[2000]: アドバイス確保のため勧誘する' + (sogo ? ' (総合向き)' : ''));
+					await probe().tap('inviteToTeamButton');
+					return true;
+				}
+				blog('招待[2000]: ジャンル系アドバイスなし → 見送り');
+				await probe().tap('closeProduceInvitationButton');
+				return true;
+			}
 			if (advText.indexOf(specAdv) >= 0) {
 				blog('招待: 特化アドバイス (' + specAdv + ') が獲得可能 → 勧誘する');
 				await probe().tap('inviteToTeamButton');
@@ -748,6 +808,40 @@
 				if (!row || !g.pts) return false;
 				return row.costs.every((c, i) => c == null || (g.pts[i] != null && g.pts[i] >= c));
 			};
+			if (config.spec2000) {
+				// 目標B: 特化 2000 / 他ジャンル 1000 (総合解放) / メンタル 500 を、
+				// 値と上限が乖離しないようロックステップで上げる (sc-step と同方式)。
+				// 値 < 上限ならステータス行を max、上限が目標未満なら上限行を plus で
+				// 最大 +100/回 (上限行の max は pt を浪費するため使わない)
+				const specAttr = PT_TYPES[config.mode - 1];
+				const targets = { mental: 500 };
+				targets[specAttr] = config.specTarget;
+				for (const a2 of PT_TYPES.slice(0, 3)) if (a2 !== specAttr) targets[a2] = config.unlockTarget;
+				const order = [specAttr].concat(PT_TYPES.slice(0, 3).filter((a2) => a2 !== specAttr)).concat(['mental']);
+				for (const attr of order) {
+					const val = g.stats ? g.stats[attr] : null;
+					const cap = g.caps ? g.caps[attr] : null;
+					if (val == null || cap == null || val >= targets[attr]) continue;
+					const statRow = g.rows.find((r) => r.attr === attr && !r.cap);
+					const capRow = g.rows.find((r) => r.attr === attr && r.cap);
+					if (val < cap && statRow && statRow.maxCenter && affordable(statRow)) {
+						blog('成長[2000]: ' + statRow.label + ' を最大まで割り振る (' + val + '/' + cap + ' → 目標 ' + targets[attr] + ')');
+						await probe().tap(statRow.maxCenter);
+						this.staged = true;
+						return true;
+					}
+					if (val >= cap && cap < targets[attr] && capRow && capRow.plusCenter && affordable(capRow)) {
+						const taps = Math.min(10, Math.ceil((targets[attr] - cap) / 10));
+						blog('成長[2000]: ' + capRow.label + ' を +' + (taps * 10) + ' 上げる (' + val + '/' + cap + ' → 目標 ' + targets[attr] + ')');
+						for (let i = 0; i < taps; i++) { await probe().tap(capRow.plusCenter); await sleepMs(120); }
+						this.staged = true;
+						return true;
+					}
+				}
+				blog('成長[2000]: 割り振れる pt がない / 全て目標到達 → 戻る');
+				if (back) await probe().tap(back);
+				return true;
+			}
 			// A の簡易配分: 特化属性だけを処理する。値 < 上限ならステータス行を max、
 			// 上限に達していたら上限行を max で上げる
 			const spec = PT_TYPES[config.mode - 1];
@@ -875,6 +969,7 @@
 		if (opts && typeof opts === 'object') {
 			if (opts.mode === 1 || opts.mode === 2 || opts.mode === 3) config.mode = opts.mode;
 			if (typeof opts.maxMinutes === 'number') config.maxMinutes = opts.maxMinutes;
+			if (typeof opts.spec2000 === 'boolean') config.spec2000 = opts.spec2000;
 		}
 		if (S.running) return status();
 		S.running = true;
@@ -884,7 +979,7 @@
 		halo.actedKey = '';
 		halo.actTick = -99;
 		hluiInit();
-		blog('sc-halo 開始 (mode=' + config.mode + ')');
+		blog('sc-halo 開始 (mode=' + config.mode + (config.spec2000 ? ', spec2000' : '') + ')');
 		renderBadge();
 		S.loopGen++;
 		loop(S.loopGen);
