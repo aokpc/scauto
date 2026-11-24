@@ -1568,6 +1568,42 @@ assert.ok(taps.some((t) => t.x === 62.5 && t.y === 229), 'V: 次のターンで�
 sandbox.__scBattle.config.gamemode = 0;
 console.log('ok V: 打てる札が決まらなくても止まらない');
 
+// X. 増加幅が負のままなら詳細読みを中止し、調査用に 1回目/2回目の
+//    プレビュー (cur/pv/inc) をデバッグログへ残す (フェス2ターン目以降の不具合調査)
+{
+  sandbox.__scBattle.config.gamemode = 1;
+  sandbox.__scBattle.config.cardDetail = true;
+  sandbox.__scBattle.config.stats = { vo: 100, da: 500, vi: 100 };
+  sandbox.__scBattle.config.trend = null;
+  util.mode = 2;
+  const detailsX = [
+    { name: 'ボーカルアピール', effect: 'Vocal1倍アピール', status: '100' },
+    { name: 'ダンスアピール', effect: 'Dance1倍アピール', status: '500' },
+    { name: 'ビジュアルアピール', effect: 'Visual1倍アピール', status: '100' },
+  ];
+  const incX = [[-5, 3, 3], [5, 5, 5], [5, 5, 5]]; // 1枚目だけ Vo が負
+  sandbox.__scProbe.snapshotWithTree = fesDetailSnap(detailsX, incX);
+  sandbox.__scProbe.snapshot = fesDetailSnap(detailsX, incX);
+  taps.length = 0; runCalls.length = 0;
+  util.lastfail = Date.now() - 2000;
+  await drive(util.run1turn({
+    images: ICONS,
+    tree: buildTreeFesCards(['active_skills/icon/10001.png', 'active_skills/icon/10002.png', 'active_skills/icon/10003.png']),
+  }));
+  const logs = sandbox.__scBattle.status().log.map((l) => l.msg);
+  assert.ok(logs.some((m) => m.includes('増加幅が負のままのため、詳細読みを中止する')), 'X: 中止がログに残る');
+  const dbg = logs.find((m) => m.includes('札詳細デバッグ') && m.includes('gamemode 1'));
+  assert.ok(dbg, 'X: このシナリオ (gamemode 1) のデバッグログが出る');
+  assert.ok(dbg.includes('1枚目 ボーカルアピール') && dbg.includes('対象 2'), 'X: 文脈 (札/対象) が入る: ' + dbg);
+  assert.ok(dbg.includes('1回目 Vo:cur10/pv5/inc-5 Da:cur10/pv13/inc3') && dbg.includes('2回目 Vo:cur10/pv5/inc-5'), 'X: 1回目/2回目の cur/pv/inc が入る: ' + dbg);
+  assert.ok(taps.some((t) => t.x === 62.5 && t.y === 229), 'X: 中止後はフォールバックで審査員2を叩く');
+  sandbox.__scBattle.config.cardDetail = false;
+  sandbox.__scBattle.config.stats = null;
+  sandbox.__scProbe.snapshot = keepSnap;
+  sandbox.__scProbe.snapshotWithTree = keepSnapTree;
+  console.log('ok X: 増加幅が負の中止にデバッグログ (cur/pv/inc)');
+}
+
 // W. ポーズ画面 (デッキ一覧) が開いていたら resumeButton で閉じて継続する
 //    (実機スナップショット test/fixtures/fes-pause-deck.json で検証)
 {

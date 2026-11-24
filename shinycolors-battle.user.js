@@ -656,6 +656,15 @@
 				const m = /active_skills\/icon\/1000(\d)\.png/.exec(texOf(e) || '');
 				return m ? parseInt(m[1], 10) : null;
 			};
+			// 調査用: ゲージプレビューの読み (cur/pv/inc) を1行に整形する
+			const pvDump = function (list) {
+				if (!list) return 'null';
+				return list.map(function (p, i) {
+					return ['Vo', 'Da', 'Vi'][i] + ':' + (p
+						? 'cur' + p.cur + '/pv' + p.preview + '/inc' + p.increase
+						: '-');
+				}).join(' ');
+			};
 			let skill = null;
 			let tapped = false;
 			let laJudge = null; // LA 判定で決まった審査員 (通常は null = プラン対象)
@@ -688,10 +697,18 @@
 					// 表示のまま) なら少し待って読み直し、それでも負なら
 					// この読みは壊れているのでフォールバックに倒す
 					if (pv && pv.some(function (p) { return p && p.increase < 0; })) {
+						const pvFirst = pv;
 						await sleep(300);
 						pv = this.gaugePreviews(snapNow());
 						if (pv && pv.some(function (p) { return p && p.increase < 0; })) {
 							blog('札詳細: 増加幅が負のままのため、詳細読みを中止する');
+							// 調査用: どの審査員がどれだけ負か、1回目と
+							// 2回目で変わるか (前の表示の残りか、実減少か、
+							// レイヤーの取り違えか) を切り分ける材料を残す
+							blog('札詳細デバッグ: ' + (reads.length + 1) + '枚目 ' +
+								(d.name || '?') + ' / gamemode ' + config.gamemode +
+								' / turn ' + this.state.turn + ' / 対象 ' + target +
+								' / 1回目 ' + pvDump(pvFirst) + ' / 2回目 ' + pvDump(pv));
 							allRead = false; break;
 						}
 					}
