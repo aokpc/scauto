@@ -98,10 +98,12 @@
 	 * @returns {ScTreeNode}
 	 */
 	function treePath(tree, path) {
+		// 辿れない場合は null を返す (例外にしない)。遷移中やスキル詳細を
+		// 開いた直後はツリーの形が変わり、末端の子が無いことがある
 		path.split("/").slice(1).forEach(e => {
-			tree = tree.children[e]
+			tree = tree && tree.children ? tree.children[e] : null;
 		})
-		return tree;
+		return tree || null;
 	}
 
 	// テンプレート解決 ({i} → 審査員インデックス 0〜2)
@@ -364,7 +366,14 @@
 				this.lastfail = Date.now();
 				return;
 			}
-			if (!treePath(snap.tree, currentPaths().skillLayer).visible) {
+			const skillLayerNode = treePath(snap.tree, currentPaths().skillLayer);
+			if (!skillLayerNode || !skillLayerNode.visible) {
+				// レイヤー自体が無い (詳細を開いた直後などツリー再構成中)
+				// 場合は、例外で tick を殺さず遷移中として見送る。以前は
+				// undefined.visible で毎 tick 落ちて固まっていた
+				if (!skillLayerNode && Date.now() - this.lastfail > 5000) {
+					blog('スキルレイヤーがツリーに無い (gamemode ' + config.gamemode + ') ため見送る');
+				}
 				this.lastfail = Date.now();
 				return;
 			}
@@ -380,8 +389,10 @@
 				// 時点のスナップで進める
 				if (this.overlayBlockingShown(snap)) {
 					const fresh = await this.waitOverlayEnd();
+					const freshLayer = fresh && fresh.tree
+						? treePath(fresh.tree, currentPaths().skillLayer) : null;
 					if (!fresh || !fresh.images.find(e => e.file.startsWith("active_skills/icon/100")) ||
-						!treePath(fresh.tree, currentPaths().skillLayer).visible) {
+						!freshLayer || !freshLayer.visible) {
 						this.lastfail = Date.now();
 						this.run1turn.locked = false;
 						blog('演出の終了を確認できず、このターンは見送る');
@@ -391,7 +402,9 @@
 				}
 				for (let ji = 0; ji < 3; ji++) {
 					const gauge = treePath(snap.tree, pathOf(currentPaths().judgeGauge, ji));
-					this.state.judge[ji + 1].interesting = gauge.bounds.x > 0 ? gauge.bounds.width : 100
+					if (gauge && gauge.bounds) {
+						this.state.judge[ji + 1].interesting = gauge.bounds.x > 0 ? gauge.bounds.width : 100
+					}
 				}
 				this.state.turn++;
 				if (config.gamemode === 1) {

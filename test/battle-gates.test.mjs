@@ -1682,6 +1682,38 @@ console.log('ok V: 打てる札が決まらなくても止まらない');
   console.log('ok W: ポーズ画面は閉じて継続 (フェス実機スナップショット)');
 }
 
+// X. スキルレイヤーがツリーに無い (詳細を開いた直後などの再構成中) 場合、
+//    例外 (undefined の .visible) で落ちずに見送る (lastfail が立つ)。
+//    以前は run1turn の入口ゲートで毎 tick 落ちて固まっていた
+{
+  sandbox.__scBattle.config.gamemode = 0;
+  sandbox.__scBattle.config.memory = 'la';
+  const broken = buildTree(true);
+  broken.children[0].children[0].children.pop(); // skillLayer (/0/0/8) を欠落させる
+  taps.length = 0; runCalls.length = 0;
+  util.lastfail = 0;
+  let threw = null;
+  try {
+    await drive(util.run1turn({ images: ICONS, tree: broken }));
+  } catch (e) { threw = e; }
+  assert.equal(threw, null, 'X: 例外を投げない');
+  assert.equal(taps.length, 0, 'X: タップしない');
+  assert.ok(util.lastfail > 0, 'X: lastfail が立つ');
+  // fes 側 (skillLayer /0/0/9) も同様
+  sandbox.__scBattle.config.gamemode = 1;
+  const brokenFes = buildTreeFes(true);
+  brokenFes.children[0].children[0].children.pop();
+  util.lastfail = 0;
+  threw = null;
+  try {
+    await drive(util.run1turn({ images: ICONS, tree: brokenFes }));
+  } catch (e) { threw = e; }
+  assert.equal(threw, null, 'X: fes でも例外を投げない');
+  assert.ok(util.lastfail > 0, 'X: fes でも lastfail が立つ');
+  sandbox.__scBattle.config.gamemode = 0;
+  console.log('ok X: スキルレイヤー欠落時は例外でなく見送る');
+}
+
 // HLUI: 最初に state / log の 2 セクション。state は publish で差し替え、log は blog が積む
 {
   if (sandbox.__scBattle.status().running) sandbox.__scBattle.stop();
