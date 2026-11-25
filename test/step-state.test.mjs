@@ -71,7 +71,7 @@ test('audition: ジャンル・成功率が読める', () => {
   assert.equal(s.audition.successRate, 100);
 });
 
-test('audition: 出場条件 (ファン数50万以上) を満たさない候補は locked (実機スナップ)', () => {
+test('audition: decisionButton が非アクティブな候補は locked (実機スナップ)', () => {
   const s = stepState(load('step-audition-locked.json')); // S4 / ファン 419,340 / 報酬 185,000 / 成功率 100%
   assert.equal(s.screen, 'audition');
   assert.equal(s.audition.locked, true);
