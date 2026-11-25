@@ -541,10 +541,17 @@
 					} else {
 						blog('オーディション: 成功率 ' + a.successRate + '% が低い → 次の候補へ (' + this.scanCount + ')');
 					}
-					// カルーセルの次矢印は候補カードの右 (x>900, y 200-420) に
-					// あるものだけ。同名ボタンはヘッダーにもあり、そちらは
-					// 候補を送らないので位置で見分ける
-					const arrow = (snapButtons()).find((b) => b && b.name === 'arrowNext' && b.center && b.center.x > 900 && b.center.y > 200 && b.center.y < 420);
+					// カルーセルの次矢印は、カルーセル土台の中心より右で、
+					// 土台の縦中心付近 (±70) にあるものだけ。同名ボタンは
+					// ヘッダー (シーズンバー付近) にもあり、そちらは候補を
+					// 送らない。実機の正規の矢印は (847,295) など土台中心の
+					// 高さに出る
+					const baseImg = ((lastSnap && lastSnap.images) || []).find((i) => i && /^audition_carousel_base_/.test(i.file || '') && i.center);
+					const arrow = (snapButtons()).find((b) => {
+						if (!b || b.name !== 'arrowNext' || !b.center) return false;
+						if (baseImg) return b.center.x > baseImg.center.x && Math.abs(b.center.y - baseImg.center.y) <= 70;
+						return b.center.x > 568 && b.center.y > 200 && b.center.y < 420;
+					});
 					if (arrow) { await probe().tap(arrow.center); return true; }
 					if (!(snapButtons()).some((b) => b && b.name === 'arrowNext')) {
 						// 矢印ボタン自体がスナップに出ていない画面では名前タップに
