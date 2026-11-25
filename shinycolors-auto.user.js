@@ -33,6 +33,11 @@
 			priority: -1
 		},
 		{
+			name: "closeneed",
+			conditions: [{ image: "close_button.png" }],
+			priority: -1
+		},
+		{
 			name: "nextneed",
 			conditions: [{ image: "next_button.png" }],
 			priority: -1
@@ -371,6 +376,9 @@
 		}
 		if (__scProbe.evalConditions([{ hasContext: "nextneed" }], snap) && !__scProbe.evalConditions([{ hasContext: "produceReady" }], snap)) {
 			await __scProbe.run([{ tapImage: "next_button.png" }])
+		}
+		if (__scProbe.evalConditions([{ hasContext: "closeneed" }], snap) && !__scProbe.evalConditions([{ hasContext: "produceReady" }], snap)) {
+			await __scProbe.run([{ tapImage: "close_button.png" }])
 		}
 		// battle の開始/停止は遷移時だけ (毎 tick 呼ぶと start 側の
 		// 「既に実行中です」ログが溜まるため)
