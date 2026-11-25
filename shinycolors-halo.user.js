@@ -111,7 +111,7 @@
 		const st = {
 			screen: null, season: null, weeksLeft: null, camp: false, live: false,
 			fans: null, advice: null,
-			facilities: [], selectedSlot: null, troubleRate: null,
+			facilities: [], selectedSlot: null, troubleRate: null, promise: null,
 			jointAvailable: false, jointBtnCenter: null, auditionUnlocked: false, jointCards: [], jointEfficiency: null,
 			audition: null, liveRows: [], challengeCenter: null, cancelCenter: null, growth: null, sp: null,
 			inviteCandidates: [],
@@ -207,7 +207,7 @@
 			const cards = [];
 			for (const img of images) {
 				const m = /^action_table_action_button_(\d)\.png$/.exec((img && img.file) || '');
-				if (m && img.center) cards.push({ slot: parseInt(m[1], 10), center: img.center });
+				if (m && img.center) cards.push({ slot: parseInt(m[1], 10), center: img.center, path: img.path });
 			}
 			cards.sort((a, b) => a.slot - b.slot);
 			st.facilities = cards.map((c) => {
@@ -216,8 +216,21 @@
 					const m = /^action_table_place_level_(\d+)\.png$/.exec((img && img.file) || '');
 					if (m && img.center && Math.abs(img.center.x - c.center.x) < 80 && img.center.y < c.center.y + 30) lv = parseInt(m[1], 10);
 				}
-				return { slot: c.slot, name: FACILITY_NAMES[c.slot - 1] || null, lv, center: c.center };
+				// 約束マーカー (スケジュール): promise_icon_s.png が履行対象の施設
+				// ボタンのサブツリー内・左上に出る (wing と同じ判定)
+				const promise = images.some((im) => {
+					if (!im || im.file !== 'promise_icon_s.png') return false;
+					if (typeof im.path === 'string' && typeof c.path === 'string' &&
+						im.path.indexOf(c.path + '/') === 0) return true;
+					if (!im.center) return false;
+					const pdx = im.center.x - c.center.x;
+					const pdy = im.center.y - c.center.y;
+					return pdx >= -110 && pdx <= 0 && pdy >= -90 && pdy <= 0;
+				});
+				return { slot: c.slot, name: FACILITY_NAMES[c.slot - 1] || null, lv, center: c.center, promise };
 			});
+			const promisedFac = st.facilities.find((f) => f.promise);
+			if (promisedFac) st.promise = { target: promisedFac.name, screen: 'schedule' };
 			// 選択中: action_table_base_N.png の N がそのまま選択スロット
 			for (const img of images) {
 				const m = /^action_table_base_(\d)\.png$/.exec((img && img.file) || '');
@@ -234,6 +247,24 @@
 			if (jb) { st.jointAvailable = true; st.jointBtnCenter = jb.center; }
 			st.auditionUnlocked = !hasImg('tab_3_lock_audition_live.png')
 				&& (hasImg('tab_3_on_audition_live.png') || hasImg('tab_3_off_audition_live.png'));
+		}
+
+		if (st.screen === 'home') {
+			// 約束マーカー (ホーム): icon_promise_l.png は履行週にだけ出て、履行対象の
+			// ボタンに重なる (休み→btnRest、レッスン→produceButton)。wing と同じく
+			// 重なり面積が最大のボタンを対象とする
+			const pImg = images.find((i) => i && i.file === 'icon_promise_l.png' && i.bounds);
+			if (pImg) {
+				let pBest = null, pArea = 0;
+				for (const b of buttons) {
+					if (!b || !b.bounds) continue;
+					if (b.name !== 'produceButton' && b.name !== 'btnRest') continue;
+					const ox = Math.min(pImg.bounds.x + pImg.bounds.width, b.bounds.x + b.bounds.width) - Math.max(pImg.bounds.x, b.bounds.x);
+					const oy = Math.min(pImg.bounds.y + pImg.bounds.height, b.bounds.y + b.bounds.height) - Math.max(pImg.bounds.y, b.bounds.y);
+					if (ox > 0 && oy > 0 && ox * oy > pArea) { pArea = ox * oy; pBest = b.name; }
+				}
+				if (pBest) st.promise = { target: pBest, screen: 'home' };
+			}
 		}
 
 		if (st.screen === 'jointPractice') {
@@ -397,6 +428,7 @@
 			this.acquireTries = 0;
 			this.jointKey = '';
 			this.auditionKey = '';
+			this.promiseKey = '';
 			this.audScan = 0;
 			this.inviteKey = '';
 			this.inviteTick = -99;
@@ -569,6 +601,19 @@
 		async homeAction(st, key) {
 			if (this.actedKey === key && S.ticks - this.homeActTick < 8) return false;
 			this.homeActTick = S.ticks;
+			// 休み約束: 履行対象が btnRest の週は休んで約束を履行する (wing と同じ)
+			if (st.promise && st.promise.target === 'btnRest') {
+				this.restPending = false;
+				this.actedKey = key;
+				blog('ホーム: 約束を履行 (休む)');
+				await probe().tap('btnRest');
+				return true;
+			}
+			// レッスン/お仕事約束がある週は休まない (約束を優先)
+			if (this.restPending && st.promise) {
+				this.restPending = false;
+				blog('ホーム: 約束を優先し、休まない');
+			}
 			if (this.restPending) {
 				this.restPending = false;
 				this.actedKey = key;
@@ -597,19 +642,23 @@
 				blog('スケジュール: 決定が反映されていない → 再試行する');
 				this.actedKey = '';
 			}
-			if (st.troubleRate != null && st.troubleRate > config.troubleRest) {
+			if (st.troubleRate != null && st.troubleRate > config.troubleRest && !st.promise) {
 				blog('スケジュール: トラブル率 ' + st.troubleRate + '% > ' + config.troubleRest + '% → 戻って休む');
 				this.restPending = true;
 				const back = snapBackBtn();
 				if (back) await probe().tap(back);
 				return true;
 			}
-			if (st.jointAvailable && this.jointKey !== key) {
+			if (st.promise && this.promiseKey !== key) {
+				this.promiseKey = key;
+				blog('スケジュール: 約束の履行週 → ' + st.promise.target + ' を最優先 (合同練習・オーディション・休みより優先)');
+			}
+			if (st.jointAvailable && this.jointKey !== key && !st.promise) {
 				blog('スケジュール: 合同練習を確認する');
 				await probe().tap(st.jointBtnCenter || { x: 115, y: 457 });
 				return true;
 			}
-			if (st.auditionUnlocked && this.auditionKey !== key) {
+			if (st.auditionUnlocked && this.auditionKey !== key && !st.promise) {
 				if (st.camp) {
 					// 合宿中は施設 Lv が上がるため、オーディションよりレッスンを優先する
 					this.auditionKey = key;
@@ -620,7 +669,10 @@
 					return true;
 				}
 			}
-			const fac = st.facilities.find((f) => f.slot === config.mode) || st.facilities.find((f) => f.name === FACILITY_NAMES[config.mode - 1]);
+			// 約束の履行週は対象施設を最優先する (wing と同じ)
+			const promisedFac = st.promise && st.promise.screen === 'schedule'
+				? st.facilities.find((f) => f.name === st.promise.target) : null;
+			const fac = promisedFac || st.facilities.find((f) => f.slot === config.mode) || st.facilities.find((f) => f.name === FACILITY_NAMES[config.mode - 1]);
 			if (!fac) { blog('スケジュール: 施設が読めない'); return false; }
 			if (st.selectedSlot === fac.slot) {
 				this.actedKey = 'sch:' + key;

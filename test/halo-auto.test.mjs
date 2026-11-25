@@ -142,8 +142,9 @@ const scheduleSnap = (base, opts = {}) => ({
     IMG('action_table_base_' + base + '.png', 568, 320),
     IMG('trouble_rate_base.png', 1032, 168),
     ...(opts.unlocked ? [IMG('tab_3_on_audition_live.png'), IMG('tab_3_off_audition_live.png')] : [IMG('tab_3_lock_audition_live.png')]),
+    ...(opts.promise ? [IMG('promise_icon_s.png', 409, 416)] : []),
   ],
-  texts: [T('0', 1032, 208), ...adviceTexts()],
+  texts: [T(String(opts.trouble || 0), 1032, 208), ...adviceTexts()],
   buttons: [
     BTN('decisionButton', 1046, 589),
     ...(opts.joint ? [BTN(null, 115, 457, 'on_joint_practice.png@1,1,10x10')] : []),
@@ -575,6 +576,52 @@ test('R: 合宿中はオーディションよりレッスンを優先する', as
   await ticks(w2, auditionSnap(100, { camp: true }), 1); // 中央 100% でも戻る
   assert.deepEqual(w2.taps, [{ x: 117, y: 159 }]);
   w2.halo.stop();
+});
+
+test('S: 約束の履行週は約束の施設が最優先 (wing の約束機構)', async () => {
+  // S1: 合同練習・オーディションより約束のダンスレッスンを優先する
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  await ticks(w, scheduleSnap(1, { unlocked: true, joint: true, promise: true }), 1); // 合同もタブも開かずレッスンを選択
+  await ticks(w, scheduleSnap(2, { unlocked: true, joint: true, promise: true }), 1); // 決定
+  assert.deepEqual(w.taps, [{ x: 463, y: 467 }, 'decisionButton']);
+  w.halo.stop();
+
+  // S2: 約束週はトラブル率が高くても休まない (対照: 約束なしでは休む)
+  const w2 = makeWorld();
+  w2.halo.start({ mode: 2 });
+  await ticks(w2, scheduleSnap(1, { promise: true, trouble: 100 }), 1); // 休まずレッスンを選択
+  await ticks(w2, homeSnap(8), 1); // restPending は立っていない → 成長画面へ
+  assert.deepEqual(w2.taps, [{ x: 463, y: 467 }, 'btnGrowth']);
+  w2.halo.stop();
+  const w2b = makeWorld();
+  w2b.halo.start({ mode: 2 });
+  await ticks(w2b, scheduleSnap(1, { trouble: 100 }), 1); // 戻る (back の既定座標) + restPending
+  await ticks(w2b, homeSnap(8), 1); // 休む
+  assert.deepEqual(w2b.taps, [{ x: 51, y: 589 }, 'btnRest']);
+  w2b.halo.stop();
+
+  // S3: ホームの約束マーカー (icon_promise_l の重なりで判定、bounds は実機 halo-05 の値)
+  const homePromise = (target) => {
+    const s = homeSnap(8);
+    s.buttons = s.buttons.map((b) => (b.name === 'produceButton'
+      ? { ...b, bounds: { x: 3.5, y: 408.5, width: 259, height: 211 } }
+      : b.name === 'btnRest' ? { ...b, bounds: { x: 295.5, y: 478.5, width: 139, height: 156.5 } } : b));
+    const ib = target === 'btnRest' ? { x: 300, y: 500, width: 80, height: 80 } : { x: 50, y: 430, width: 80, height: 80 };
+    s.images.push({ file: 'icon_promise_l.png', center: { x: ib.x + 40, y: ib.y + 40 }, bounds: ib });
+    return s;
+  };
+  const w3 = makeWorld();
+  w3.halo.start({ mode: 2 });
+  await ticks(w3, homePromise('btnRest'), 1); // 休み約束 → 休んで履行
+  assert.deepEqual(w3.taps, ['btnRest']);
+  w3.halo.stop();
+  const w4 = makeWorld();
+  w4.halo.start({ mode: 2 });
+  await ticks(w4, scheduleSnap(1, { trouble: 100 }), 1); // 戻る (back の既定座標) + restPending
+  await ticks(w4, homePromise('produceButton'), 1); // レッスン約束を優先し、休まない → 成長画面へ
+  assert.deepEqual(w4.taps, [{ x: 51, y: 589 }, 'btnGrowth']);
+  w4.halo.stop();
 });
 
 test('P: 招待の候補選択は15tickで再タップし、30tickで諦めて次へ進む', async () => {

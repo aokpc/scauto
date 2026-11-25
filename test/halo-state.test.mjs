@@ -95,6 +95,15 @@ test('halo-24: 合宿ホーム', () => {
 	assert.equal(st.weeksLeft, 2);
 });
 
+test('halo-41: 約束の履行週 (ダンスレッスンに promise マーカー)', () => {
+	const st = halo.haloState(fixture('halo-41-promise-week'));
+	assert.equal(st.screen, 'schedule');
+	assert.equal(st.season, 3);
+	assert.deepEqual(JSON.parse(JSON.stringify(st.promise)), { target: 'danceLesson', screen: 'schedule' });
+	assert.equal(st.facilities.find((f) => f.slot === 2).promise, true);
+	assert.equal(st.facilities.filter((f) => f.promise).length, 1);
+});
+
 test('halo-27: ファーストライブ週のホーム (btnGrowth が無くても home)', () => {
 	const st = halo.haloState(fixture('halo-27-first-live'));
 	assert.equal(st.screen, 'home');

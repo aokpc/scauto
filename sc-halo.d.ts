@@ -36,6 +36,8 @@ interface ScHaloFacility {
   name: string | null;
   lv: number | null;
   center: ScPoint;
+  /** 約束の履行対象か (promise_icon_s.png が付いている) */
+  promise: boolean;
 }
 
 /** 合同練習パネルのカード */
@@ -108,6 +110,11 @@ interface ScHaloSnapshotState {
   /** 選択中スロット (action_table_base_N.png) */
   selectedSlot: number | null;
   troubleRate: number | null;
+  /**
+   * 約束の履行対象 (履行週のみ)。schedule では施設名、
+   * home では 'produceButton' | 'btnRest' (icon_promise_l.png の重なりで判定)
+   */
+  promise: { target: string; screen: 'home' | 'schedule' } | null;
   /** スケジュール画面に合同練習ボタンがあるか */
   jointAvailable: boolean;
   jointBtnCenter: ScPoint | null;
