@@ -477,8 +477,30 @@
 			await probe().tap(fac.center);
 			return true;
 		}
+		// スケジュール確認パネル (audition_up_list_base) が開いている間は
+		// 裏のタップが一切効かない。scheduleControllButton はタブではなく
+		// このパネルを開くボタンなので、戻る用途に叩くとパネルが開いて固まる
+		schedulePanelOpen() {
+			const imgs = (lastSnap && lastSnap.images) || [];
+			return imgs.some((i) => i && i.file === 'audition_up_list_base.png');
+		}
+		async closeSchedulePanel() {
+			const btn = (snapButtons()).find((b) => b && b.texture && b.texture.startsWith('close_icon_button_blue') && b.center);
+			if (btn) await probe().tap(btn.center);
+		}
+		// オーディションタブからスケジュールへは左のレッスンタブで戻る
+		// (sc-wing と同じ作法)
+		async backToSchedule() {
+			const tab = (snapButtons()).find((b) => b && b.texture && b.texture.startsWith('tab_2_on_lesson_work') && b.center);
+			await probe().tap(tab ? tab.center : { x: 116, y: 197 });
+		}
 		/** @param {ScStepSnapshotState} st */
 		async auditionAction(st, key) {
+			if (this.schedulePanelOpen()) {
+				blog('オーディション: スケジュール確認パネルを閉じる');
+				await this.closeSchedulePanel();
+				return true;
+			}
 			if (this.actedKey === 'sch:' + key) {
 				// scheduleAction と同じ空振り対策
 				if (S.ticks - (this.actTick || 0) < 30) return false;
@@ -489,7 +511,7 @@
 			if (!a) return false;
 			if (!this.fansNeeded(st) && !a.isLive) {
 				blog('オーディション: ファン目標は達成済み → レッスンへ戻る');
-				try { await probe().tap('scheduleControllButton'); } catch (e) { /* noop */ }
+				await this.backToSchedule();
 				return true;
 			}
 			// ファン増加が基準以下のオーディションは受けない (ライブは対象外。
@@ -538,7 +560,7 @@
 			if (this.auditionSkipKey === key) {
 				// この週の判断は済んでいて、タブ切り替えの反映待ち。
 				// ログを繰り返さず、静かに戻るタップだけ続ける
-				try { await probe().tap('scheduleControllButton'); } catch (e) { /* noop */ }
+				await this.backToSchedule();
 				return true;
 			}
 			if (this.scanLowReward) {
@@ -553,7 +575,7 @@
 				this.auditionSkipKey = key;
 				blog('オーディション: 条件を満たす候補なし → レッスンへ戻る');
 			}
-			try { await probe().tap('scheduleControllButton'); } catch (e) { /* noop */ }
+			await this.backToSchedule();
 			return true;
 		}
 		/** @param {ScStepSnapshotState} st */

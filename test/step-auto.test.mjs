@@ -288,23 +288,37 @@ test('L: ファン増加が基準以下の候補のみなら特化強化へ戻�
   }
   w.snap = sched; await w.tick(); // スキップ済みの週なので特化レッスンを選ぶ
   w.step.stop();
-  assert.deepEqual(w.taps, ['arrowNext', 'arrowNext', 'arrowNext', 'arrowNext', 'arrowNext', 'scheduleControllButton', { x: 463, y: 467 }]);
+  assert.deepEqual(w.taps, ['arrowNext', 'arrowNext', 'arrowNext', 'arrowNext', 'arrowNext', { x: 116, y: 196.5 }, { x: 463, y: 467 }]);
   assert.ok(w.step.status().log.some((l) => l.msg.includes('特化強化へ戻る')), 'L: 特化強化へ戻るログ');
 });
 
-test('N: ヘッダー側の arrowNext は叩かず、走査を打ち切って戻る (実機スナップ)', async () => {
+test('N1: スケジュール確認パネルが開いていたらまず閉じる (実機スナップ)', async () => {
+  const w = makeWorld();
+  const aud = load('step-audition-peek.json'); // スケジュール確認パネルが開いた状態 (裏のタップは効かない)
+  w.step.config.mode = 2;
+  w.step.start();
+  w.snap = aud; await w.tick();
+  w.step.stop();
+  assert.deepEqual(w.taps, [{ x: 1027, y: 43 }], 'N1: 閉じるボタンを叩く');
+  assert.ok(w.step.status().log.some((l) => l.msg.includes('スケジュール確認パネルを閉じる')), 'N1: パネルを閉じるログ');
+});
+
+test('N2: ヘッダー側の arrowNext は叩かず、走査を打ち切ってレッスンタブで戻る (実機スナップ)', async () => {
   const w = makeWorld();
   const aud = load('step-audition-peek.json'); // S2 / ファン 86 / 報酬 2,000 (基準以下) / arrowNext は (832,106) のヘッダー側のみ
+  aud.images = aud.images.filter((i) => i.file !== 'audition_up_list_base.png'); // パネルは閉じた状態にする
+  aud.buttons = aud.buttons.filter((b) => !(b.texture || '').startsWith('close_icon_button_blue'));
   w.step.config.mode = 2;
   w.step.start();
   w.snap = aud; await w.tick();
   w.snap = aud; await w.tick();
   w.step.stop();
-  assert.ok(!w.taps.some((t) => t === 'arrowNext'), 'N: arrowNext を名前で叩かない');
-  assert.ok(!w.taps.some((t) => typeof t === 'object' && t.x === 832 && t.y === 106), 'N: ヘッダー側の矢印座標を叩かない');
-  assert.deepEqual(w.taps, ['scheduleControllButton', 'scheduleControllButton'], 'N: 戻るタップだけ (2 tick 目は遷移待ちの静かな再タップ)');
-  assert.equal(w.step.status().log.filter((l) => l.msg.includes('特化強化へ戻る')).length, 1, 'N: 特化強化へ戻るログは 1 回だけ');
-  assert.equal(w.step.status().log.filter((l) => l.msg.includes('条件を満たす候補なし')).length, 0, 'N: 候補なしログは出ない');
+  assert.ok(!w.taps.some((t) => t === 'arrowNext'), 'N2: arrowNext を名前で叩かない');
+  assert.ok(!w.taps.some((t) => typeof t === 'object' && t.x === 832 && t.y === 106), 'N2: ヘッダー側の矢印座標を叩かない');
+  assert.ok(!w.taps.some((t) => t === 'scheduleControllButton'), 'N2: scheduleControllButton (パネルを開くボタン) は叩かない');
+  assert.deepEqual(w.taps, [{ x: 116, y: 196.5 }, { x: 116, y: 196.5 }], 'N2: レッスンタブで戻る (2 tick 目は遷移待ちの静かな再タップ)');
+  assert.equal(w.step.status().log.filter((l) => l.msg.includes('特化強化へ戻る')).length, 1, 'N2: 特化強化へ戻るログは 1 回だけ');
+  assert.equal(w.step.status().log.filter((l) => l.msg.includes('条件を満たす候補なし')).length, 0, 'N2: 候補なしログは出ない');
 });
 
 test('O: ページ送りしても候補が変わらなければ打ち切り、その週は再入場しない', async () => {
@@ -330,7 +344,7 @@ test('O: ページ送りしても候補が変わらなければ打ち切り、�
   w.snap = aud; await w.tick(); // 候補が変わらない → 打ち切って戻る
   w.snap = sched; await w.tick(); // スキップ済みの週なので特化レッスンを選ぶ
   w.step.stop();
-  assert.deepEqual(w.taps, [{ x: 1032, y: 298 }, 'scheduleControllButton', { x: 463, y: 467 }]);
+  assert.deepEqual(w.taps, [{ x: 1032, y: 298 }, { x: 116, y: 196.5 }, { x: 463, y: 467 }]);
   assert.ok(w.step.status().log.some((l) => l.msg.includes('候補が変わらない')), 'O: 打ち切りログ');
   assert.ok(w.step.status().log.some((l) => l.msg.includes('条件を満たす候補なし')), 'O: 候補なしログ');
 });
