@@ -95,6 +95,42 @@ test('halo-24: 合宿ホーム', () => {
 	assert.equal(st.weeksLeft, 2);
 });
 
+test('halo-41: 約束の履行週 (ダンスレッスンに promise マーカー)', () => {
+	const st = halo.haloState(fixture('halo-41-promise-week'));
+	assert.equal(st.screen, 'schedule');
+	assert.equal(st.season, 3);
+	assert.deepEqual(JSON.parse(JSON.stringify(st.promise)), { target: 'danceLesson', screen: 'schedule' });
+	assert.equal(st.facilities.find((f) => f.slot === 2).promise, true);
+	assert.equal(st.facilities.filter((f) => f.promise).length, 1);
+});
+
+test('halo-86/87: 約束の履行週 (ホームの icon_promise_l と S2 スケジュール)', () => {
+	const home = halo.haloState(fixture('halo-86-promise-home'));
+	assert.equal(home.screen, 'home');
+	assert.equal(home.season, 2);
+	// icon_promise_l は produceButton に重なる → レッスン約束
+	assert.deepEqual(JSON.parse(JSON.stringify(home.promise)), { target: 'produceButton', screen: 'home' });
+	const sch = halo.haloState(fixture('halo-87-promise-schedule-s2'));
+	assert.equal(sch.screen, 'schedule');
+	assert.equal(sch.season, 2);
+	assert.deepEqual(JSON.parse(JSON.stringify(sch.promise)), { target: 'danceLesson', screen: 'schedule' });
+	assert.equal(sch.facilities.find((f) => f.slot === 2).promise, true);
+});
+
+test('halo-82〜85: チーム情報/編集画面と離脱ボタン', () => {
+	const info = halo.haloState(fixture('halo-82-team-info'));
+	assert.equal(info.screen, 'teamInfo');
+	const edit = halo.haloState(fixture('halo-83-team-edit'));
+	assert.equal(edit.screen, 'teamEdit');
+	assert.equal(edit.removeBtnCenters.length, 4); // P アイドル以外の4人分
+	const confirm = halo.haloState(fixture('halo-84-team-leave-confirm'));
+	assert.equal(confirm.screen, 'teamEdit'); // 土台は編集画面のまま
+	assert.equal(confirm.removeBtnCenters.length, 4);
+	const after = halo.haloState(fixture('halo-85-team-edit-after'));
+	assert.equal(after.screen, 'teamEdit');
+	assert.equal(after.removeBtnCenters.length, 3); // 1人離脱した
+});
+
 test('halo-27: ファーストライブ週のホーム (btnGrowth が無くても home)', () => {
 	const st = halo.haloState(fixture('halo-27-first-live'));
 	assert.equal(st.screen, 'home');

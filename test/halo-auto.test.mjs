@@ -103,11 +103,12 @@ const adviceTexts = () => Array.from({ length: 9 }, (_, i) => T('x0', 576 + i * 
 const homeSnap = (week, opts = {}) => ({
   scene: { path: '/produce' },
   images: [IMG('produce_header_sixth_base.png'), IMG('sixth_season_02.png'), IMG('text_week_' + week + '.png')],
-  texts: adviceTexts(),
+  texts: opts.advice ? opts.advice.map((v, i) => T('x' + v, 576 + i * 25, 58)) : adviceTexts(),
   buttons: [
     BTN('produceButton', 133, 514),
     BTN('btnRest', 369, 557),
     ...(opts.growth === false ? [] : [BTN('btnGrowth', 991, 458)]),
+    ...(opts.unit ? [BTN('btnUnit', 700, 560)] : []),
   ],
 });
 
@@ -142,8 +143,9 @@ const scheduleSnap = (base, opts = {}) => ({
     IMG('action_table_base_' + base + '.png', 568, 320),
     IMG('trouble_rate_base.png', 1032, 168),
     ...(opts.unlocked ? [IMG('tab_3_on_audition_live.png'), IMG('tab_3_off_audition_live.png')] : [IMG('tab_3_lock_audition_live.png')]),
+    ...(opts.promise ? [IMG('promise_icon_s.png', 409, 416)] : []),
   ],
-  texts: [T('0', 1032, 208), ...adviceTexts()],
+  texts: [T(String(opts.trouble || 0), 1032, 208), ...(opts.advice ? opts.advice.map((v, i) => T('x' + v, 576 + i * 25, 58)) : adviceTexts())],
   buttons: [
     BTN('decisionButton', 1046, 589),
     ...(opts.joint ? [BTN(null, 115, 457, 'on_joint_practice.png@1,1,10x10')] : []),
@@ -287,7 +289,7 @@ test('E: ライブ週 → ライブ選択 (行タップ→待ち→挑戦) → �
   await ticks(w, liveSelect, 1); // 挑戦
   await ticks(w, { scene: { path: '/produce' }, images: [IMG('auto_concert_result_success_stamp.png')], texts: [], buttons: [BTN('nextButton', 1046, 589)] }, 1); // 結果
   await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN('btnDecide', 1046, 589), BTN('btnLookBack', 874, 589)] }, 1); // 評価/誕生画面
-  await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN('birthButton', 657, 448)] }, 1); // 誕生確認
+  await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN('birthButton', 657, 448)] }, 1); // 誕生確認 (birthButton は意図的に無効化済み → タップしない)
   await ticks(w, { scene: { path: '/produce' }, images: [], texts: [T('プロデュースクリア報酬', 568, 100)], buttons: [] }, 1); // クリア報酬
   await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN('okButton', 1044, 589)] }, 1); // カード画面
   assert.deepEqual(w.taps, [
@@ -296,7 +298,6 @@ test('E: ライブ週 → ライブ選択 (行タップ→待ち→挑戦) → �
     { x: 657, y: 567 },
     'nextButton',
     'btnDecide',
-    'birthButton',
     { x: 568, y: 549 },
     'okButton',
   ]);
@@ -560,21 +561,121 @@ test('Q: 左端 (x<430) の候補はスワイプで域内へ寄せてからタ�
   w.halo.stop();
 });
 
-test('R: 合宿中はオーディションよりレッスンを優先する', async () => {
-  // R1: 合宿週のスケジュールではオーディションタブを開かず特化レッスンを選ぶ
+test('R: 合宿でも通常どおりオーディションを受ける (3総合チャート: 合宿1はオデ×2)', async () => {
   const w = makeWorld();
   w.halo.start({ mode: 2 });
-  await ticks(w, scheduleSnap(1, { unlocked: true, camp: true }), 1); // タブを開かずダンスレッスンを選択
-  await ticks(w, scheduleSnap(2, { unlocked: true, camp: true }), 1); // 決定
+  await ticks(w, scheduleSnap(1, { unlocked: true, camp: true }), 1); // タブを開く
+  await ticks(w, auditionSnap(100, { camp: true }), 1); // 中央 100% → 決定
+  assert.deepEqual(w.taps, [{ x: 107, y: 307 }, 'decisionButton']);
+  w.halo.stop();
+});
+
+test('T: S2 は目途 (残り週+アドバイス総数) に届くまで合同・オデに行かない', async () => {
+  // T1: 残8週 + 20個 = 28 < 44 → 集め継続: 合同もタブも開かずレッスン
+  const w = makeWorld();
+  w.halo.start({ mode: 2, spec2000: true });
+  await ticks(w, scheduleSnap(1, { unlocked: true, joint: true, advice: [20, 0, 0, 0, 0, 0, 0, 0, 0] }), 1);
+  await ticks(w, scheduleSnap(2, { unlocked: true, joint: true, advice: [20, 0, 0, 0, 0, 0, 0, 0, 0] }), 1);
   assert.deepEqual(w.taps, [{ x: 463, y: 467 }, 'decisionButton']);
   w.halo.stop();
 
-  // R2: 合宿中にオーディション画面にいても挑戦せずレッスンへ戻る
+  // T2: 残8週 + 40個 = 48 ≥ 44 → 目途到達: まずホームへ戻って全員離脱する
+  const w2 = makeWorld();
+  w2.halo.start({ mode: 2, spec2000: true });
+  await ticks(w2, scheduleSnap(1, { unlocked: true, advice: [40, 0, 0, 0, 0, 0, 0, 0, 0] }), 1);
+  assert.deepEqual(w2.taps, [{ x: 51, y: 589 }]);
+  w2.halo.stop();
+});
+
+test('U: 目途到達 → 全員離脱 (チーム情報→編集→離脱確定) → 以後の勧誘はキャンセル', async () => {
+  const teamEditSnap = (n) => ({
+    scene: { path: '/produce' },
+    images: [IMG('unit_member_base.png', 300, 300)],
+    texts: [T('チーム編集', 568, 100)],
+    buttons: [
+      ...Array.from({ length: n }, (_, i) => BTN('memberRemoveButton', 356 + i * 216, 484)),
+      BTN(null, 51, 589, 'back_button.png@1,1,10x10'),
+    ],
+  });
+  const leaveConfirmSnap = () => ({
+    scene: { path: '/produce' },
+    images: [],
+    texts: [T('チーム離脱確認', 412, 220), T('八宮めぐるをチームから離脱させますか？', 568, 309)],
+    buttons: [
+      BTN(null, 479, 439, 'cancel_button.png@1,1,10x10'),
+      BTN(null, 657, 439, 'temporary_unit_leave_button.png@1,1,10x10'),
+    ],
+  });
+  const teamInfo = JSON.parse(readFileSync(new URL('./fixtures/halo-82-team-info.json', import.meta.url), 'utf8'));
+  const w = makeWorld();
+  w.halo.start({ mode: 2, spec2000: true });
+  await ticks(w, homeSnap(4, { unit: true, advice: [40, 0, 0, 0, 0, 0, 0, 0, 0] }), 1); // 残4週+40個=44 → 目途到達、btnUnit
+  await ticks(w, teamInfo, 1); // チーム編集を開く
+  await ticks(w, teamEditSnap(2), 1); // 1人目の離脱ボタン
+  await ticks(w, leaveConfirmSnap(), 1); // 離脱を確定
+  await ticks(w, teamEditSnap(1), 1); // 2人目の離脱ボタン
+  await ticks(w, leaveConfirmSnap(), 1); // 離脱を確定
+  await ticks(w, teamEditSnap(0), 1); // 全員離脱完了 → 戻る
+  await ticks(w, scheduleSnap(1, { unlocked: true, advice: [40, 0, 0, 0, 0, 0, 0, 0, 0] }), 1); // 解禁後はタブを開く
+  await ticks(w, inviteSnap('「ダンスアドバイス」が獲得可能'), 1); // 離脱後は勧誘キャンセル
+  assert.deepEqual(w.taps, [
+    'btnUnit',
+    { x: 1034, y: 587 },
+    { x: 356, y: 484 },
+    { x: 657, y: 439 },
+    { x: 356, y: 484 },
+    { x: 657, y: 439 },
+    { x: 51, y: 589 },
+    { x: 107, y: 307 },
+    'closeProduceInvitationButton',
+  ]);
+  w.halo.stop();
+});
+
+test('S: 約束の履行週は約束の施設が最優先 (wing の約束機構)', async () => {
+  // S1: 合同練習・オーディションより約束のダンスレッスンを優先する
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  await ticks(w, scheduleSnap(1, { unlocked: true, joint: true, promise: true }), 1); // 合同もタブも開かずレッスンを選択
+  await ticks(w, scheduleSnap(2, { unlocked: true, joint: true, promise: true }), 1); // 決定
+  assert.deepEqual(w.taps, [{ x: 463, y: 467 }, 'decisionButton']);
+  w.halo.stop();
+
+  // S2: 約束週はトラブル率が高くても休まない (対照: 約束なしでは休む)
   const w2 = makeWorld();
   w2.halo.start({ mode: 2 });
-  await ticks(w2, auditionSnap(100, { camp: true }), 1); // 中央 100% でも戻る
-  assert.deepEqual(w2.taps, [{ x: 117, y: 159 }]);
+  await ticks(w2, scheduleSnap(1, { promise: true, trouble: 100 }), 1); // 休まずレッスンを選択
+  await ticks(w2, homeSnap(8), 1); // restPending は立っていない → 成長画面へ
+  assert.deepEqual(w2.taps, [{ x: 463, y: 467 }, 'btnGrowth']);
   w2.halo.stop();
+  const w2b = makeWorld();
+  w2b.halo.start({ mode: 2 });
+  await ticks(w2b, scheduleSnap(1, { trouble: 100 }), 1); // 戻る (back の既定座標) + restPending
+  await ticks(w2b, homeSnap(8), 1); // 休む
+  assert.deepEqual(w2b.taps, [{ x: 51, y: 589 }, 'btnRest']);
+  w2b.halo.stop();
+
+  // S3: ホームの約束マーカー (icon_promise_l の重なりで判定、bounds は実機 halo-05 の値)
+  const homePromise = (target) => {
+    const s = homeSnap(8);
+    s.buttons = s.buttons.map((b) => (b.name === 'produceButton'
+      ? { ...b, bounds: { x: 3.5, y: 408.5, width: 259, height: 211 } }
+      : b.name === 'btnRest' ? { ...b, bounds: { x: 295.5, y: 478.5, width: 139, height: 156.5 } } : b));
+    const ib = target === 'btnRest' ? { x: 300, y: 500, width: 80, height: 80 } : { x: 50, y: 430, width: 80, height: 80 };
+    s.images.push({ file: 'icon_promise_l.png', center: { x: ib.x + 40, y: ib.y + 40 }, bounds: ib });
+    return s;
+  };
+  const w3 = makeWorld();
+  w3.halo.start({ mode: 2 });
+  await ticks(w3, homePromise('btnRest'), 1); // 休み約束 → 休んで履行
+  assert.deepEqual(w3.taps, ['btnRest']);
+  w3.halo.stop();
+  const w4 = makeWorld();
+  w4.halo.start({ mode: 2 });
+  await ticks(w4, scheduleSnap(1, { trouble: 100 }), 1); // 戻る (back の既定座標) + restPending
+  await ticks(w4, homePromise('produceButton'), 1); // レッスン約束を優先し、休まない → 成長画面へ
+  assert.deepEqual(w4.taps, [{ x: 51, y: 589 }, 'btnGrowth']);
+  w4.halo.stop();
 });
 
 test('P: 招待の候補選択は15tickで再タップし、30tickで諦めて次へ進む', async () => {

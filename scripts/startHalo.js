@@ -49,11 +49,12 @@ async function startHalo(ctx) {
 	if (ctx.args.produce_mode && modeByName[ctx.args.produce_mode]) mode = modeByName[ctx.args.produce_mode];
 	const unit = Number(ctx.args.unit) || 1;
 	const spec2000 = !!(ctx.args && ctx.args.spec2000);
+	const sogoTarget = Number(ctx.args && ctx.args.sogoTarget) || 3;
 
 	// 既に Halo 進行中なら、そのまま sc-halo を開始する
 	const st0 = haloState();
 	if (probe.snapshot().scene.path === '/produce' && st0 && st0.season != null) {
-		__scHalo.start({ mode, spec2000 });
+		__scHalo.start({ mode, spec2000, sogoTarget });
 		ctx.log('Halo 進行中 (シーズン' + st0.season + ' 残り' + st0.weeksLeft + '週) → sc-halo 開始 (mode=' + mode + ')');
 		return __scHalo.status();
 	}
@@ -74,7 +75,7 @@ async function startHalo(ctx) {
 			const st = haloState();
 			return probe.snapshot().scene.path === '/produce' && st && st.season != null;
 		}, 30000, '再開後の Halo 画面');
-		__scHalo.start({ mode, spec2000 });
+		__scHalo.start({ mode, spec2000, sogoTarget });
 		ctx.log('プロデュースを再開 → sc-halo 開始 (mode=' + mode + ')');
 		return __scHalo.status();
 	}
@@ -128,7 +129,7 @@ async function startHalo(ctx) {
 		const st = haloState();
 		return probe.snapshot().scene.path === '/produce' && st && st.season != null;
 	}, 120000, 'プロデュース開始');
-	__scHalo.start({ mode, spec2000 });
+	__scHalo.start({ mode, spec2000, sogoTarget });
 	ctx.log('Halo 開始 → sc-halo 開始 (mode=' + mode + ', unit=' + unit + (spec2000 ? ', spec2000' : '') + ')');
 	return __scHalo.status();
 }
@@ -138,4 +139,5 @@ startHalo.args = {
 	unit: 'number[1,slider,1,1,3]',
 	produce_mode: 'string[dance,select,vocal,dance,visual]',
 	spec2000: 'bool[false]',
+	sogoTarget: 'number[3,slider,1,2,4]',
 };
