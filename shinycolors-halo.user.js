@@ -494,6 +494,7 @@
 			}
 			// フェスアイドル誕生の確認ダイアログ
 			if (hasBtn('birthButton')) {
+				return;
 				try { await probe().tap('birthButton'); } catch (e) { /* noop */ }
 				blog('終了: フェスアイドルの誕生を確定');
 				return true;
