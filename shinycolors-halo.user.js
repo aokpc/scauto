@@ -609,9 +609,15 @@
 				return true;
 			}
 			if (st.auditionUnlocked && this.auditionKey !== key) {
-				blog('スケジュール: オーディションタブを確認する');
-				await probe().tap({ x: 107, y: 307 });
-				return true;
+				if (st.camp) {
+					// 合宿中は施設 Lv が上がるため、オーディションよりレッスンを優先する
+					this.auditionKey = key;
+					blog('スケジュール: 合宿中 → オーディションよりレッスンを優先');
+				} else {
+					blog('スケジュール: オーディションタブを確認する');
+					await probe().tap({ x: 107, y: 307 });
+					return true;
+				}
 			}
 			const fac = st.facilities.find((f) => f.slot === config.mode) || st.facilities.find((f) => f.name === FACILITY_NAMES[config.mode - 1]);
 			if (!fac) { blog('スケジュール: 施設が読めない'); return false; }
@@ -700,6 +706,12 @@
 		async auditionAction(st, key) {
 			// この週のオーディション確認は 1 回だけ (戻った後に再入しない)
 			this.auditionKey = key;
+			if (st.camp) {
+				// 合宿中はオーディションよりレッスンを優先する (タブが開いていても挑戦しない)
+				blog('オーディション: 合宿中 → レッスンを優先して戻る');
+				await probe().tap({ x: 117, y: 159 });
+				return true;
+			}
 			if (this.actedKey === 'sch:' + key) {
 				if (S.ticks - this.actTick < 30) return false;
 				blog('オーディション: 決定が反映されていない → 再試行する');

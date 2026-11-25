@@ -137,7 +137,7 @@ const growthSnap = (pts, opts = {}) => {
 const scheduleSnap = (base, opts = {}) => ({
   scene: { path: '/produce' },
   images: [
-    IMG('produce_header_sixth_base.png'), IMG('sixth_season_02.png'), IMG('text_week_8.png'),
+    IMG('produce_header_sixth_base.png'), IMG(opts.camp ? 'sixth_season_02_camp.png' : 'sixth_season_02.png'), IMG('text_week_8.png'),
     ...[1, 2, 3, 4, 5, 6].map((n) => IMG('action_table_action_button_' + n + '.png', 171 + n * 146, 467)),
     IMG('action_table_base_' + base + '.png', 568, 320),
     IMG('trouble_rate_base.png', 1032, 168),
@@ -172,9 +172,10 @@ const jointSnap = (specShortage) => ({
   ],
 });
 
-const auditionSnap = (centerRate) => ({
+const auditionSnap = (centerRate, opts = {}) => ({
   scene: { path: '/produce' },
-  images: [IMG('audition_carousel_content_base_audition.png'), IMG('audition_carousel_content_genre_dance.png', 761, 264)],
+  images: [IMG('audition_carousel_content_base_audition.png'), IMG('audition_carousel_content_genre_dance.png', 761, 264),
+    ...(opts.camp ? [IMG('sixth_season_02_camp.png')] : [])],
   texts: [
     T('％', 463, 322), T('100', 434, 321),
     T('％', 761, 310), T(String(centerRate), 716, 309),
@@ -557,6 +558,23 @@ test('Q: 左端 (x<430) の候補はスワイプで域内へ寄せてからタ�
   await ticks(w, base([F('003', 520), F('008', 732)]), 8);
   assert.deepEqual(w.taps, [{ x: 520, y: 541 }]);
   w.halo.stop();
+});
+
+test('R: 合宿中はオーディションよりレッスンを優先する', async () => {
+  // R1: 合宿週のスケジュールではオーディションタブを開かず特化レッスンを選ぶ
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  await ticks(w, scheduleSnap(1, { unlocked: true, camp: true }), 1); // タブを開かずダンスレッスンを選択
+  await ticks(w, scheduleSnap(2, { unlocked: true, camp: true }), 1); // 決定
+  assert.deepEqual(w.taps, [{ x: 463, y: 467 }, 'decisionButton']);
+  w.halo.stop();
+
+  // R2: 合宿中にオーディション画面にいても挑戦せずレッスンへ戻る
+  const w2 = makeWorld();
+  w2.halo.start({ mode: 2 });
+  await ticks(w2, auditionSnap(100, { camp: true }), 1); // 中央 100% でも戻る
+  assert.deepEqual(w2.taps, [{ x: 117, y: 159 }]);
+  w2.halo.stop();
 });
 
 test('P: 招待の候補選択は15tickで再タップし、30tickで諦めて次へ進む', async () => {
