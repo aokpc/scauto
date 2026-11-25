@@ -288,7 +288,7 @@ test('E: ライブ週 → ライブ選択 (行タップ→待ち→挑戦) → �
   await ticks(w, liveSelect, 1); // 挑戦
   await ticks(w, { scene: { path: '/produce' }, images: [IMG('auto_concert_result_success_stamp.png')], texts: [], buttons: [BTN('nextButton', 1046, 589)] }, 1); // 結果
   await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN('btnDecide', 1046, 589), BTN('btnLookBack', 874, 589)] }, 1); // 評価/誕生画面
-  await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN('birthButton', 657, 448)] }, 1); // 誕生確認
+  await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN('birthButton', 657, 448)] }, 1); // 誕生確認 (birthButton は意図的に無効化済み → タップしない)
   await ticks(w, { scene: { path: '/produce' }, images: [], texts: [T('プロデュースクリア報酬', 568, 100)], buttons: [] }, 1); // クリア報酬
   await ticks(w, { scene: { path: '/produce' }, images: [], texts: [], buttons: [BTN('okButton', 1044, 589)] }, 1); // カード画面
   assert.deepEqual(w.taps, [
@@ -297,7 +297,6 @@ test('E: ライブ週 → ライブ選択 (行タップ→待ち→挑戦) → �
     { x: 657, y: 567 },
     'nextButton',
     'btnDecide',
-    'birthButton',
     { x: 568, y: 549 },
     'okButton',
   ]);
