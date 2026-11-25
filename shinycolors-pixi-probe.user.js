@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ShinyColors Pixi Probe (Phase 0, read-only)
 // @namespace    https://shinycolors.enza.fun/probe
-// @version      0.15.0
+// @version      0.15.1
 // @description  シャニマス (enza-game.js / PixiJS) の描画構造を調査・操作するプローブ。Phase 4: rAF ゲートによるフリーズ/フレームステップ/スローモーション＋タイマーゲート。
 // @author       Muse (for Keisuke)
 // @match        https://shinycolors.enza.fun/*
@@ -53,7 +53,7 @@
 	if (typeof window === 'undefined') return;
 	if (window.__scProbe) return; // 二重インストール防止
 
-	const VERSION = '0.15.0';
+	const VERSION = '0.15.1';
 	const NATIVE_DATE = Date; // 包摂前のネイティブ Date (プローブ内部用)
 	const PREFIX = '[sc-probe]';
 
@@ -145,7 +145,7 @@
 			patched: [], renderCalls: 0, roots: [], renderer: null, lastRoot: null
 		},
 		overlay: { el: null, ctx: null, visible: false, timer: null, highlight: null },
-		ui: { win: null, timer: null, els: {}, rec: false, recLastAt: 0, highlightImagePath: null },
+		ui: { win: null, timer: null, els: {}, rec: false, recLastAt: 0, highlightImagePath: null, highlightTextPath: null },
 		lastSnapshot: null,
 		seq: {
 			running: false, stopRequested: false, executed: 0, log: [],
@@ -1241,6 +1241,7 @@
 		btnRow.appendChild(uiBtn(doc, 'ハイライト解除', function () {
 			state.overlay.highlight = null;
 			state.ui.highlightImagePath = null;
+			state.ui.highlightTextPath = null;
 			refreshUI();
 		}));
 		els.recBtn = uiBtn(doc, '', function () { setRec(!state.ui.rec); });
@@ -1416,6 +1417,14 @@
 			});
 			if (him) box(him, '#00e5ff', him.file, false, 3);
 		}
+		// テキストリストで選んだテキストの枠 (白太枠)
+		if (state.ui.highlightTextPath && snap.texts) {
+			let ht = null;
+			snap.texts.forEach(function (t) {
+				if (t.path === state.ui.highlightTextPath) ht = t;
+			});
+			if (ht) box(ht, '#ffffff', ht.text, false, 3);
+		}
 	}
 	function buildLists(els, snap) {
 		const doc = state.ui.win.document;
@@ -1466,10 +1475,21 @@
 			r.appendChild(left);
 			els.listBox.appendChild(r);
 		});
-		header('■ texts (' + snap.texts.length + ')');
+		header('■ texts (' + snap.texts.length + ') — 行クリックで枠表示');
 		snap.texts.slice(0, 60).forEach(function (t) {
-			els.listBox.appendChild(uiEl(doc, 'div',
-				'padding:1px 4px;border-bottom:1px solid #2a2a2a;color:#ccc', t.text));
+			const r = uiEl(doc, 'div',
+				'display:flex;justify-content:space-between;align-items:center;' +
+				'padding:2px 4px;border-bottom:1px solid #333;cursor:pointer');
+			const isHl = state.ui.highlightTextPath === t.path;
+			const left = uiEl(doc, 'span', 'color:' + (isHl ? '#ffffff' : '#ccc'), t.text);
+			left.addEventListener('click', function () {
+				// 同じ行をもう一度押すと解除
+				state.ui.highlightTextPath =
+					state.ui.highlightTextPath === t.path ? null : t.path;
+				refreshUI();
+			});
+			r.appendChild(left);
+			els.listBox.appendChild(r);
 		});
 	}
 	// ------------------------------------------------ レコーディング (v0.6.0)

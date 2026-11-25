@@ -43,7 +43,7 @@
 		staminaRest: 20, // 体力がこれ以下なら休む (%)
 		auditionMinRate: 80, // オーディションを受ける最低成功率 (%)
 		fanGoal: { 2: 20000, 3: 250000, 4: 1000000 }, // シーズン目標ファン数 (S4 は SP 換算上限の 100万まで狙う)
-		auditionFanMin: { 2: 14000, 3: 65000, 4: 185000 }, // ファン増加がこれ以下のオーディションは受けず特化強化に行く
+		auditionFanMin: { 2: 14000, 3: 65000, 4: 185000 }, // ファン増加がこれ未満のオーディションは受けず特化強化に行く (基準ちょうどは受ける)
 		growthThreshold: 50, // 成長 pt 合計がこれ以上溜まったら成長画面で割り振る
 		allocateGrowth: true,
 		valueTargets: { spec: 1000, other: 700, mental: 500 }, // 成長割り振りの目標値 (上限はこの値までしか上げない)
@@ -514,10 +514,11 @@
 				await this.backToSchedule();
 				return true;
 			}
-			// ファン増加が基準以下のオーディションは受けない (ライブは対象外。
-			// ファン増加が読めない候補は従来通り成功率だけで判断する)
+			// ファン増加が基準未満のオーディションは受けない (ライブは対象外。
+			// 基準ちょうどは受ける。ファン増加が読めない候補は従来通り
+			// 成功率だけで判断する)
 			const fanMin = config.auditionFanMin ? config.auditionFanMin[st.season] : null;
-			const rewardLow = !a.isLive && fanMin != null && a.fansReward != null && a.fansReward <= fanMin;
+			const rewardLow = !a.isLive && fanMin != null && a.fansReward != null && a.fansReward < fanMin;
 			if (!rewardLow && a.successRate != null && a.successRate >= config.auditionMinRate) {
 				this.actedKey = 'sch:' + key;
 				this.actTick = S.ticks;
@@ -537,7 +538,7 @@
 					this.scanSig = sig;
 					if (rewardLow) {
 						this.scanLowReward = true;
-						blog('オーディション: ファン +' + a.fansReward + ' が基準 ' + fanMin + ' 以下 → 次の候補へ (' + this.scanCount + ')');
+						blog('オーディション: ファン +' + a.fansReward + ' が基準 ' + fanMin + ' 未満 → 次の候補へ (' + this.scanCount + ')');
 					} else {
 						blog('オーディション: 成功率 ' + a.successRate + '% が低い → 次の候補へ (' + this.scanCount + ')');
 					}
@@ -571,11 +572,11 @@
 				return true;
 			}
 			if (this.scanLowReward) {
-				// 基準以下の候補しかなかった週は、スケジュールに戻っても
+				// 基準未満の候補しかなかった週は、スケジュールに戻っても
 				// オーディションタブへは行かず特化強化する
 				this.auditionSkipKey = key;
 				this.scanLowReward = false;
-				blog('オーディション: ファン増加が基準以下の候補のみ → 特化強化へ戻る');
+				blog('オーディション: ファン増加が基準未満の候補のみ → 特化強化へ戻る');
 			} else {
 				// 条件を満たす候補がなかった週も同じ週に再入場しない
 				// (候補は週内では変わらず、再走査は無限ループになる)

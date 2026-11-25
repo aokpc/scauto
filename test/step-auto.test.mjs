@@ -360,6 +360,22 @@ test('P: カルーセル土台の高さにある arrowNext (847,295) は正規�
   assert.ok(w.step.status().log.some((l) => l.msg.includes('次の候補へ (1)')), 'P: 走査ログ');
 });
 
+test('Q: ファン増加が基準ちょうど (S3 で +65,000) の候補は受ける', async () => {
+  const w = makeWorld();
+  const aud = load('step-audition-tab.json'); // 成功率 100%
+  for (const t of aud.texts) {
+    if (t.text === 'シーズン 1') t.text = 'シーズン 3';
+    if (t.center && Math.abs(t.center.x - 789) < 30 && Math.abs(t.center.y - 50) < 15 && t.text === '1') t.text = '746'; // ファン未達
+    if (t.center && Math.abs(t.center.x - 1024) < 75 && Math.abs(t.center.y - 472) < 32) t.text = '+65000'; // S3 基準ちょうど
+  }
+  assert.equal(w.step.stepState(aud).audition.fansReward, 65000, 'Q: 前提 報酬 65,000');
+  w.step.config.mode = 2;
+  w.step.start();
+  w.snap = aud; await w.tick();
+  w.step.stop();
+  assert.deepEqual(w.taps, ['decisionButton'], 'Q: 基準ちょうどは決定する');
+});
+
 test('M: S4 はファン 100万までオーディションへ行く', async () => {
   const w = makeWorld();
   const sched = load('step-schedule.json');
