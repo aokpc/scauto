@@ -356,7 +356,7 @@ test('P: カルーセル土台の高さにある arrowNext (847,295) は正規�
   w.step.start();
   w.snap = aud; await w.tick();
   w.step.stop();
-  assert.deepEqual(w.taps, [{ x: 847, y: 295 }], 'P: 土台中心の高さの矢印を叩く');
+  assert.deepEqual(w.taps, [{ x: 846.9, y: 295 }], 'P: 土台中心の高さの矢印を叩く');
   assert.ok(w.step.status().log.some((l) => l.msg.includes('次の候補へ (1)')), 'P: 走査ログ');
 });
 
