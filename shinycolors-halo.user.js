@@ -44,6 +44,7 @@
 		spec2000: false, // 特化2000 目標 (B) ロジックを使うか
 		specTarget: 2000, // spec2000: 特化属性の目標値 (値・上限とも)
 		unlockTarget: 1000, // spec2000: 総合能力強化練習の解放条件 (他ジャンルの目標値)
+		sogoTarget: 3, // spec2000: 総合能力強化練習の目標回数 (2〜4)。S2 の集め目安と連動
 	};
 
 	/** @type {ScHaloState} */
@@ -114,7 +115,7 @@
 			facilities: [], selectedSlot: null, troubleRate: null, promise: null,
 			jointAvailable: false, jointBtnCenter: null, auditionUnlocked: false, jointCards: [], jointEfficiency: null,
 			audition: null, liveRows: [], challengeCenter: null, cancelCenter: null, growth: null, sp: null,
-			inviteCandidates: [],
+			inviteCandidates: [], removeBtnCenters: [],
 		};
 		if (!snap) return st;
 		const texts = snap.texts || [];
@@ -155,7 +156,11 @@
 		}
 
 		// 画面判定 (重なる画面から順に)
-		if (hasImg('produce_invitation_team_base.png')) {
+		if (texts.some((t) => t.text === 'チーム編集')) {
+			st.screen = 'teamEdit';
+		} else if (texts.some((t) => t.text === 'チーム情報') && hasImg('unit_member_base.png')) {
+			st.screen = 'teamInfo';
+		} else if (hasImg('produce_invitation_team_base.png')) {
 			st.screen = 'invite';
 			// 候補一覧: 画面下部の character_profile_footer/NNN.png (NNN = キャラ番号)。
 			// 勧誘済みは produce_invitation_label_invited.png が近傍に出て、選択中は
@@ -265,6 +270,11 @@
 				}
 				if (pBest) st.promise = { target: pBest, screen: 'home' };
 			}
+		}
+
+		if (st.screen === 'teamEdit') {
+			// 離脱ボタン (P アイドルには付かない)。残りメンバー数 = ボタン数
+			st.removeBtnCenters = buttons.filter((b) => b && b.name === 'memberRemoveButton' && b.center).map((b) => b.center);
 		}
 
 		if (st.screen === 'jointPractice') {
@@ -429,6 +439,12 @@
 			this.jointKey = '';
 			this.auditionKey = '';
 			this.promiseKey = '';
+			this.gatherDone = false;
+			this.gatherKey = '';
+			this.released = false;
+			this.releasing = false;
+			this.releaseKey = '';
+			this.releaseTicks = 0;
 			this.audScan = 0;
 			this.inviteKey = '';
 			this.inviteTick = -99;
@@ -543,6 +559,15 @@
 					return true;
 				}
 			}
+			// --- チーム離脱確認ダイアログ (離脱操作中のみ確定する) ---
+			if (this.releasing && texts.some((t) => t.indexOf('離脱させますか') >= 0)) {
+				const leave = buttons.find((b) => b && b.texture && b.texture.indexOf('temporary_unit_leave_button.png') >= 0 && b.center);
+				if (leave) {
+					try { await probe().tap(leave.center); } catch (e) { /* noop */ }
+					blog('チーム編集: 離脱を確定');
+					return true;
+				}
+			}
 			// --- 約束コミュの二択 (いいよ / ごめん) ---
 			// 特化施設の約束なら受け、他は断る。提案文に特化名が含まれるかで判定し、
 			// 判定できなければ断る側に倒す
@@ -580,6 +605,8 @@
 			}
 			if (st.screen !== 'invite') { this.inviteKey = ''; this.inviteDone.clear(); }
 			if (st.screen !== 'audition') this.audScan = 0;
+			if (st.screen === 'teamInfo') return this.teamInfoAction(st, key);
+			if (st.screen === 'teamEdit') return this.teamEditAction(st, key);
 			if (st.screen === 'home') return this.homeAction(st, key);
 			if (st.screen === 'schedule') return this.scheduleAction(st, key);
 			if (st.screen === 'jointPractice') return this.jointPracticeAction(st, key);
@@ -621,6 +648,24 @@
 				await probe().tap('btnRest');
 				return true;
 			}
+			// 全員離脱 (spec2000・S2): 目途到達後は合同練習の前にチームを1人にする。
+			// 目途判定はホームでも行う (週の入口で離脱を済ませるため)
+			this.checkGather(st, key);
+			if (config.spec2000 && this.gatherDone && !this.released && st.season === 2) {
+				const hasUnit = (lastSnap && lastSnap.buttons || []).some((b) => b && b.name === 'btnUnit');
+				if (hasUnit) {
+					this.releasing = true;
+					this.releaseTicks = 0;
+					this.actedKey = key;
+					blog('ホーム: 全員離脱のためチーム情報を開く');
+					await probe().tap('btnUnit');
+					return true;
+				}
+				if (this.releaseKey !== key) {
+					this.releaseKey = key;
+					blog('ホーム: btnUnit が見つからず離脱できない (次週再試行)');
+				}
+			}
 			const hasGrowth = (lastSnap && lastSnap.buttons || []).some((b) => b && b.name === 'btnGrowth');
 			if (hasGrowth && this.growthKey !== key) {
 				this.growthKey = key;
@@ -631,6 +676,91 @@
 			this.actedKey = key;
 			blog('ホーム: プロデュースへ (シーズン' + st.season + (st.live ? ' ライブ週' : ' 残り' + st.weeksLeft + '週') + ')');
 			await probe().tap('produceButton');
+			return true;
+		}
+		/**
+		 * S2 の集め目安 (Wiki の3総合チャート): 「残り週数 + アドバイス総数」が
+		 * 基準 (強化練習プラン: 2総合=28 / 3総合=44 / 4総合=60) に届いたら目途到達。
+		 * 読めない場合は null (フェイルオープンで通常動作)
+		 * @param {ScHaloSnapshotState} st
+		 */
+		gatherScore(st) {
+			if (!st.advice || st.weeksLeft == null) return null;
+			return st.weeksLeft + st.advice.reduce((a, b) => a + b, 0);
+		}
+		sogoThreshold() {
+			return ({ 2: 28, 3: 44, 4: 60 })[config.sogoTarget] || 44;
+		}
+		/**
+		 * 目途判定を更新し、集め継続中なら true を返す (spec2000・S2 のみ)。
+		 * 集めの間は合同練習・オーディションに行かずレッスン/お仕事で集める
+		 * @param {ScHaloSnapshotState} st
+		 */
+		checkGather(st, key) {
+			if (!config.spec2000 || st.season !== 2 || this.gatherDone) return false;
+			const score = this.gatherScore(st);
+			if (score == null) return false;
+			const total = score - st.weeksLeft;
+			if (score >= this.sogoThreshold()) {
+				this.gatherDone = true;
+				blog('集め: 目途到達 (残り' + st.weeksLeft + '週 + アドバイス' + total + '個 = ' + score + ' ≥ ' + this.sogoThreshold() + ') → 全員離脱 → 合同・オデ解禁');
+				return false;
+			}
+			if (this.gatherKey !== key) {
+				this.gatherKey = key;
+				blog('集め: 継続中 (残り' + st.weeksLeft + '週 + アドバイス' + total + '個 = ' + score + ' < ' + this.sogoThreshold() + ') → 合同・オデに行かず集める');
+			}
+			return true;
+		}
+		/** @param {ScHaloSnapshotState} st */
+		async teamInfoAction(st, key) {
+			if (!this.releasing) {
+				// halo が開いたのではないパネルは閉じる
+				const back = snapBackBtn();
+				if (back) await probe().tap(back);
+				return true;
+			}
+			if (++this.releaseTicks > 90) {
+				blog('チーム情報: 離脱が進まない → 諦めて続行する');
+				this.releasing = false;
+				this.released = true;
+				const back = snapBackBtn();
+				if (back) await probe().tap(back);
+				return true;
+			}
+			const edit = (lastSnap && lastSnap.buttons || []).find((b) => b && b.name === 'temporaryUnitEditButton');
+			if (!edit || !edit.center) { blog('チーム情報: 編集ボタンが見つからない'); return false; }
+			blog('チーム情報: チーム編集を開く');
+			await probe().tap(edit.center);
+			return true;
+		}
+		/** @param {ScHaloSnapshotState} st */
+		async teamEditAction(st, key) {
+			// 離脱確認ダイアログが出ている間は触らない (確定は tick の先行処理)
+			if (texts0(lastSnap).some((t) => t.indexOf('離脱させますか') >= 0)) return false;
+			if (!this.releasing) {
+				const back = snapBackBtn();
+				if (back) await probe().tap(back);
+				return true;
+			}
+			if (++this.releaseTicks > 90) {
+				blog('チーム編集: 離脱が進まない → 諦めて続行する');
+				this.releasing = false;
+				this.released = true;
+				const back = snapBackBtn();
+				if (back) await probe().tap(back);
+				return true;
+			}
+			if (st.removeBtnCenters.length) {
+				blog('チーム編集: メンバーを離脱させる (残り ' + st.removeBtnCenters.length + ' 人)');
+				await probe().tap(st.removeBtnCenters[0]);
+				return true;
+			}
+			this.released = true;
+			this.releasing = false;
+			blog('チーム編集: 全員離脱が完了 → 以後の勧誘はキャンセルする');
+			const back = snapBackBtn();
+			if (back) await probe().tap(back);
 			return true;
 		}
 		/** @param {ScHaloSnapshotState} st */
@@ -649,25 +779,27 @@
 				if (back) await probe().tap(back);
 				return true;
 			}
+			const gathering = this.checkGather(st, key);
+			// 全員離脱が済んでいなければ、合同・オデより先にホームへ戻って離脱する
+			if (config.spec2000 && this.gatherDone && !this.released && st.season === 2) {
+				blog('スケジュール: 全員離脱を先に行う → ホームへ戻る');
+				const back = snapBackBtn();
+				if (back) await probe().tap(back);
+				return true;
+			}
 			if (st.promise && this.promiseKey !== key) {
 				this.promiseKey = key;
 				blog('スケジュール: 約束の履行週 → ' + st.promise.target + ' を最優先 (合同練習・オーディション・休みより優先)');
 			}
-			if (st.jointAvailable && this.jointKey !== key && !st.promise) {
+			if (st.jointAvailable && this.jointKey !== key && !st.promise && !gathering) {
 				blog('スケジュール: 合同練習を確認する');
 				await probe().tap(st.jointBtnCenter || { x: 115, y: 457 });
 				return true;
 			}
-			if (st.auditionUnlocked && this.auditionKey !== key && !st.promise) {
-				if (st.camp) {
-					// 合宿中は施設 Lv が上がるため、オーディションよりレッスンを優先する
-					this.auditionKey = key;
-					blog('スケジュール: 合宿中 → オーディションよりレッスンを優先');
-				} else {
-					blog('スケジュール: オーディションタブを確認する');
-					await probe().tap({ x: 107, y: 307 });
-					return true;
-				}
+			if (st.auditionUnlocked && this.auditionKey !== key && !st.promise && !gathering) {
+				blog('スケジュール: オーディションタブを確認する');
+				await probe().tap({ x: 107, y: 307 });
+				return true;
 			}
 			// 約束の履行週は対象施設を最優先する (wing と同じ)
 			const promisedFac = st.promise && st.promise.screen === 'schedule'
@@ -759,12 +891,6 @@
 		async auditionAction(st, key) {
 			// この週のオーディション確認は 1 回だけ (戻った後に再入しない)
 			this.auditionKey = key;
-			if (st.camp) {
-				// 合宿中はオーディションよりレッスンを優先する (タブが開いていても挑戦しない)
-				blog('オーディション: 合宿中 → レッスンを優先して戻る');
-				await probe().tap({ x: 117, y: 159 });
-				return true;
-			}
 			if (this.actedKey === 'sch:' + key) {
 				if (S.ticks - this.actTick < 30) return false;
 				blog('オーディション: 決定が反映されていない → 再試行する');
@@ -876,6 +1002,8 @@
 			const advText = texts0(lastSnap).find((t) => t.indexOf('が獲得可能') >= 0) || '';
 			const nameText = texts0(lastSnap).find((t) => t.indexOf('（') >= 0) || '';
 			const judge = () => {
+				// 全員離脱後は勧誘をすべてキャンセルする (離脱したアイドルは再勧誘もできない)
+				if (this.released) return { recruit: false, why: '全員離脱済み', cancel: true };
 				if (config.spec2000) {
 					// 目標B: アドバイス収入が生命線。ジャンル系アドバイスを持つ候補と
 					// 総合向きの5人は勧誘し、それ以外は見送る
@@ -901,7 +1029,7 @@
 					blog('招待: 勧誘する (' + j.why + ')');
 					await probe().tap('inviteToTeamButton');
 				} else {
-					blog('招待: 見送り (' + j.why + 'なし)');
+					blog('招待: 見送り (' + (j.cancel ? '勧誘キャンセル: ' + j.why : j.why + 'なし') + ')');
 					await probe().tap('closeProduceInvitationButton');
 				}
 				return true;
@@ -966,7 +1094,7 @@
 				blog('招待: ' + (nameText || ('キャラ ' + next.chara)) + ' を勧誘する (' + j.why + ')');
 				await probe().tap('inviteToTeamButton');
 			} else {
-				blog('招待: ' + (nameText || ('キャラ ' + next.chara)) + ' は見送り (' + j.why + 'なし)');
+				blog('招待: ' + (nameText || ('キャラ ' + next.chara)) + ' は見送り (' + (j.cancel ? '勧誘キャンセル: ' + j.why : j.why + 'なし') + ')');
 			}
 			return true;
 		}
@@ -1156,6 +1284,7 @@
 			if (opts.mode === 1 || opts.mode === 2 || opts.mode === 3) config.mode = opts.mode;
 			if (typeof opts.maxMinutes === 'number') config.maxMinutes = opts.maxMinutes;
 			if (typeof opts.spec2000 === 'boolean') config.spec2000 = opts.spec2000;
+			if (typeof opts.sogoTarget === 'number') config.sogoTarget = opts.sogoTarget;
 		}
 		if (S.running) return status();
 		S.running = true;
@@ -1164,6 +1293,10 @@
 		S.stopReason = '';
 		halo.actedKey = '';
 		halo.actTick = -99;
+		halo.gatherDone = false;
+		halo.gatherKey = '';
+		halo.released = false;
+		halo.releasing = false;
 		hluiInit();
 		blog('sc-halo 開始 (mode=' + config.mode + (config.spec2000 ? ', spec2000' : '') + ')');
 		renderBadge();

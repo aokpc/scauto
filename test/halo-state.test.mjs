@@ -104,6 +104,20 @@ test('halo-41: 約束の履行週 (ダンスレッスンに promise マーカー
 	assert.equal(st.facilities.filter((f) => f.promise).length, 1);
 });
 
+test('halo-82〜85: チーム情報/編集画面と離脱ボタン', () => {
+	const info = halo.haloState(fixture('halo-82-team-info'));
+	assert.equal(info.screen, 'teamInfo');
+	const edit = halo.haloState(fixture('halo-83-team-edit'));
+	assert.equal(edit.screen, 'teamEdit');
+	assert.equal(edit.removeBtnCenters.length, 4); // P アイドル以外の4人分
+	const confirm = halo.haloState(fixture('halo-84-team-leave-confirm'));
+	assert.equal(confirm.screen, 'teamEdit'); // 土台は編集画面のまま
+	assert.equal(confirm.removeBtnCenters.length, 4);
+	const after = halo.haloState(fixture('halo-85-team-edit-after'));
+	assert.equal(after.screen, 'teamEdit');
+	assert.equal(after.removeBtnCenters.length, 3); // 1人離脱した
+});
+
 test('halo-27: ファーストライブ週のホーム (btnGrowth が無くても home)', () => {
 	const st = halo.haloState(fixture('halo-27-first-live'));
 	assert.equal(st.screen, 'home');

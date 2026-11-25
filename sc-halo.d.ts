@@ -22,6 +22,8 @@ interface ScHaloConfig {
   specTarget: number;
   /** spec2000: 総合能力強化練習の解放条件 (他ジャンルの目標値) */
   unlockTarget: number;
+  /** spec2000: 総合能力強化練習の目標回数 (2〜4)。S2 の集め目安 (28/44/60) と連動 */
+  sogoTarget: number;
 }
 
 interface ScHaloLogEntry {
@@ -92,7 +94,7 @@ interface ScHaloGrowth {
 
 /** haloState() がスナップショットから読む状態 */
 interface ScHaloSnapshotState {
-  screen: 'home' | 'schedule' | 'growth' | 'jointPractice' | 'audition' | 'liveSelect' | 'liveConfirm' | 'liveDetail' | 'result' | 'ending' | 'invite' | null;
+  screen: 'home' | 'schedule' | 'growth' | 'jointPractice' | 'audition' | 'liveSelect' | 'liveConfirm' | 'liveDetail' | 'result' | 'ending' | 'invite' | 'teamInfo' | 'teamEdit' | null;
   season: number | null;
   weeksLeft: number | null;
   /** 合宿中か (sixth_season_0X_camp.png) */
@@ -133,6 +135,8 @@ interface ScHaloSnapshotState {
   sp: number | null;
   /** 招待画面の候補一覧 (下部のプロフィールアイコン列) */
   inviteCandidates: ScHaloInviteCandidate[];
+  /** チーム編集画面の離脱ボタン (memberRemoveButton) の中心。残りメンバー数と一致 */
+  removeBtnCenters: ScPoint[];
 }
 
 /** 招待画面の候補 1 人分 */
@@ -156,6 +160,7 @@ interface ScHaloStartOpts {
   mode?: 1 | 2 | 3;
   maxMinutes?: number;
   spec2000?: boolean;
+  sogoTarget?: number;
 }
 
 interface ScHaloStatus {
