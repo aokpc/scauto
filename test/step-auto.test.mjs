@@ -302,8 +302,9 @@ test('N: ヘッダー側の arrowNext は叩かず、走査を打ち切って戻
   w.step.stop();
   assert.ok(!w.taps.some((t) => t === 'arrowNext'), 'N: arrowNext を名前で叩かない');
   assert.ok(!w.taps.some((t) => typeof t === 'object' && t.x === 832 && t.y === 106), 'N: ヘッダー側の矢印座標を叩かない');
-  assert.equal(w.taps[0], 'scheduleControllButton', 'N: スケジュールへ戻る');
-  assert.ok(w.step.status().log.some((l) => l.msg.includes('特化強化へ戻る')), 'N: 特化強化へ戻るログ');
+  assert.deepEqual(w.taps, ['scheduleControllButton', 'scheduleControllButton'], 'N: 戻るタップだけ (2 tick 目は遷移待ちの静かな再タップ)');
+  assert.equal(w.step.status().log.filter((l) => l.msg.includes('特化強化へ戻る')).length, 1, 'N: 特化強化へ戻るログは 1 回だけ');
+  assert.equal(w.step.status().log.filter((l) => l.msg.includes('条件を満たす候補なし')).length, 0, 'N: 候補なしログは出ない');
 });
 
 test('O: ページ送りしても候補が変わらなければ打ち切り、その週は再入場しない', async () => {

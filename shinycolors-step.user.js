@@ -535,6 +535,12 @@
 				}
 				this.scanCount = 5;
 			}
+			if (this.auditionSkipKey === key) {
+				// この週の判断は済んでいて、タブ切り替えの反映待ち。
+				// ログを繰り返さず、静かに戻るタップだけ続ける
+				try { await probe().tap('scheduleControllButton'); } catch (e) { /* noop */ }
+				return true;
+			}
 			if (this.scanLowReward) {
 				// 基準以下の候補しかなかった週は、スケジュールに戻っても
 				// オーディションタブへは行かず特化強化する
