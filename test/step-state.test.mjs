@@ -71,6 +71,18 @@ test('audition: ジャンル・成功率が読める', () => {
   assert.equal(s.audition.successRate, 100);
 });
 
+test('audition: 隣の候補が覗いていても主候補 (中央カード) の値を読む (実機スナップ)', () => {
+  // 2026-11-25 実機: 左に別候補 (Dance) が覗き、％ テキストが 4 つある状態。
+  // 主候補は中央の Visual カードで、成功率 100% / 難易度 1
+  const s = stepState(load('step-audition-peek.json'));
+  assert.equal(s.screen, 'audition');
+  assert.equal(s.audition.genre, 3);
+  assert.equal(s.audition.successRate, 100);
+  assert.equal(s.audition.difficulty, 1);
+  assert.equal(s.audition.fansReward, 2000);
+  assert.equal(s.audition.isLive, false);
+});
+
 test('growth: pt 残高・行・ステータスが読める', () => {
   const s = stepState(load('step-growth.json'));
   assert.equal(s.screen, 'growth');

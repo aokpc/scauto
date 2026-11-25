@@ -213,19 +213,43 @@
 		}
 
 		if (st.screen === 'audition') {
-			const genreOf = (prefix) => {
-				const img = images.find((i) => i && (i.file || '').startsWith(prefix));
+			// 主候補: カルーセル土台の中心に最も近い content_base カード。
+			// スクロール中は隣の候補カードも画面に出るため、成功率・ジャンル・
+			// 難易度は主候補の範囲内から読む (画面全体から読むと別候補の
+			// 成功率などを拾い、条件判定が混ざる)
+			const baseImg = images.find((i) => i && /^audition_carousel_base_/.test(i.file || '') && i.center);
+			const anchor = baseImg ? baseImg.center : { x: 568, y: 300 };
+			let card = null, cardD = 1e9;
+			for (const img of images) {
+				if (!img || !/^audition_carousel_content_base_/.test(img.file || '') || !img.center) continue;
+				const d = Math.abs(img.center.x - anchor.x) + Math.abs(img.center.y - anchor.y);
+				if (d < cardD) { cardD = d; card = img; }
+			}
+			const inCard = (p) => {
+				if (!card || !p) return true;
+				const hw = (card.bounds ? card.bounds.width : 240) / 2 + 40;
+				const hh = (card.bounds ? card.bounds.height : 300) / 2 + 40;
+				return Math.abs(p.x - card.center.x) <= hw && Math.abs(p.y - card.center.y) <= hh;
+			};
+			const genreOf = (prefix, withinCard) => {
+				const img = images.find((i) => i && (i.file || '').startsWith(prefix) && (!withinCard || inCard(i.center)));
 				if (!img) return null;
 				if (img.file.includes('vocal')) return 1;
 				if (img.file.includes('dance')) return 2;
 				if (img.file.includes('visual')) return 3;
 				return null;
 			};
-			// 成功率: '％' テキストの左の数字
+			// 成功率: 主候補の範囲内にある '％' のうちカード中心に最も近いものの左の数字
 			let rate = null;
-			for (const t of texts) {
-				if (t.text === '％' && t.center) {
-					const n = textNear(t.center.x - 45, t.center.y, 55, 12);
+			{
+				let pct = null, pd = 1e9;
+				for (const t of texts) {
+					if (t.text !== '％' || !t.center || !inCard(t.center)) continue;
+					const d = card ? Math.abs(t.center.x - card.center.x) + Math.abs(t.center.y - card.center.y) : 0;
+					if (d < pd) { pd = d; pct = t; }
+				}
+				if (pct) {
+					const n = textNear(pct.center.x - 45, pct.center.y, 55, 12);
 					if (n) rate = num(n.text);
 				}
 			}
@@ -236,13 +260,17 @@
 				const t = textNear(fb.center.x, fb.center.y, 70, 30);
 				if (t) fansReward = num(t.text);
 			}
-			const dm = images.map((i) => /^audition_carousel_content_difficulty_base_(\d+)\.png$/.exec((i && i.file) || '')).find(Boolean);
+			let difficulty = null;
+			for (const img of images) {
+				const m = /^audition_carousel_content_difficulty_base_(\d+)\.png$/.exec((img && img.file) || '');
+				if (m && inCard(img.center)) { difficulty = parseInt(m[1], 10); break; }
+			}
 			st.audition = {
-				genre: genreOf('audition_carousel_content_genre_'),
-				favorableGenre: genreOf('audition_carousel_favorable_genre_'),
+				genre: genreOf('audition_carousel_content_genre_', true),
+				favorableGenre: genreOf('audition_carousel_favorable_genre_', false),
 				successRate: rate,
 				fansReward,
-				difficulty: dm ? parseInt(dm[1], 10) : null,
+				difficulty,
 				isLive: hasImg('audition_carousel_content_base_live.png'),
 			};
 		}
@@ -319,6 +347,7 @@
 			this.growthKey = '';
 			this.scanCount = 0;
 			this.scanLowReward = false;
+			this.scanSig = '';
 			this.auditionSkipKey = '';
 			this.staged = false;
 		}
@@ -362,7 +391,7 @@
 				blog('成長: 確認ダイアログで習得を確定');
 				return true;
 			}
-			if (st.screen !== 'audition') { this.scanCount = 0; this.scanLowReward = false; }
+			if (st.screen !== 'audition') { this.scanCount = 0; this.scanLowReward = false; this.scanSig = ''; }
 			if (st.screen !== 'growth') this.staged = false;
 
 			if (!st.screen) {
@@ -476,15 +505,35 @@
 				return true;
 			}
 			if (this.scanCount < 5) {
-				this.scanCount++;
-				if (rewardLow) {
-					this.scanLowReward = true;
-					blog('オーディション: ファン +' + a.fansReward + ' が基準 ' + fanMin + ' 以下 → 次の候補へ (' + this.scanCount + ')');
+				const sig = [a.genre, a.difficulty, a.successRate, a.fansReward].join('/');
+				// ページ送りしても候補が変わらない場合は、それ以上候補が無い
+				// ものとして走査を打ち切る。以前はヘッダー側の同名 arrowNext
+				// (候補を送らない) を叩き続け、何もない場所をタップしていた
+				const stuck = this.scanCount > 0 && this.scanSig === sig;
+				if (!stuck) {
+					this.scanCount++;
+					this.scanSig = sig;
+					if (rewardLow) {
+						this.scanLowReward = true;
+						blog('オーディション: ファン +' + a.fansReward + ' が基準 ' + fanMin + ' 以下 → 次の候補へ (' + this.scanCount + ')');
+					} else {
+						blog('オーディション: 成功率 ' + a.successRate + '% が低い → 次の候補へ (' + this.scanCount + ')');
+					}
+					// カルーセルの次矢印は候補カードの右 (x>900, y 200-420) に
+					// あるものだけ。同名ボタンはヘッダーにもあり、そちらは
+					// 候補を送らないので位置で見分ける
+					const arrow = (snapButtons()).find((b) => b && b.name === 'arrowNext' && b.center && b.center.x > 900 && b.center.y > 200 && b.center.y < 420);
+					if (arrow) { await probe().tap(arrow.center); return true; }
+					if (!(snapButtons()).some((b) => b && b.name === 'arrowNext')) {
+						// 矢印ボタン自体がスナップに出ていない画面では名前タップに
+						// 委ねる (実機では見つからず reject され、打ち切りへ進む)
+						try { await probe().tap('arrowNext'); return true; } catch (e) { /* 打ち切りへ */ }
+					}
+					blog('オーディション: 候補を送る矢印が無い → 走査を打ち切る');
 				} else {
-					blog('オーディション: 成功率 ' + a.successRate + '% が低い → 次の候補へ (' + this.scanCount + ')');
+					blog('オーディション: ページ送りしても候補が変わらない → 走査を打ち切る');
 				}
-				try { await probe().tap('arrowNext'); } catch (e) { await probe().tap({ x: 1000, y: 300 }); }
-				return true;
+				this.scanCount = 5;
 			}
 			if (this.scanLowReward) {
 				// 基準以下の候補しかなかった週は、スケジュールに戻っても
@@ -493,6 +542,9 @@
 				this.scanLowReward = false;
 				blog('オーディション: ファン増加が基準以下の候補のみ → 特化強化へ戻る');
 			} else {
+				// 条件を満たす候補がなかった週も同じ週に再入場しない
+				// (候補は週内では変わらず、再走査は無限ループになる)
+				this.auditionSkipKey = key;
 				blog('オーディション: 条件を満たす候補なし → レッスンへ戻る');
 			}
 			try { await probe().tap('scheduleControllButton'); } catch (e) { /* noop */ }

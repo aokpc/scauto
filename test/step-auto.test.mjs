@@ -279,11 +279,59 @@ test('L: ファン増加が基準以下の候補のみなら特化強化へ戻�
   }
   w.step.config.mode = 2;
   w.step.start();
-  for (let i = 0; i < 6; i++) { w.snap = aud; await w.tick(); } // 走査5回 → 候補なしで戻る
+  for (let i = 0; i < 6; i++) { // 走査5回 → 候補なしで戻る (候補が送られる想定で難易度を変えていく)
+    w.snap = aud; await w.tick();
+    for (const img of aud.images) {
+      const m = /^audition_carousel_content_difficulty_base_(\d)\.png$/.exec(img.file || '');
+      if (m) img.file = 'audition_carousel_content_difficulty_base_' + (parseInt(m[1], 10) + 1) + '.png';
+    }
+  }
   w.snap = sched; await w.tick(); // スキップ済みの週なので特化レッスンを選ぶ
   w.step.stop();
   assert.deepEqual(w.taps, ['arrowNext', 'arrowNext', 'arrowNext', 'arrowNext', 'arrowNext', 'scheduleControllButton', { x: 463, y: 467 }]);
   assert.ok(w.step.status().log.some((l) => l.msg.includes('特化強化へ戻る')), 'L: 特化強化へ戻るログ');
+});
+
+test('N: ヘッダー側の arrowNext は叩かず、走査を打ち切って戻る (実機スナップ)', async () => {
+  const w = makeWorld();
+  const aud = load('step-audition-peek.json'); // S2 / ファン 86 / 報酬 2,000 (基準以下) / arrowNext は (832,106) のヘッダー側のみ
+  w.step.config.mode = 2;
+  w.step.start();
+  w.snap = aud; await w.tick();
+  w.snap = aud; await w.tick();
+  w.step.stop();
+  assert.ok(!w.taps.some((t) => t === 'arrowNext'), 'N: arrowNext を名前で叩かない');
+  assert.ok(!w.taps.some((t) => typeof t === 'object' && t.x === 832 && t.y === 106), 'N: ヘッダー側の矢印座標を叩かない');
+  assert.equal(w.taps[0], 'scheduleControllButton', 'N: スケジュールへ戻る');
+  assert.ok(w.step.status().log.some((l) => l.msg.includes('特化強化へ戻る')), 'N: 特化強化へ戻るログ');
+});
+
+test('O: ページ送りしても候補が変わらなければ打ち切り、その週は再入場しない', async () => {
+  const w = makeWorld();
+  const aud = load('step-audition-tab.json');
+  aud.buttons.push({ name: 'arrowNext', center: { x: 1032, y: 298 } }); // 正規のカルーセル矢印
+  for (const t of aud.texts) {
+    if (t.text === 'シーズン 1') t.text = 'シーズン 2';
+    if (t.center && Math.abs(t.center.x - 789) < 30 && Math.abs(t.center.y - 50) < 15 && t.text === '1') t.text = '5,000';
+    if (t.center && Math.abs(t.center.x - 716) < 30 && Math.abs(t.center.y - 308) < 15 && t.text === '100') t.text = '50'; // 成功率 50%
+    if (t.center && Math.abs(t.center.x - 1024) < 75 && Math.abs(t.center.y - 472) < 32) t.text = '+20000'; // 報酬は基準超
+  }
+  assert.equal(w.step.stepState(aud).audition.successRate, 50, 'O: 前提 成功率 50%');
+  assert.equal(w.step.stepState(aud).audition.fansReward, 20000, 'O: 前提 報酬 20,000');
+  const sched = load('step-schedule.json');
+  for (const t of sched.texts) {
+    if (t.text === 'シーズン 1') t.text = 'シーズン 2';
+    if (t.center && Math.abs(t.center.x - 789) < 30 && Math.abs(t.center.y - 50) < 15 && t.text === '1') t.text = '5,000';
+  }
+  w.step.config.mode = 2;
+  w.step.start();
+  w.snap = aud; await w.tick(); // 矢印を叩いて次の候補へ
+  w.snap = aud; await w.tick(); // 候補が変わらない → 打ち切って戻る
+  w.snap = sched; await w.tick(); // スキップ済みの週なので特化レッスンを選ぶ
+  w.step.stop();
+  assert.deepEqual(w.taps, [{ x: 1032, y: 298 }, 'scheduleControllButton', { x: 463, y: 467 }]);
+  assert.ok(w.step.status().log.some((l) => l.msg.includes('候補が変わらない')), 'O: 打ち切りログ');
+  assert.ok(w.step.status().log.some((l) => l.msg.includes('条件を満たす候補なし')), 'O: 候補なしログ');
 });
 
 test('M: S4 はファン 100万までオーディションへ行く', async () => {
