@@ -59,6 +59,25 @@ interface ScHaloAudition {
   /** 1=Vocal / 2=Dance / 3=Visual */
   genre: number | null;
   successRate: number | null;
+  /** 中央候補カードの中心 (一覧パネルを開くタップ先) */
+  center: ScPoint | null;
+}
+
+/** オーディション一覧パネルの行 */
+interface ScHaloAuditionRow {
+  /** バナー画像 (行の同一性) */
+  banner: string;
+  /** 1=Vocal / 2=Dance / 3=Visual */
+  genre: number | null;
+  successRate: number | null;
+  /** ファン報酬 */
+  fans: number | null;
+  /** pt 報酬 (左から Vo/Da/Vi/…の順) */
+  pts: (number | null)[];
+  /** 選択ボタン (表示範囲内のみ。範囲外は null) */
+  selectCenter: ScPoint | null;
+  /** 選択ボタンの画像位置 (範囲外でも読める。スクロール方向の判定用) */
+  selectImgCenter: ScPoint | null;
 }
 
 /** ライブ選択画面の行 */
@@ -126,6 +145,8 @@ interface ScHaloSnapshotState {
   /** 合同練習の練習効率 (%)。読めなければ null */
   jointEfficiency: number | null;
   audition: ScHaloAudition | null;
+  /** オーディション一覧パネルが開いている場合の行一覧 (閉じていれば null) */
+  auditionList: ScHaloAuditionRow[] | null;
   liveRows: ScHaloLiveRow[];
   /** ライブ選択/挑戦確認の挑戦ボタンの中心 (無ければ既定座標) */
   challengeCenter: ScPoint | null;

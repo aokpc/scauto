@@ -360,20 +360,13 @@ test('I: 招待の見送り確認は文言で判定し、閉じボタンを押�
   w.halo.stop();
 });
 
-test('G: オーディションタブ (成功率が高ければ挑戦、低ければ戻る)', async () => {
+test('G: オーディションタブでは中央カードを押して一覧を開く', async () => {
   const w = makeWorld();
   w.halo.start({ mode: 2 });
   await ticks(w, scheduleSnap(1, { unlocked: true }), 1); // タブを開く
-  await ticks(w, auditionSnap(100), 1); // 中央 100% → 決定
-  assert.deepEqual(w.taps, [{ x: 107, y: 307 }, 'decisionButton']);
+  await ticks(w, auditionSnap(100), 1); // 中央カード → 一覧を開く
+  assert.deepEqual(w.taps, [{ x: 107, y: 307 }, { x: 682, y: 301 }]);
   w.halo.stop();
-
-  const w2 = makeWorld();
-  w2.halo.start({ mode: 2 });
-  await ticks(w2, scheduleSnap(1, { unlocked: true }), 1);
-  await ticks(w2, auditionSnap(5), 1); // 中央 5% → 戻る
-  assert.deepEqual(w2.taps, [{ x: 107, y: 307 }, { x: 117, y: 159 }]);
-  w2.halo.stop();
 });
 
 test('J: ライブ挑戦確認ポップアップ (リスト無し) では produceButton を押さず挑戦し、詳細ポップアップは閉じる', async () => {
@@ -447,14 +440,6 @@ test('K: spec2000 (招待はジャンル系で勧誘 / 成長は上限を plus �
   assert.deepEqual(w3b.taps, [{ x: 970, y: 321 }]);
   w3b.halo.stop();
 
-  // K4: オーディション — 中央が低ければ走査して受けられる候補を探す
-  const w4 = makeWorld();
-  w4.halo.start({ mode: 2, spec2000: true });
-  await ticks(w4, auditionSnap(30), 1);
-  assert.deepEqual(w4.taps, [{ x: 1078, y: 321 }]); // arrowNext
-  await ticks(w4, auditionSnap(100), 1);
-  assert.deepEqual(w4.taps, [{ x: 1078, y: 321 }, 'decisionButton']);
-  w4.halo.stop();
 });
 
 test('L: 勧誘確認ダイアログは decision テクスチャ (y<450) で確定する', async () => {
@@ -565,8 +550,8 @@ test('R: 合宿でも通常どおりオーディションを受ける (3総合�
   const w = makeWorld();
   w.halo.start({ mode: 2 });
   await ticks(w, scheduleSnap(1, { unlocked: true, camp: true }), 1); // タブを開く
-  await ticks(w, auditionSnap(100, { camp: true }), 1); // 中央 100% → 決定
-  assert.deepEqual(w.taps, [{ x: 107, y: 307 }, 'decisionButton']);
+  await ticks(w, auditionSnap(100, { camp: true }), 1); // 中央カード → 一覧を開く
+  assert.deepEqual(w.taps, [{ x: 107, y: 307 }, { x: 682, y: 301 }]);
   w.halo.stop();
 });
 
@@ -629,6 +614,46 @@ test('U: 目途到達 → 全員離脱 (チーム情報→編集→離脱確定)
     { x: 107, y: 307 },
     'closeProduceInvitationButton',
   ]);
+  w.halo.stop();
+});
+
+test('V: オーディションは一覧で特化pt最大 (成功率90%以上) を選んで決定する', async () => {
+  const listSnap = JSON.parse(readFileSync(new URL('./fixtures/halo-88-audition-list.json', import.meta.url), 'utf8'));
+  const closedSnap = { ...listSnap, images: listSnap.images.filter((i) => i.file !== 'audition_up_list_base.png') };
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  await ticks(w, closedSnap, 1); // 中央カード → 一覧を開く
+  await ticks(w, listSnap, 1); // Da pt 最大は banner 625 (成功率99% / pt 88) → selectButton
+  await ticks(w, closedSnap, 1); // パネルが閉じたら決定
+  assert.deepEqual(w.taps, [{ x: 682, y: 301 }, { x: 920, y: 390.7 }, 'decisionButton']);
+  w.halo.stop();
+});
+
+test('W: 一覧に成功率90%以上の候補がなければ閉じてレッスンへ戻る', async () => {
+  const raw = JSON.parse(readFileSync(new URL('./fixtures/halo-88-audition-list.json', import.meta.url), 'utf8'));
+  const closedSnap = { ...raw, images: raw.images.filter((i) => i.file !== 'audition_up_list_base.png') };
+  const listSnap = { ...raw, texts: raw.texts.map((t) => (t.center && t.center.x >= 900 && /^\d+$/.test(t.text)) ? { ...t, text: '50' } : t) };
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  await ticks(w, closedSnap, 1); // 一覧を開く
+  await ticks(w, listSnap, 1); // 全行 50% → 閉じる
+  await ticks(w, closedSnap, 1); // 閉じたらレッスンタブへ
+  assert.deepEqual(w.taps, [{ x: 682, y: 301 }, { x: 1027, y: 43 }, { x: 117, y: 159 }]);
+  w.halo.stop();
+});
+
+test('X: 一覧の最良行が表示範囲外ならスワイプで寄せてから選ぶ', async () => {
+  const raw = JSON.parse(readFileSync(new URL('./fixtures/halo-88-audition-list.json', import.meta.url), 'utf8'));
+  const closedSnap = { ...raw, images: raw.images.filter((i) => i.file !== 'audition_up_list_base.png') };
+  const noSel = { ...raw, buttons: raw.buttons.filter((b) => !(b.name === 'selectButton' && b.center && b.center.y === 390.7)) };
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  await ticks(w, closedSnap, 1); // 一覧を開く
+  await ticks(w, noSel, 1); // 最良行 (625) のボタンが範囲外 → スワイプ
+  await ticks(w, raw, 1); // 範囲内になった → select
+  await ticks(w, closedSnap, 1); // パネルが閉じたら決定
+  assert.equal(w.swipes.length, 1);
+  assert.deepEqual(w.taps, [{ x: 682, y: 301 }, { x: 920, y: 390.7 }, 'decisionButton']);
   w.halo.stop();
 });
 

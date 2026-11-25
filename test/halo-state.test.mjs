@@ -117,6 +117,23 @@ test('halo-86/87: 約束の履行週 (ホームの icon_promise_l と S2 スケ�
 	assert.equal(sch.facilities.find((f) => f.slot === 2).promise, true);
 });
 
+test('halo-88: オーディション一覧パネル (全行の成功率・ファン・pt)', () => {
+	const st = halo.haloState(fixture('halo-88-audition-list'));
+	assert.equal(st.screen, 'audition');
+	assert.ok(Array.isArray(st.auditionList));
+	const list = JSON.parse(JSON.stringify(st.auditionList));
+	assert.equal(list.length, 9);
+	assert.deepEqual(list.map((r) => r.successRate), [100, 100, 100, 100, 100, 100, 99, 40, 34]);
+	assert.deepEqual(list.map((r) => r.fans), [2000, 2000, 2000, 2000, 6000, 8000, 10000, 14000, 14000]);
+	assert.deepEqual(list.map((r) => r.genre), [1, 3, 2, 3, 1, 2, 2, 2, 1]);
+	// Da 特化の最良行: 成功率90%以上で Da pt 最大 = banner 625 (pt 88 / 99%)
+	const da = list.filter((r) => r.successRate >= 90).sort((a, b) => b.pts[1] - a.pts[1])[0];
+	assert.equal(da.pts[1], 88);
+	assert.ok(da.banner.endsWith('625.jpg'));
+	assert.deepEqual(da.pts, [42, 88, 42, 42, 220]);
+	assert.equal(list.filter((r) => r.selectCenter).length, 5); // 表示範囲は5行
+});
+
 test('halo-82〜85: チーム情報/編集画面と離脱ボタン', () => {
 	const info = halo.haloState(fixture('halo-82-team-info'));
 	assert.equal(info.screen, 'teamInfo');

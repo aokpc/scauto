@@ -40,7 +40,7 @@
 		autoMaxMinutes: 0, // sc-auto 起動時の maxMinutes (0 = 自分の maxMinutes)
 		mode: 2, // 1=Vocal / 2=Dance / 3=Visual (特化属性)
 		troubleRest: 8, // トラブル率がこれを超えたら休む (%)
-		auditionMinRate: 80, // オーディションを受ける最低成功率 (%)
+		auditionMinRate: 90, // オーディションを受ける最低成功率 (%)
 		spec2000: false, // 特化2000 目標 (B) ロジックを使うか
 		specTarget: 2000, // spec2000: 特化属性の目標値 (値・上限とも)
 		unlockTarget: 1000, // spec2000: 総合能力強化練習の解放条件 (他ジャンルの目標値)
@@ -114,7 +114,7 @@
 			fans: null, advice: null,
 			facilities: [], selectedSlot: null, troubleRate: null, promise: null,
 			jointAvailable: false, jointBtnCenter: null, auditionUnlocked: false, jointCards: [], jointEfficiency: null,
-			audition: null, liveRows: [], challengeCenter: null, cancelCenter: null, growth: null, sp: null,
+			audition: null, auditionList: null, liveRows: [], challengeCenter: null, cancelCenter: null, growth: null, sp: null,
 			inviteCandidates: [], removeBtnCenters: [],
 		};
 		if (!snap) return st;
@@ -337,7 +337,67 @@
 					if (d < bd) { bd = d; genre = { vocal: 1, dance: 2, visual: 3 }[m[1]]; }
 				}
 			}
-			st.audition = { genre, successRate: rate };
+			// 中央候補カードの中心 (一覧パネルを開くタップ先)
+			let center = null; bd = 1e9;
+			for (const img of images) {
+				if ((img.file === 'audition_carousel_content_base_audition.png' || img.file === 'audition_carousel_content_base_live.png') && img.center) {
+					const d = Math.abs(img.center.x - 682);
+					if (d < bd) { bd = d; center = img.center; }
+				}
+			}
+			st.audition = { genre, successRate: rate, center };
+			// オーディション一覧パネル (中央カードを押すと開く): 行ごとに
+			// 成功率・ファン・pt (左から Vo/Da/Vi/…の順)・選択ボタンを読む。
+			// 行のグルーピングは audition_up_list_base.png のパス (.../{行}/2/0/0) で行う
+			if (hasImg('audition_up_list_base.png')) {
+				const rowKeys = [];
+				for (const img of images) {
+					if (img.file === 'audition_up_list_base.png' && img.path) {
+						const parts = String(img.path).split('/');
+						if (parts.length > 3) {
+							const k = parts.slice(0, -3).join('/');
+							if (!rowKeys.includes(k)) rowKeys.push(k);
+						}
+					}
+				}
+				const rows = [];
+				for (const k of rowKeys) {
+					const inRow = (n) => n && n.path && n.path.indexOf(k + '/') === 0;
+					const rImgs = images.filter(inRow);
+					const rTexts = texts.filter(inRow);
+					const rBtns = buttons.filter(inRow);
+					const bannerImg = rImgs.find((i) => /banner\/\d+\.jpg/.test(i.file || ''));
+					const genreImg = rImgs.find((i) => /^audition_carousel_content_genre_(vocal|dance|visual)\.png$/.test(i.file || ''));
+					const gm = genreImg ? /genre_(vocal|dance|visual)/.exec(genreImg.file) : null;
+					const pct = rTexts.find((t) => t.text === '％' && t.center);
+					let successRate = null, fans = null;
+					if (pct) {
+						const n = rTexts.filter((t) => t.center && /^\d+$/.test(t.text) && Math.abs(t.center.x - (pct.center.x - 45)) < 55 && Math.abs(t.center.y - pct.center.y) <= 12)
+							.sort((a, b) => Math.abs(a.center.x - (pct.center.x - 45)) - Math.abs(b.center.x - (pct.center.x - 45)))[0];
+						if (n) successRate = num(n.text);
+						const f = rTexts.filter((t) => t.center && /^[\d,]+$/.test(t.text) && t.center.x >= 740 && t.center.x <= 860 && Math.abs(t.center.y - pct.center.y) <= 18)[0];
+						if (f) fans = num(f.text);
+					}
+					const pts = [];
+					const ptLabels = rTexts.filter((t) => t.text === 'pt' && t.center).sort((a, b) => a.center.x - b.center.x);
+					for (const lb of ptLabels) {
+						const n = rTexts.filter((t) => t.center && /^\d+$/.test(t.text) && Math.abs(t.center.x - (lb.center.x - 24)) < 12 && Math.abs(t.center.y - lb.center.y) <= 6)
+							.sort((a, b) => Math.abs(a.center.x - (lb.center.x - 24)) - Math.abs(b.center.x - (lb.center.x - 24)))[0];
+						pts.push(n ? num(n.text) : null);
+					}
+					const selBtn = rBtns.find((b) => b.name === 'selectButton' && b.center);
+					const selImg = rImgs.find((i) => i.file === 'select_audition_button.png' && i.center);
+					rows.push({
+						banner: bannerImg ? bannerImg.file : '',
+						genre: gm ? { vocal: 1, dance: 2, visual: 3 }[gm[1]] : null,
+						successRate, fans, pts,
+						selectCenter: selBtn ? selBtn.center : null,
+						selectImgCenter: selImg ? selImg.center : null,
+					});
+				}
+				rows.sort((a, b) => ((a.selectImgCenter && a.selectImgCenter.y) || 0) - ((b.selectImgCenter && b.selectImgCenter.y) || 0));
+				st.auditionList = rows;
+			}
 		}
 
 		if (st.screen === 'liveSelect') {
@@ -445,6 +505,13 @@
 			this.releasing = false;
 			this.releaseKey = '';
 			this.releaseTicks = 0;
+			this.audListKey = '';
+			this.audListDone = '';
+			this.audPicked = '';
+			this.audPickTick = -99;
+			this.audScrollKey = '';
+			this.audScrollCount = 0;
+			this.audScrollTick = -99;
 			this.audScan = 0;
 			this.inviteKey = '';
 			this.inviteTick = -99;
@@ -896,28 +963,84 @@
 				blog('オーディション: 決定が反映されていない → 再試行する');
 				this.actedKey = '';
 			}
-			const a = st.audition;
-			if (a && a.successRate != null && a.successRate >= config.auditionMinRate) {
-				this.audScan = 0;
-				this.actedKey = 'sch:' + key;
-				this.actTick = S.ticks;
-				blog('オーディション: 中央候補の成功率 ' + a.successRate + '% → 決定');
-				await probe().tap('decisionButton');
-				await sleepMs(2000);
-				return true;
-			}
-			if (config.spec2000 && this.audScan < 5) {
-				// 目標B: 中央が低くても他の候補に受けられるものがないか走査する
-				const nx = (lastSnap && lastSnap.buttons || []).find((b) => b && b.name === 'arrowNext');
-				if (nx && nx.center) {
-					this.audScan++;
-					blog('オーディション[2000]: 中央候補の成功率 ' + (a ? a.successRate : null) + '% → 次の候補へ (' + this.audScan + ')');
-					await probe().tap(nx.center);
+			// 一覧で選択済みなら、パネルが閉じたのを確認して決定する
+			if (this.audPicked === key) {
+				if (st.auditionList) {
+					if (S.ticks - this.audPickTick > 15) {
+						blog('オーディション: 選択が反映されていない → 一覧で選び直す');
+						this.audPicked = '';
+					} else return false; // パネルが閉じるのを待つ
+				} else {
+					this.audPicked = '';
+					this.actedKey = 'sch:' + key;
+					this.actTick = S.ticks;
+					blog('オーディション: 一覧で選択した候補 → 決定');
+					await probe().tap('decisionButton');
+					await sleepMs(2000);
 					return true;
 				}
 			}
-			blog('オーディション: 中央候補の成功率 ' + (a ? a.successRate : null) + '% → レッスンへ戻る');
-			await probe().tap({ x: 117, y: 159 });
+			if (!st.auditionList) {
+				if (this.audListDone === key) {
+					// 一覧で条件を満たす候補がなかった週はレッスンへ戻る
+					blog('オーディション: 成功率' + config.auditionMinRate + '%以上の候補なし → レッスンへ戻る');
+					await probe().tap({ x: 117, y: 159 });
+					return true;
+				}
+				if (this.audListKey !== key) {
+					// 中央カードを押してオーディション一覧を開く
+					this.audListKey = key;
+					blog('オーディション: 中央カードを押して一覧を開く');
+					const a = st.audition;
+					await probe().tap(a && a.center ? a.center : { x: 682, y: 301 });
+					return true;
+				}
+				return false; // 一覧が開くのを待つ
+			}
+			if (this.audListDone === key) return false; // パネルを閉じている途中
+			if (this.audScrollKey !== key) { this.audScrollKey = key; this.audScrollCount = 0; this.audScrollTick = -99; }
+			// 一覧から選ぶ: 成功率が基準以上の中で、特化ジャンルの pt が最大の候補
+			const specIdx = config.mode - 1;
+			const cands = st.auditionList.filter((r) => r.successRate != null && r.successRate >= config.auditionMinRate && r.pts[specIdx] != null);
+			const closeBtn = () => (lastSnap && lastSnap.buttons || []).find((b) => b && b.texture && b.texture.indexOf('close_icon_button_blue.png') >= 0 && b.center);
+			if (!cands.length) {
+				this.audListDone = key;
+				blog('オーディション: 一覧に成功率' + config.auditionMinRate + '%以上の候補がない → 閉じてレッスンへ');
+				const close = closeBtn();
+				await probe().tap(close ? close.center : { x: 1027, y: 43 });
+				return true;
+			}
+			cands.sort((a, b) => (b.pts[specIdx] - a.pts[specIdx]) || ((b.successRate || 0) - (a.successRate || 0)) || ((b.fans || 0) - (a.fans || 0)));
+			const best = cands[0];
+			if (best.selectCenter) {
+				this.audPicked = key;
+				this.audPickTick = S.ticks;
+				blog('オーディション: 一覧から選択 (成功率' + best.successRate + '% / ' + GENRE_JA[config.mode] + 'pt ' + best.pts[specIdx] + ' / ファン +' + best.fans + ')');
+				await probe().tap(best.selectCenter);
+				return true;
+			}
+			// 対象行が表示範囲外ならスワイプで寄せる (上限を超えたら表示中の最良候補へ切替)
+			if (probe().swipe && this.audScrollCount < 8) {
+				if (S.ticks - this.audScrollTick < 3) return false;
+				this.audScrollTick = S.ticks;
+				this.audScrollCount++;
+				const y = best.selectImgCenter ? best.selectImgCenter.y : 320;
+				blog('オーディション: 対象行が表示範囲外 (y=' + Math.round(y) + ') → スワイプで寄せる (' + this.audScrollCount + ')');
+				await probe().swipe({ x: 700, y: 320 }, { x: 700, y: y > 320 ? 120 : 520 }, { durationMs: 350 });
+				return true;
+			}
+			const visible = cands.find((r) => r.selectCenter);
+			if (visible) {
+				this.audPicked = key;
+				this.audPickTick = S.ticks;
+				blog('オーディション: 対象行を寄せきれないため表示中の最良候補を選択 (成功率' + visible.successRate + '% / ' + GENRE_JA[config.mode] + 'pt ' + visible.pts[specIdx] + ')');
+				await probe().tap(visible.selectCenter);
+				return true;
+			}
+			this.audListDone = key;
+			blog('オーディション: 選択できる候補が表示範囲にない → 閉じてレッスンへ');
+			const close = closeBtn();
+			await probe().tap(close ? close.center : { x: 1027, y: 43 });
 			return true;
 		}
 		/** @param {ScHaloSnapshotState} st */
@@ -1297,6 +1420,11 @@
 		halo.gatherKey = '';
 		halo.released = false;
 		halo.releasing = false;
+		halo.audListKey = '';
+		halo.audListDone = '';
+		halo.audPicked = '';
+		halo.audScrollKey = '';
+		halo.audScrollCount = 0;
 		hluiInit();
 		blog('sc-halo 開始 (mode=' + config.mode + (config.spec2000 ? ', spec2000' : '') + ')');
 		renderBadge();
