@@ -24,6 +24,8 @@ interface ScHaloConfig {
   unlockTarget: number;
   /** spec2000: 総合能力強化練習の目標回数 (2〜4)。S2 の集め目安 (28/44/60) と連動 */
   sogoTarget: number;
+  /** 通常時の成長割り振りの目標値 (sc-step と同値) */
+  valueTargets: { spec: number; other: number; mental: number };
 }
 
 interface ScHaloLogEntry {

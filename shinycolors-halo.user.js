@@ -44,6 +44,7 @@
 		spec2000: false, // 特化2000 目標 (B) ロジックを使うか
 		specTarget: 2000, // spec2000: 特化属性の目標値 (値・上限とも)
 		unlockTarget: 1000, // spec2000: 総合能力強化練習の解放条件 (他ジャンルの目標値)
+		valueTargets: { spec: 1000, other: 700, mental: 500 }, // 通常時の成長割り振りの目標値 (sc-step と同値)
 		sogoTarget: 3, // spec2000: 総合能力強化練習の目標回数 (2〜4)。S2 の集め目安と連動
 	};
 
@@ -1245,60 +1246,39 @@
 				if (!row || !g.pts) return false;
 				return row.costs.every((c, i) => c == null || (g.pts[i] != null && g.pts[i] >= c));
 			};
-			if (config.spec2000) {
-				// 目標B: 特化 2000 / 他ジャンル 1000 (総合解放) / メンタル 500 を、
-				// 値と上限が乖離しないようロックステップで上げる (sc-step と同方式)。
-				// 値 < 上限ならステータス行を max、上限が目標未満なら上限行を plus で
-				// 最大 +100/回 (上限行の max は pt を浪費するため使わない)
-				const specAttr = PT_TYPES[config.mode - 1];
-				const targets = { mental: 500 };
-				targets[specAttr] = config.specTarget;
-				for (const a2 of PT_TYPES.slice(0, 3)) if (a2 !== specAttr) targets[a2] = config.unlockTarget;
-				const order = [specAttr].concat(PT_TYPES.slice(0, 3).filter((a2) => a2 !== specAttr)).concat(['mental']);
-				for (const attr of order) {
-					const val = g.stats ? g.stats[attr] : null;
-					const cap = g.caps ? g.caps[attr] : null;
-					if (val == null || cap == null || val >= targets[attr]) continue;
-					const statRow = g.rows.find((r) => r.attr === attr && !r.cap);
-					const capRow = g.rows.find((r) => r.attr === attr && r.cap);
-					if (val < cap && statRow && statRow.maxCenter && affordable(statRow)) {
-						blog('成長[2000]: ' + statRow.label + ' を最大まで割り振る (' + val + '/' + cap + ' → 目標 ' + targets[attr] + ')');
-						await probe().tap(statRow.maxCenter);
-						this.staged = true;
-						return true;
-					}
-					if (val >= cap && cap < targets[attr] && capRow && capRow.plusCenter && affordable(capRow)) {
-						const taps = Math.min(10, Math.ceil((targets[attr] - cap) / 10));
-						blog('成長[2000]: ' + capRow.label + ' を +' + (taps * 10) + ' 上げる (' + val + '/' + cap + ' → 目標 ' + targets[attr] + ')');
-						for (let i = 0; i < taps; i++) { await probe().tap(capRow.plusCenter); }
-						this.staged = true;
-						return true;
-					}
+			// ロックステップ割り振り (sc-step と同方式、halo/step 共通): 優先順は
+			// 特化 → 他ジャンル → メンタル。値 < 上限ならステータス行を max、
+			// 上限が目標未満なら上限行を plus で最大 +100/回ずつ上げる
+			// (上限行の max は pt を浪費するため使わない)。メンタルも他属性と
+			// 同様に扱う。目標値: 通常は valueTargets (特化 1000 / 他 700 /
+			// メンタル 500)、目標B は特化 specTarget / 他 unlockTarget (総合解放)
+			const specAttr = PT_TYPES[config.mode - 1];
+			const targets = { mental: config.valueTargets.mental };
+			targets[specAttr] = config.spec2000 ? config.specTarget : config.valueTargets.spec;
+			for (const a2 of PT_TYPES.slice(0, 3)) if (a2 !== specAttr) targets[a2] = config.spec2000 ? config.unlockTarget : config.valueTargets.other;
+			const order = [specAttr].concat(PT_TYPES.slice(0, 3).filter((a2) => a2 !== specAttr)).concat(['mental']);
+			const tag = config.spec2000 ? '成長[2000]' : '成長';
+			for (const attr of order) {
+				const val = g.stats ? g.stats[attr] : null;
+				const cap = g.caps ? g.caps[attr] : null;
+				if (val == null || cap == null || val >= targets[attr]) continue;
+				const statRow = g.rows.find((r) => r.attr === attr && !r.cap);
+				const capRow = g.rows.find((r) => r.attr === attr && r.cap);
+				if (val < cap && statRow && statRow.maxCenter && affordable(statRow)) {
+					blog(tag + ': ' + statRow.label + ' を最大まで割り振る (' + val + '/' + cap + ' → 目標 ' + targets[attr] + ')');
+					await probe().tap(statRow.maxCenter);
+					this.staged = true;
+					return true;
 				}
-				blog('成長[2000]: 割り振れる pt がない / 全て目標到達 → 戻る');
-				if (back) await probe().tap(back);
-				return true;
+				if (val >= cap && cap < targets[attr] && capRow && capRow.plusCenter && affordable(capRow)) {
+					const taps = Math.min(10, Math.ceil((targets[attr] - cap) / 10));
+					blog(tag + ': ' + capRow.label + ' を +' + (taps * 10) + ' 上げる (' + val + '/' + cap + ' → 目標 ' + targets[attr] + ')');
+					for (let i = 0; i < taps; i++) { await probe().tap(capRow.plusCenter); }
+					this.staged = true;
+					return true;
+				}
 			}
-			// A の簡易配分: 特化属性だけを処理する。値 < 上限ならステータス行を max、
-			// 上限に達していたら上限行を max で上げる
-			const spec = PT_TYPES[config.mode - 1];
-			const val = g.stats ? g.stats[spec] : null;
-			const cap = g.caps ? g.caps[spec] : null;
-			const statRow = g.rows.find((r) => r.attr === spec && !r.cap);
-			const capRow = g.rows.find((r) => r.attr === spec && r.cap);
-			if (val != null && cap != null && val < cap && statRow && statRow.maxCenter && affordable(statRow)) {
-				blog('成長: ' + statRow.label + ' を最大まで割り振る (' + val + '/' + cap + ')');
-				await probe().tap(statRow.maxCenter);
-				this.staged = true;
-				return true;
-			}
-			if (val != null && cap != null && val >= cap && capRow && capRow.maxCenter && affordable(capRow)) {
-				blog('成長: ' + capRow.label + ' を最大まで上げる (' + val + '/' + cap + ')');
-				await probe().tap(capRow.maxCenter);
-				this.staged = true;
-				return true;
-			}
-			blog('成長: 特化に割り振れる pt がない → 戻る');
+			blog(tag + ': 割り振れる pt がない / 全て目標到達 → 戻る');
 			if (back) await probe().tap(back);
 			return true;
 		}
