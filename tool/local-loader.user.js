@@ -6,7 +6,7 @@
 // ==/UserScript==
 (function () {
     const JSFILES = [
-        "shinycolors-tools.user.js", "shinycolors-battle.user.js", "shinycolors-auto.user.js", "shinycolors-wing.user.js", "shinycolors-step.user.js", "shinycolors-hlui.user.js"
+        "shinycolors-tools.user.js", "shinycolors-battle.user.js", "shinycolors-auto.user.js", "shinycolors-wing.user.js", "shinycolors-step.user.js", "shinycolors-hlui.user.js", "shinycolors-halo.user.js"
     ];
     const LOCAL = 'http://127.0.0.1:8123/';
     const T = '?t=' + Date.now();
