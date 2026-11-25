@@ -630,7 +630,7 @@
 				if (capRow && capRow.plusCenter && cap < targetVal && affordable(capRow)) {
 					const n = Math.min(10, Math.ceil((targetVal - cap) / 10));
 					blog('成長: ' + capRow.label + ' を +' + (n * 10) + ' 上げる (' + cap + ' → ' + Math.min(targetVal, cap + n * 10) + ')');
-					for (let i = 0; i < n; i++) { await probe().tap(capRow.plusCenter); await sleepMs(150); }
+					for (let i = 0; i < n; i++) { await probe().tap(capRow.plusCenter); }
 					this.staged = true;
 					return true;
 				}
