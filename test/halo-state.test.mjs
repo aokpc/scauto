@@ -104,6 +104,19 @@ test('halo-41: 約束の履行週 (ダンスレッスンに promise マーカー
 	assert.equal(st.facilities.filter((f) => f.promise).length, 1);
 });
 
+test('halo-86/87: 約束の履行週 (ホームの icon_promise_l と S2 スケジュール)', () => {
+	const home = halo.haloState(fixture('halo-86-promise-home'));
+	assert.equal(home.screen, 'home');
+	assert.equal(home.season, 2);
+	// icon_promise_l は produceButton に重なる → レッスン約束
+	assert.deepEqual(JSON.parse(JSON.stringify(home.promise)), { target: 'produceButton', screen: 'home' });
+	const sch = halo.haloState(fixture('halo-87-promise-schedule-s2'));
+	assert.equal(sch.screen, 'schedule');
+	assert.equal(sch.season, 2);
+	assert.deepEqual(JSON.parse(JSON.stringify(sch.promise)), { target: 'danceLesson', screen: 'schedule' });
+	assert.equal(sch.facilities.find((f) => f.slot === 2).promise, true);
+});
+
 test('halo-82〜85: チーム情報/編集画面と離脱ボタン', () => {
 	const info = halo.haloState(fixture('halo-82-team-info'));
 	assert.equal(info.screen, 'teamInfo');
