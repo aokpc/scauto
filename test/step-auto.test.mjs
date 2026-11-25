@@ -376,6 +376,20 @@ test('Q: ファン増加が基準ちょうど (S3 で +65,000) の候補は受�
   assert.deepEqual(w.taps, ['decisionButton'], 'Q: 基準ちょうどは決定する');
 });
 
+test('R: ロックされた候補 (出場条件未達) は決定せず、次の候補へ送る (実機スナップ)', async () => {
+  const w = makeWorld();
+  const aud = load('step-audition-locked.json'); // S4 / 成功率 100% / 報酬 185,000 だが ファン数50万以上 が未達
+  w.step.config.mode = 2;
+  w.step.start();
+  w.snap = aud; await w.tick(); // ロック → 次の候補へ
+  w.snap = aud; await w.tick(); // 候補が変わらない → 打ち切ってレッスンタブへ戻る
+  w.step.stop();
+  assert.ok(!w.taps.some((t) => t === 'decisionButton'), 'R: 決定しない');
+  assert.deepEqual(w.taps, ['arrowNext', { x: 116, y: 196.5 }]);
+  assert.ok(w.step.status().log.some((l) => l.msg.includes('出場条件を満たしていない')), 'R: ロックのログ');
+  assert.ok(w.step.status().log.some((l) => l.msg.includes('条件を満たす候補なし')), 'R: 候補なしログ');
+});
+
 test('M: S4 はファン 100万までオーディションへ行く', async () => {
   const w = makeWorld();
   const sched = load('step-schedule.json');

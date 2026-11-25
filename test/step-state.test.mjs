@@ -71,6 +71,17 @@ test('audition: ジャンル・成功率が読める', () => {
   assert.equal(s.audition.successRate, 100);
 });
 
+test('audition: 出場条件 (ファン数50万以上) を満たさない候補は locked (実機スナップ)', () => {
+  const s = stepState(load('step-audition-locked.json')); // S4 / ファン 419,340 / 報酬 185,000 / 成功率 100%
+  assert.equal(s.screen, 'audition');
+  assert.equal(s.audition.locked, true);
+  assert.equal(s.audition.successRate, 100);
+  assert.equal(s.audition.fansReward, 185000);
+  // 条件のない候補は locked ではない
+  assert.equal(stepState(load('step-audition-tab.json')).audition.locked, false);
+  assert.equal(stepState(load('step-audition-peek.json')).audition.locked, false);
+});
+
 test('audition: 隣の候補が覗いていても主候補 (中央カード) の値を読む (実機スナップ)', () => {
   // 2026-11-25 実機: 左に別候補 (Dance) が覗き、％ テキストが 4 つある状態。
   // 主候補は中央の Visual カードで、成功率 100% / 難易度 1

@@ -265,6 +265,22 @@
 				const m = /^audition_carousel_content_difficulty_base_(\d+)\.png$/.exec((img && img.file) || '');
 				if (m && inCard(img.center)) { difficulty = parseInt(m[1], 10); break; }
 			}
+			// 出場条件 (ロック): 主候補の範囲内に condition_base がある候補は
+			// 条件を満たすまで出場できない。条件文が「ファン数N(万)以上」なら
+			// 現在ファン数と比較し、満たしていればロックではない。条件文が
+			// 読めない場合はロック扱い (入って固まるより見送る方が安全)
+			let locked = false;
+			if (images.some((i) => i && i.file === 'audition_carousel_condition_base.png' && inCard(i.center))) {
+				let needFans = null;
+				for (const t of texts) {
+					const m = /^ファン数([0-9,]+)(万)?以上$/.exec(t.text || '');
+					if (m && inCard(t.center)) {
+						const v = parseInt(m[1].replace(/,/g, ''), 10) * (m[2] ? 10000 : 1);
+						if (needFans == null || v > needFans) needFans = v;
+					}
+				}
+				locked = needFans == null || st.fans == null || st.fans < needFans;
+			}
 			st.audition = {
 				genre: genreOf('audition_carousel_content_genre_', true),
 				favorableGenre: genreOf('audition_carousel_favorable_genre_', false),
@@ -272,6 +288,7 @@
 				fansReward,
 				difficulty,
 				isLive: hasImg('audition_carousel_content_base_live.png'),
+				locked,
 			};
 		}
 
@@ -519,7 +536,7 @@
 			// 成功率だけで判断する)
 			const fanMin = config.auditionFanMin ? config.auditionFanMin[st.season] : null;
 			const rewardLow = !a.isLive && fanMin != null && a.fansReward != null && a.fansReward < fanMin;
-			if (!rewardLow && a.successRate != null && a.successRate >= config.auditionMinRate) {
+			if (!a.locked && !rewardLow && a.successRate != null && a.successRate >= config.auditionMinRate) {
 				this.actedKey = 'sch:' + key;
 				this.actTick = S.ticks;
 				blog('オーディション: 成功率 ' + a.successRate + '% (ファン +' + a.fansReward + ') → 決定');
@@ -528,7 +545,7 @@
 				return true;
 			}
 			if (this.scanCount < 5) {
-				const sig = [a.genre, a.difficulty, a.successRate, a.fansReward].join('/');
+				const sig = [a.genre, a.difficulty, a.successRate, a.fansReward, a.locked ? 1 : 0].join('/');
 				// ページ送りしても候補が変わらない場合は、それ以上候補が無い
 				// ものとして走査を打ち切る。以前はヘッダー側の同名 arrowNext
 				// (候補を送らない) を叩き続け、何もない場所をタップしていた
@@ -536,7 +553,9 @@
 				if (!stuck) {
 					this.scanCount++;
 					this.scanSig = sig;
-					if (rewardLow) {
+					if (a.locked) {
+						blog('オーディション: 出場条件を満たしていない (ロック) → 次の候補へ (' + this.scanCount + ')');
+					} else if (rewardLow) {
 						this.scanLowReward = true;
 						blog('オーディション: ファン +' + a.fansReward + ' が基準 ' + fanMin + ' 未満 → 次の候補へ (' + this.scanCount + ')');
 					} else {

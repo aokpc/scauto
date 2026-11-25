@@ -73,6 +73,8 @@ interface ScStepAudition {
   difficulty: number | null;
   /** ライブかどうか (オーディションでない) */
   isLive: boolean;
+  /** 出場条件を満たしていない (ロックされている) */
+  locked: boolean;
 }
 
 /** 成長画面の割り振り行 1 件 */
