@@ -686,7 +686,9 @@ const dlgIndex = () => {
   }
   return -1;
 };
+const busySeen = [];
 const dlgSnap = () => {
+  busySeen.push(sandbox.__scBattle.status().judgeBusy);
   const di = dlgIndex();
   const s = { tree: buildTree(true), images: [], texts: [], buttons: [], coordinate: { logical: { width: 1136, height: 640 } } };
   if (di >= 0) {
@@ -719,6 +721,8 @@ assert.deepEqual(taps, [
   { x: 240, y: 220 }, { x: 568, y: 564 },
 ], 'U: 審査員タップ→閉じる、を3人分');
 assert.deepEqual(sandbox.__scBattle.status().judges, infos, 'U: status に judges が出る');
+assert.ok(busySeen.some((b) => b === true), 'U: 取得中は status().judgeBusy が立つ (sc-auto が閉じないためのフラグ)');
+assert.equal(sandbox.__scBattle.status().judgeBusy, false, 'U: 取得後は judgeBusy が下りる');
 // 実数で満タン判定: judgeInfo で cur>=max の審査員は在席扱いしない
 util.state.judge[1].interesting = 50; util.state.judge[2].interesting = 50; util.state.judge[3].interesting = 50;
 util.judgeInfo = [{ cur: 40000, max: 40000, attr: 1 }, { cur: 0, max: 40000, attr: 2 }, null];

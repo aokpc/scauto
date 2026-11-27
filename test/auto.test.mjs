@@ -21,10 +21,10 @@ const tapCalls = [];
 const timers = [];
 let runImpl = () => Promise.resolve({ status: 'done' });
 const battle = {
-  running: false, starts: 0, stops: 0, config: {},
+  running: false, starts: 0, stops: 0, config: {}, judgeBusy: false,
   start() { this.starts++; this.running = true; },
   stop() { this.stops++; this.running = false; },
-  status() { return { running: this.running }; },
+  status() { return { running: this.running, judgeBusy: this.judgeBusy }; },
 };
 
 const sandbox = {
@@ -261,6 +261,23 @@ console.log('ok: tick 直列化');
   sandbox.__scAuto.offTick('boom');
   sandbox.__scAuto.offTick('after');
   console.log('ok: onTick / offTick');
+}
+
+// 7. closeneed: sc-battle が審査員詳細 (興味値) を取得中は、そのダイアログの
+//    close_button を閉じない (閉じると読みが失敗し審査員詳細が全員 '?' になる)
+{
+  runCalls.length = 0;
+  active.clear();
+  active.add('ctx:closeneed');
+  battle.judgeBusy = true;
+  await step();
+  assert.ok(!runCalls.some((f) => f[0] && f[0].tapImage === 'close_button.png'),
+    'closeneed: 審査員詳細取得中は close_button を閉じない');
+  battle.judgeBusy = false;
+  await step();
+  assert.ok(runCalls.some((f) => f[0] && f[0].tapImage === 'close_button.png'),
+    'closeneed: 取得中でなければ従来どおり閉じる');
+  console.log('ok: closeneed は審査員詳細取得中は閉じない');
 }
 
 sandbox.__scAuto.stop();

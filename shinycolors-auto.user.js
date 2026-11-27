@@ -378,7 +378,11 @@
 			await __scProbe.run([{ tapImage: "next_button.png" }])
 		}
 		if (__scProbe.evalConditions([{ hasContext: "closeneed" }], snap) && !__scProbe.evalConditions([{ hasContext: "produceReady" }], snap)) {
-			await __scProbe.run([{ tapImage: "close_button.png" }])
+			// sc-battle が審査員詳細 (興味値) を取得中は、そのダイアログの
+			// close_button を閉じると読みが失敗する (審査員詳細が全員 '?'
+			// になる) ため閉じない
+			const judgeBusy = typeof __scBattle !== 'undefined' && __scBattle.status().judgeBusy;
+			if (!judgeBusy) await __scProbe.run([{ tapImage: "close_button.png" }])
 		}
 		// battle の開始/停止は遷移時だけ (毎 tick 呼ぶと start 側の
 		// 「既に実行中です」ログが溜まるため)

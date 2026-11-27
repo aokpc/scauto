@@ -1895,6 +1895,7 @@
 			elapsedMin: S.startedAt
 				? Math.round((now() - S.startedAt) / 600) / 100 : 0,
 			stopReason: S.stopReason,
+			judgeBusy: S.judgeBusy, // 審査員詳細の取得中 (sc-auto が興味値ダイアログを閉じないための公開フラグ)
 			config: Object.assign({}, config),
 			deck: battleUtil.deckInfo,
 			judges: battleUtil.judgeInfo,
