@@ -500,6 +500,7 @@
 			this.jointKey = '';
 			this.auditionKey = '';
 			this.promiseKey = '';
+			this.knownTroubleRate = null;
 			this.gatherDone = false;
 			this.gatherKey = '';
 			this.released = false;
@@ -533,6 +534,7 @@
 		async tick(snap) {
 			const st = haloState(snap);
 			this.state = st;
+			if (st.troubleRate != null) this.knownTroubleRate = st.troubleRate;
 			const key = this.weekKey(st);
 			// アドバイス所持数の変化を記録する (入手元は未確定の仮説:
 			// レッスンでは増えず施設にいるアイドル由来らしい、の検証用)
@@ -637,11 +639,21 @@
 				}
 			}
 			// --- 約束コミュの二択 (いいよ / ごめん) ---
-			// 特化施設の約束なら受け、他は断る。提案文に特化名が含まれるかで判定し、
+			// お休みは無条件で受ける。トラブル率 > 0% (直近のスケジュールで
+			// 判明している場合) は断る。それ以外は特化施設の約束なら受け、
+			// 他は断る。提案文に特化名が含まれるかで判定し、
 			// 判定できなければ断る側に倒す
 			if (hasBtn('fast4Button') && texts.indexOf('いいよ') >= 0 && texts.indexOf('ごめん') >= 0) {
 				const specJa = GENRE_JA[config.mode];
-				if (texts.some((t) => t.indexOf(specJa) >= 0)) {
+				const isRest = texts.some((t) => t.indexOf('お休み') >= 0);
+				const trouble = this.knownTroubleRate;
+				if (isRest) {
+					try { await probe().tap({ x: 212, y: 217 }); } catch (e) { /* noop */ }
+					blog('約束: お休みは無条件で受ける');
+				} else if (trouble != null && trouble > 0) {
+					try { await probe().tap({ x: 912, y: 217 }); } catch (e) { /* noop */ }
+					blog('約束: トラブル率 ' + trouble + '% → 断る');
+				} else if (texts.some((t) => t.indexOf(specJa) >= 0)) {
 					try { await probe().tap({ x: 212, y: 217 }); } catch (e) { /* noop */ }
 					blog('約束: 特化 (' + specJa + ') の約束を受ける');
 				} else {

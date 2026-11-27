@@ -247,6 +247,23 @@ test('C: 約束コミュは特化なら受け、他は断る', async () => {
   w.halo.stop();
 });
 
+test('C2: 約束コミュはトラブル率>0で特化でも断り、お休みは無条件で受ける', async () => {
+  const w = makeWorld();
+  w.halo.start({ mode: 2 });
+  const promise = (text) => ({
+    scene: { path: '/produce' },
+    images: [],
+    texts: [T('いいよ', 212, 190), T('ごめん', 912, 190), T(text, 568, 500)],
+    buttons: [BTN('fast4Button', 1046, 100), BTN('menuButton', 60, 60)],
+  });
+  await ticks(w, scheduleSnap(2, { trouble: 5 }), 1); // スケジュールでトラブル率 5% を観測
+  w.taps.length = 0;
+  await ticks(w, promise('今度のダンスレッスン、二週間後でもいい？'), 1); // 特化でもトラブル率>0 → 断る
+  await ticks(w, promise('明日はお休みしたいな'), 1); // お休みは無条件で受ける
+  assert.deepEqual(w.taps, [{ x: 912, y: 217 }, { x: 212, y: 217 }]);
+  w.halo.stop();
+});
+
 test('D: 合同練習 (特化カードが中央で不足なしなら実行、不足なら閉じる)', async () => {
   const w = makeWorld();
   w.halo.start({ mode: 2 });

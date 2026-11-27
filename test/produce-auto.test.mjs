@@ -779,15 +779,16 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   console.log('ok Z2: 約束の優先範囲');
 }
 
-// AA. 約束の提案判断は Produce 側: トラブル率 > 0 で断り、0 / 不明なら受ける
+// AA. 約束の提案判断は Produce 側: お休みは無条件で受け、トラブル率 > 0 で断り、
+// それ以外は特化ジャンルの約束だけ受ける (特化は mode=2 ダンスで検証)
 {
   const choiceBtn = (text, x) => ({
     name: null, id: 'path:x', texture: 'images/event/select_frame/frame.png',
     labels: [text], center: { x, y: 300 }, path: '(render-hook root)/0/0/0/0/6/1/' + x,
   });
-  const commuSnap = () => ({
+  const commuSnap = (texts) => ({
     buttons: [choiceBtn('いいよ', 400), choiceBtn('やめておく', 700)],
-    images: [], texts: [],
+    images: [], texts: texts || [],
   });
   // トラブル率 > 0 → 「いいよ」でない方をタップして断る
   const w1 = makeWorld();
@@ -795,16 +796,29 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   assert.equal(await w1.auto.produce.promiseAction(commuSnap()), true, 'AA1: 断る');
   assert.deepEqual(w1.taps, [{ x: 700, y: 300 }], 'AA1: 断る選択肢をタップ');
   assert.deepEqual(w1.runs, [], 'AA1: いいよは押さない');
-  // トラブル率 0 → 受ける
+  // トラブル率 0 でも、特化ジャンルを含まない提案は断る
   const w2 = makeWorld();
   w2.auto.produce.state = { troubleRate: 0 };
-  assert.equal(await w2.auto.produce.promiseAction(commuSnap()), true, 'AA2: 受ける');
-  assert.deepEqual(w2.runs, [[{ tapText: 'いいよ' }]], 'AA2: いいよをタップ');
-  assert.deepEqual(w2.taps, [], 'AA2: 選択肢は直接押さない');
-  // トラブル率不明 (状態なし) → 従来どおり受ける
+  assert.equal(await w2.auto.produce.promiseAction(commuSnap()), true, 'AA2: 特化でなければ断る');
+  assert.deepEqual(w2.taps, [{ x: 700, y: 300 }], 'AA2: 断る選択肢をタップ');
+  assert.deepEqual(w2.runs, [], 'AA2: いいよは押さない');
+  // トラブル率不明 (状態なし) でも、特化でなければ断る
   const w3 = makeWorld();
-  assert.equal(await w3.auto.produce.promiseAction(commuSnap()), true, 'AA3: 不明なら受ける');
-  assert.deepEqual(w3.runs, [[{ tapText: 'いいよ' }]], 'AA3: いいよをタップ');
+  assert.equal(await w3.auto.produce.promiseAction(commuSnap()), true, 'AA3: 特化でなければ断る');
+  assert.deepEqual(w3.taps, [{ x: 700, y: 300 }], 'AA3: 断る選択肢をタップ');
+  assert.deepEqual(w3.runs, [], 'AA3: いいよは押さない');
+  // 特化ジャンル (ダンス) の提案は受ける
+  const w4 = makeWorld();
+  w4.auto.produce.state = { troubleRate: 0 };
+  assert.equal(await w4.auto.produce.promiseAction(commuSnap([{ text: '今度のダンスレッスンに付き合ってほしい' }])), true, 'AA4: 特化なら受ける');
+  assert.deepEqual(w4.runs, [[{ tapText: 'いいよ' }]], 'AA4: いいよをタップ');
+  assert.deepEqual(w4.taps, [], 'AA4: 選択肢は直接押さない');
+  // お休みの提案はトラブル率 > 0 でも無条件で受ける
+  const w5 = makeWorld();
+  w5.auto.produce.state = { troubleRate: 3 };
+  assert.equal(await w5.auto.produce.promiseAction(commuSnap([{ text: '来週はお休みしたい' }])), true, 'AA5: お休みは無条件で受ける');
+  assert.deepEqual(w5.runs, [[{ tapText: 'いいよ' }]], 'AA5: いいよをタップ');
+  assert.deepEqual(w5.taps, [], 'AA5: 選択肢は直接押さない');
   console.log('ok AA: 約束の提案判断 (Produce 側)');
 }
 
@@ -982,19 +996,29 @@ for (const [label, trendFile] of [['Da2位', 'produce_top_trend_vo_da_vi.png'], 
   assert.equal(await w1.auto.produce.promiseAction(commuSnap(dialogue)), true, 'AH1: 断る');
   assert.deepEqual(w1.taps, [{ x: 700, y: 300 }], 'AH1: 断る選択肢をタップ');
   assert.deepEqual(w1.runs, [], 'AH1: いいよは押さない');
-  // 履行週が計画と被らなければ受ける
+  // 履行週が計画と被らなくても、お仕事 (特化でない) の提案は断る
   const w2 = makeWorld();
   w2.auto.config.trueEnd = true;
   w2.auto.config.auditionPlan = [{ season: 1, week: 4 }];
   w2.auto.produce.state = { season: 1, weeksLeft: 8, troubleRate: 0 };
-  assert.equal(await w2.auto.produce.promiseAction(commuSnap(dialogue)), true, 'AH2: 受ける');
-  assert.deepEqual(w2.runs, [[{ tapText: 'いいよ' }]], 'AH2: いいよをタップ');
-  // trueEnd でなければ競合しても従来どおり受ける
+  assert.equal(await w2.auto.produce.promiseAction(commuSnap(dialogue)), true, 'AH2: 特化でなければ断る');
+  assert.deepEqual(w2.taps, [{ x: 700, y: 300 }], 'AH2: 断る選択肢をタップ');
+  assert.deepEqual(w2.runs, [], 'AH2: いいよは押さない');
+  // trueEnd でなくても、お仕事 (特化でない) の提案は断る
   const w3 = makeWorld();
   w3.auto.config.auditionPlan = [{ season: 1, week: 3 }];
   w3.auto.produce.state = { season: 1, weeksLeft: 8, troubleRate: 0 };
-  assert.equal(await w3.auto.produce.promiseAction(commuSnap(dialogue)), true, 'AH3: 受ける');
-  assert.deepEqual(w3.runs, [[{ tapText: 'いいよ' }]], 'AH3: いいよをタップ');
+  assert.equal(await w3.auto.produce.promiseAction(commuSnap(dialogue)), true, 'AH3: 特化でなければ断る');
+  assert.deepEqual(w3.taps, [{ x: 700, y: 300 }], 'AH3: 断る選択肢をタップ');
+  assert.deepEqual(w3.runs, [], 'AH3: いいよは押さない');
+  // 履行週が計画と被らず、特化 (ダンス) の提案なら受ける
+  const w4 = makeWorld();
+  w4.auto.config.trueEnd = true;
+  w4.auto.config.auditionPlan = [{ season: 1, week: 4 }];
+  w4.auto.produce.state = { season: 1, weeksLeft: 8, troubleRate: 0 };
+  assert.equal(await w4.auto.produce.promiseAction(commuSnap([{ text: '二週間後にダンスレッスンの約束をしよう' }])), true, 'AH4: 特化なら受ける');
+  assert.deepEqual(w4.runs, [[{ tapText: 'いいよ' }]], 'AH4: いいよをタップ');
+  assert.deepEqual(w4.taps, [], 'AH4: 選択肢は直接押さない');
   console.log('ok AH: 計画と被る約束は断る');
 }
 

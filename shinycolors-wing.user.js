@@ -784,8 +784,10 @@
 		}
 
 		// 約束の提案コミュ (produce-talk-promise2) の判断は Produce 側で行う。
-		// トラブル率 > 0% なら約束を断り、0% (または不明) なら受ける。
-		// 率は Produce の保持状態 (直近に訪れたスケジュール画面) から読む。
+		// お休みの約束は無条件で受ける。履行週が True End 計画と被る約束と、
+		// トラブル率 > 0% の約束は断る。それ以外は特化ジャンルの約束だけ受ける
+		// (halo と同じ方式)。率は Produce の保持状態 (直近に訪れた
+		// スケジュール画面) から読む。
 		// 約束を断る: 「いいよ」を含まない方の選択肢をタップする。断れたら true。
 		/**
 		 * @param {ScSnapshot} snap
@@ -821,11 +823,40 @@
 			return null;
 		}
 
+		// 提案が「お休み」の約束かどうか (提案文に「お休み」を含むか)
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {boolean}
+		 */
+		promiseIsRest(snap) {
+			const texts = (snap && snap.texts) || [];
+			return texts.some((t) => String((t && t.text) || '').indexOf('お休み') !== -1);
+		}
+
+		// 提案が特化ジャンルの約束かどうか (提案文に特化名を含むか)
+		/**
+		 * @param {ScSnapshot} snap
+		 * @returns {boolean}
+		 */
+		promiseIsSpec(snap) {
+			const GENRE_JA = { 1: 'ボーカル', 2: 'ダンス', 3: 'ビジュアル' };
+			const specJa = GENRE_JA[config.mode];
+			if (!specJa) return false;
+			const texts = (snap && snap.texts) || [];
+			return texts.some((t) => String((t && t.text) || '').indexOf(specJa) !== -1);
+		}
+
 		/**
 		 * @param {ScSnapshot} snap
 		 * @returns {Promise<boolean>}
 		 */
 		async promiseAction(snap) {
+			// お休みの約束は無条件で受ける (計画競合・トラブル率より優先)
+			if (this.promiseIsRest(snap)) {
+				await __scProbe.run([{ tapText: 'いいよ' }]);
+				blog('プロデュース: 約束を受ける (お休みは無条件)');
+				return true;
+			}
 			// True End 計画: 履行週が auditionPlan の週と被る約束は断る
 			if (config.trueEnd && Array.isArray(config.auditionPlan) && config.auditionPlan.length) {
 				const ahead = this.promiseWeeksAhead(snap);
@@ -857,8 +888,18 @@
 				blog('プロデュース: 約束を断りたいが選択肢が特定できない (トラブル率 ' + trouble + '%)');
 				return false;
 			}
-			await __scProbe.run([{ tapText: 'いいよ' }]);
-			return true;
+			// 特化ジャンルの約束だけ受ける (halo と同じ方式)
+			if (this.promiseIsSpec(snap)) {
+				await __scProbe.run([{ tapText: 'いいよ' }]);
+				blog('プロデュース: 約束を受ける (特化ジャンル)');
+				return true;
+			}
+			if (await this.declinePromise(snap)) {
+				blog('プロデュース: 約束を断る (特化ジャンルでない)');
+				return true;
+			}
+			blog('プロデュース: 約束を断りたいが選択肢が特定できない (特化ジャンルでない)');
+			return false;
 		}
 
 		/**
