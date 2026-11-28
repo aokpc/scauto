@@ -624,8 +624,9 @@
 				return row.costs.every((c, i) => c == null || (g.pts[i] != null && g.pts[i] >= c));
 			};
 			// ロックステップ割り振り: 上限は現在値に追随させ、目標値までしか上げない。
-			// 現在値 < 上限 → ステータス行を max で埋める / 現在値 >= 上限 → 上限行を plus で
-			// 少しずつ (1 回の訪問で最大 +100) 上げる。優先順は 特化 → その他 → メンタル
+			// 現在値 < 上限 → ステータス行を max で埋める / 現在値 >= 上限 → 上限行と
+			// ステータス行を交互に plus し、pt が続く限り (目標到達まで) 一緒に上げる。
+			// 優先順は 特化 → その他 → メンタル
 			const spec = PT_TYPES[config.mode - 1];
 			const order = [spec].concat(PT_TYPES.slice(0, 4).filter((a) => a !== spec));
 			for (const attr of order) {
@@ -645,9 +646,17 @@
 					continue;
 				}
 				if (capRow && capRow.plusCenter && cap < targetVal && affordable(capRow)) {
-					const n = Math.min(10, Math.ceil((targetVal - cap) / 10));
-					blog('成長: ' + capRow.label + ' を +' + (n * 10) + ' 上げる (' + cap + ' → ' + Math.min(targetVal, cap + n * 10) + ')');
-					for (let i = 0; i < n; i++) { await probe().tap(capRow.plusCenter); }
+					// pt 残高は手元で差し引きながら、上限 → ステータスの順に交互タップ
+					const rem = g.pts.slice();
+					const canPay = (row) => row.costs.every((c, i) => c == null || (rem[i] != null && rem[i] >= c));
+					const pay = (row) => { row.costs.forEach((c, i) => { if (c != null) rem[i] -= c; }); };
+					let v = val, cp = cap;
+					while (cp < targetVal && canPay(capRow)) {
+						await probe().tap(capRow.plusCenter); pay(capRow); cp += 10;
+						if (!statRow || !statRow.plusCenter || v >= cp || v >= targetVal || !canPay(statRow)) break;
+						await probe().tap(statRow.plusCenter); pay(statRow); v += 10;
+					}
+					blog('成長: ' + capRow.label + ' / ' + (statRow ? statRow.label : '?') + ' を交互に (' + val + '/' + cap + ' → ' + v + '/' + cp + ')');
 					this.staged = true;
 					return true;
 				}

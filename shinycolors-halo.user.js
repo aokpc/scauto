@@ -1266,10 +1266,11 @@
 			};
 			// ロックステップ割り振り (sc-step と同方式、halo/step 共通): 優先順は
 			// 特化 → 他ジャンル → メンタル。値 < 上限ならステータス行を max、
-			// 上限が目標未満なら上限行を plus で最大 +100/回ずつ上げる
-			// (上限行の max は pt を浪費するため使わない)。メンタルも他属性と
-			// 同様に扱う。目標値: 通常は valueTargets (特化 1000 / 他 700 /
-			// メンタル 500)、目標B は特化 specTarget / 他 unlockTarget (総合解放)
+			// 値 >= 上限なら上限行とステータス行を交互に plus し、pt が続く限り
+			// (目標到達まで) 一緒に上げる (上限行の max は pt を浪費するため
+			// 使わない)。メンタルも他属性と同様に扱う。目標値: 通常は
+			// valueTargets (特化 1000 / 他 700 / メンタル 500)、目標B は特化
+			// specTarget / 他 unlockTarget (総合解放)
 			const specAttr = PT_TYPES[config.mode - 1];
 			const targets = { mental: config.valueTargets.mental };
 			targets[specAttr] = config.spec2000 ? config.specTarget : config.valueTargets.spec;
@@ -1289,9 +1290,17 @@
 					return true;
 				}
 				if (val >= cap && cap < targets[attr] && capRow && capRow.plusCenter && affordable(capRow)) {
-					const taps = Math.min(10, Math.ceil((targets[attr] - cap) / 10));
-					blog(tag + ': ' + capRow.label + ' を +' + (taps * 10) + ' 上げる (' + val + '/' + cap + ' → 目標 ' + targets[attr] + ')');
-					for (let i = 0; i < taps; i++) { await probe().tap(capRow.plusCenter); }
+					// pt 残高は手元で差し引きながら、上限 → ステータスの順に交互タップ
+					const rem = g.pts.slice();
+					const canPay = (row) => row.costs.every((c, i) => c == null || (rem[i] != null && rem[i] >= c));
+					const pay = (row) => { row.costs.forEach((c, i) => { if (c != null) rem[i] -= c; }); };
+					let v = val, cp = cap;
+					while (cp < targets[attr] && canPay(capRow)) {
+						await probe().tap(capRow.plusCenter); pay(capRow); cp += 10;
+						if (!statRow || !statRow.plusCenter || v >= cp || v >= targets[attr] || !canPay(statRow)) break;
+						await probe().tap(statRow.plusCenter); pay(statRow); v += 10;
+					}
+					blog(tag + ': ' + capRow.label + ' / ' + (statRow ? statRow.label : '?') + ' を交互に (' + val + '/' + cap + ' → ' + v + '/' + cp + ' / 目標 ' + targets[attr] + ')');
 					this.staged = true;
 					return true;
 				}

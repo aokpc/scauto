@@ -198,24 +198,24 @@ test('D: 成長で特化ステータスに最大割り振り → 習得', async 
   assert.deepEqual(w.taps[2], { x: 657, y: 557 }); // 確認ダイアログの習得する
 });
 
-test('G: 現在値が上限に届いたら上限行を plus で +100 だけ上げる (ロックステップ)', async () => {
+test('G: 現在値が上限に届いたら上限行とステータス行を交互に plus する (pt が尽きるまで)', async () => {
   const w = makeWorld();
   const growth = load('step-growth.json');
   const bal = growth.texts.filter((t) => t.center && t.center.y > 45 && t.center.y < 75 && /^[0-9]$/.test(t.text)).sort((a, b) => a.center.x - b.center.x);
-  bal[1].text = '100'; // 安定感 100
+  bal[1].text = '100'; // 安定感 100 (1 タップ 10 pt → 上限+ステータスのペア 5 回分)
   // Dance の現在値を上限 500 に届いた状態にする (x≈347, y 570-595 の数値)
   for (const t of growth.texts) {
     if (t.center && Math.abs(t.center.x - 347) < 30 && t.center.y > 565 && t.center.y < 595 && t.text === '120') t.text = '500';
   }
   w.step.config.mode = 2;
   w.step.start();
-  w.snap = growth; await w.tick(); // 上限行 plus を 10 回
+  w.snap = growth; await w.tick(); // 上限/ステータス交互に 10 回
   w.snap = growth; await w.tick(); // 習得する
   w.step.stop();
   assert.equal(w.taps.length, 11);
-  const plus = w.taps[0];
-  assert.notDeepEqual(plus, { x: 516, y: 302 }); // ステータス行の max ではない
-  for (let i = 1; i < 10; i++) assert.deepEqual(w.taps[i], plus); // 全て同じ plus ボタン
+  const capPlus = { x: 992, y: 302 }; // Dance上限＋10 行 (右列) の plus
+  const statPlus = { x: 476, y: 302 }; // Dance＋10 行 (左列) の plus
+  for (let i = 0; i < 10; i++) assert.deepEqual(w.taps[i], i % 2 === 0 ? capPlus : statPlus); // 上限 → ステータスの交互
   assert.deepEqual(w.taps[10], { x: 1046, y: 589 }); // acquire_button
 });
 

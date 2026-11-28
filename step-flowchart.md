@@ -102,7 +102,7 @@ flowchart TD
     G4 -->|Yes| G4A["ステータス行の max (») をタップ<br/>staged = true"]
     G4 -->|No| G2
     G3 -->|No| G5{"上限 < 目標値<br/>かつ 上限行を払える?"}
-    G5 -->|Yes| G5A["上限行の plus を<br/>最大 10 回 (+100) タップ<br/>staged = true"]
+    G5 -->|Yes| G5A["上限行とステータス行の plus を<br/>交互にタップ (pt が続く限り、<br/>目標到達まで) staged = true"]
     G5 -->|No| G2
     G2 -->|全属性処理不可| G6["割り振れる pt がない → 戻る"]
 ```

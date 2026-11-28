@@ -124,6 +124,7 @@ const growthSnap = (pts, opts = {}) => {
     T('120', 214, 578), T('120', 347, 578), T('120', 478, 578), T('115', 613, 578),
     T('500', 214, 604), T('500', 347, 604), T('500', 478, 604), T('500', 613, 604),
     ...(opts.danceCost ? [T('10', 736, 340)] : []),
+    ...(opts.danceCapCost ? [T('10', 736, 370)] : []),
     ...(opts.allCost ? [T('10', 119, 235), T('10', 314, 451), T('10', 924, 564)] : []),
   ];
   const buttons = [];
@@ -429,13 +430,13 @@ test('K: spec2000 (招待はジャンル系で勧誘 / 成長は上限を plus �
   assert.deepEqual(w1.taps, ['closeProduceInvitationButton']);
   w1.halo.stop();
 
-  // K2: 成長 — 特化が上限到達なら上限行を plus で最大 +100 上げる (max は使わない)
+  // K2: 成長 — 特化が上限到達なら上限行とステータス行を交互に plus する (pt が尽きるまで、max は使わない)
   const w2 = makeWorld();
   w2.halo.start({ mode: 2, spec2000: true });
-  const g = growthSnap([0, 100, 0, 0, 0]);
+  const g = growthSnap([0, 100, 0, 0, 0], { danceCost: true, danceCapCost: true });
   g.texts = g.texts.map((t) => (t.center.x === 347 && t.center.y === 578 ? T('500', 347, 578) : t)); // Dance 値 500 = 上限 500
   await ticks(w2, g, 1);
-  assert.deepEqual(w2.taps, Array.from({ length: 10 }, () => ({ x: 992, y: 322 })));
+  assert.deepEqual(w2.taps, Array.from({ length: 10 }, (_, i) => (i % 2 === 0 ? { x: 992, y: 322 } : { x: 992, y: 296 }))); // 上限 (322) → ステータス (296) の交互 ×5 (pt 100 / 1タップ 10)
   await ticks(w2, g, 1); // 習得する
   assert.equal(w2.taps[w2.taps.length - 1].x, 1046);
   w2.halo.stop();
@@ -675,14 +676,14 @@ test('X: 一覧の最良行が表示範囲外ならスワイプで寄せてか�
   w.halo.stop();
 });
 
-test('Y: 成長は通常時もロックステップ (上限+100・特化以外・メンタルも対象)', async () => {
-  // Y1: 特化が上限到達なら上限行を plus で +100 (max は使わない)
+test('Y: 成長は通常時もロックステップ (上限/ステータス交互・特化以外・メンタルも対象)', async () => {
+  // Y1: 特化が上限到達なら上限行とステータス行を交互に plus する (pt が尽きるまで、max は使わない)
   const w1 = makeWorld();
   w1.halo.start({ mode: 2 });
-  const g1 = growthSnap([0, 100, 0, 0, 0]);
+  const g1 = growthSnap([0, 100, 0, 0, 0], { danceCost: true, danceCapCost: true });
   g1.texts = g1.texts.map((t) => (t.center.x === 347 && t.center.y === 578 ? T('500', 347, 578) : t)); // Dance 値 500 = 上限 500
   await ticks(w1, g1, 1);
-  assert.deepEqual(w1.taps, Array.from({ length: 10 }, () => ({ x: 992, y: 322 })));
+  assert.deepEqual(w1.taps, Array.from({ length: 10 }, (_, i) => (i % 2 === 0 ? { x: 992, y: 322 } : { x: 992, y: 296 }))); // 上限 → ステータスの交互 ×5
   w1.halo.stop();
 
   // Y2: 特化が目標到達なら他の属性を強化する (Vocal のステータス行を max)
