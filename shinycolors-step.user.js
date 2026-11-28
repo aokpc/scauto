@@ -323,8 +323,14 @@
 				const costs = [];
 				const xs = colRight ? [635, 736, 830, 924, 1023] : [119, 220, 314, 408, 507];
 				for (const x of xs) {
-					const ct = costTexts.find((t2) => Math.abs(t2.center.x - x) < 45);
-					costs.push(ct && ct.text !== '-' ? num(ct.text) : null);
+					// 最も近いテキストを取る: 最下段 (メンタル) 行のコスト帯は下部ステータスバーの
+					// 現在値行と重なり、x 昇順の最初のヒットだとステータス値を拾ってしまう
+					let ct = null, bd = 1e9;
+					for (const t2 of costTexts) {
+						const d = Math.abs(t2.center.x - x);
+						if (d < bd) { bd = d; ct = t2; }
+					}
+					costs.push(ct && bd < 45 && ct.text !== '-' ? num(ct.text) : null);
 				}
 				rows.push({ attr: attrName, cap: isCap, label: t.text, count, costs, plusCenter: plus ? plus.center : null, maxCenter: max ? max.center : null });
 			}

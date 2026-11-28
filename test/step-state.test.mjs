@@ -107,6 +107,14 @@ test('growth: pt 残高・行・ステータスが読める', () => {
   assert.ok(daCap, 'Dance上限＋10 行がある');
   assert.equal(daCap.cap, true);
   assert.deepEqual(daCap.costs, [null, 10, null, null, null]);
+  // 最下段のメンタル行はコスト帯がステータスバーの現在値行と重なる:
+  // ステータス値 (150/120/130) を拾わず、本来のコスト (集中力 10) だけを読む
+  const me = s.growth.rows.find((r) => r.label === 'メンタル＋10');
+  assert.ok(me, 'メンタル＋10 行がある');
+  assert.deepEqual(me.costs, [null, null, null, 10, null]);
+  const meCap = s.growth.rows.find((r) => r.label === 'メンタル上限＋10');
+  assert.ok(meCap, 'メンタル上限＋10 行がある');
+  assert.deepEqual(meCap.costs, [null, null, null, 10, null]);
   assert.deepEqual(s.growth.stats, { vocal: 150, dance: 120, visual: 120, mental: 130 });
   assert.deepEqual(s.growth.caps, { vocal: 500, dance: 500, visual: 500, mental: 500 });
   assert.equal(s.sp, 0);
