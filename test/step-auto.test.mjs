@@ -219,7 +219,29 @@ test('G: 現在値が上限に届いたら上限行とステータス行を交�
   assert.deepEqual(w.taps[10], { x: 1046, y: 589 }); // acquire_button
 });
 
-test('H: 特化が目標値に到達し他属性も払えない場合は割り振らず戻る', async () => {
+test('G2: 基準値以上の属性は pt 残量が 200 未満になったら強化をやめる (温存ルール)', async () => {
+  const w = makeWorld();
+  const growth = load('step-growth.json');
+  const bal = growth.texts.filter((t) => t.center && t.center.y > 45 && t.center.y < 75 && /^[0-9]$/.test(t.text)).sort((a, b) => a.center.x - b.center.x);
+  bal[1].text = '250'; // 安定感 250 (1 タップ 10 pt)
+  // Dance の現在値と上限をどちらも基準値 1000 にする
+  for (const t of growth.texts) {
+    if (t.center && Math.abs(t.center.x - 347) < 30 && t.center.y > 565 && t.center.y < 595 && t.text === '120') t.text = '1000';
+    if (t.center && Math.abs(t.center.x - 347) < 30 && t.center.y > 595 && t.center.y < 625 && t.text === '500') t.text = '1000';
+  }
+  w.step.config.mode = 2;
+  w.step.start();
+  w.snap = growth; await w.tick(); // 交互タップ: 残量 250 → 230 → 210 → 190 (<200) で停止 = 3 ペア
+  w.snap = growth; await w.tick(); // 習得する
+  w.step.stop();
+  assert.equal(w.taps.length, 7);
+  const capPlus = { x: 992, y: 302 };
+  const statPlus = { x: 476, y: 302 };
+  for (let i = 0; i < 6; i++) assert.deepEqual(w.taps[i], i % 2 === 0 ? capPlus : statPlus);
+  assert.deepEqual(w.taps[6], { x: 1046, y: 589 }); // acquire_button
+});
+
+test('H: 特化が基準値に到達し pt も温存範囲 (他属性も払えない) なら割り振らず戻る', async () => {
   const w = makeWorld();
   const growth = load('step-growth.json');
   // Dance の現在値を目標値 1000 にする (pt は全属性 0 のまま)

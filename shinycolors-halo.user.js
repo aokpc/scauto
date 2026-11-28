@@ -42,9 +42,8 @@
 		troubleRest: 8, // トラブル率がこれを超えたら休む (%)
 		auditionMinRate: 90, // オーディションを受ける最低成功率 (%)
 		spec2000: false, // 特化2000 目標 (B) ロジックを使うか
-		specTarget: 2000, // spec2000: 特化属性の目標値 (値・上限とも)
-		unlockTarget: 1000, // spec2000: 総合能力強化練習の解放条件 (他ジャンルの目標値)
-		valueTargets: { spec: 1000, other: 700, mental: 500 }, // 通常時の成長割り振りの目標値 (sc-step と同値)
+		valueTargets: { spec: 1000, other: 700, mental: 500 }, // 成長の基準値 (sc-step と同値): 現在値がこれ以上では pt 温存ルールが働く (値・上限の制限ではない)
+		reservePt: 200, // 基準値以上の属性は、その pt 残量がこれ未満になったら強化をやめる
 		sogoTarget: 3, // spec2000: 総合能力強化練習の目標回数 (2〜4)。S2 の集め目安と連動
 	};
 
@@ -1268,48 +1267,53 @@
 				if (!row || !g.pts) return false;
 				return row.costs.every((c, i) => c == null || (g.pts[i] != null && g.pts[i] >= c));
 			};
-			// ロックステップ割り振り (sc-step と同方式、halo/step 共通): 優先順は
-			// 特化 → 他ジャンル → メンタル。値 < 上限ならステータス行を max、
-			// 値 >= 上限なら上限行とステータス行を交互に plus し、pt が続く限り
-			// (目標到達まで) 一緒に上げる (上限行の max は pt を浪費するため
-			// 使わない)。メンタルも他属性と同様に扱う。目標値: 通常は
-			// valueTargets (特化 1000 / 他 700 / メンタル 500)、目標B は特化
-			// specTarget / 他 unlockTarget (総合解放)
+			// ロックステップ割り振り (sc-step と同方式、halo/step 共通、値・上限に
+			// 制限なし): 優先順は 特化 → 他ジャンル → メンタル。値 < 上限なら
+			// ステータス行を max、値 >= 上限なら上限行とステータス行を交互に
+			// plus し、pt が続く限り上げる (上限行の max は pt を浪費するため
+			// 使わない)。メンタルも他属性と同様に扱う。ただし現在値が基準値
+			// (valueTargets: 特化 1000 / 他 700 / メンタル 500、モード共通) 以上
+			// では、その属性の pt 残量が reservePt 未満になったら強化をやめる
 			const specAttr = PT_TYPES[config.mode - 1];
-			const targets = { mental: config.valueTargets.mental };
-			targets[specAttr] = config.spec2000 ? config.specTarget : config.valueTargets.spec;
-			for (const a2 of PT_TYPES.slice(0, 3)) if (a2 !== specAttr) targets[a2] = config.spec2000 ? config.unlockTarget : config.valueTargets.other;
 			const order = [specAttr].concat(PT_TYPES.slice(0, 3).filter((a2) => a2 !== specAttr)).concat(['mental']);
 			const tag = config.spec2000 ? '成長[2000]' : '成長';
 			for (const attr of order) {
+				const baseVal = attr === specAttr ? config.valueTargets.spec : (attr === 'mental' ? config.valueTargets.mental : config.valueTargets.other);
 				const val = g.stats ? g.stats[attr] : null;
 				const cap = g.caps ? g.caps[attr] : null;
-				if (val == null || cap == null || val >= targets[attr]) continue;
+				if (val == null || cap == null) continue;
+				const ptIdx = PT_TYPES.indexOf(attr);
+				const bal = g.pts ? g.pts[ptIdx] : null;
+				if (val >= baseVal && bal != null && bal < config.reservePt) continue; // 基準値到達後は pt を温存
 				const statRow = g.rows.find((r) => r.attr === attr && !r.cap);
 				const capRow = g.rows.find((r) => r.attr === attr && r.cap);
 				if (val < cap && statRow && statRow.maxCenter && affordable(statRow)) {
-					blog(tag + ': ' + statRow.label + ' を最大まで割り振る (' + val + '/' + cap + ' → 目標 ' + targets[attr] + ')');
+					blog(tag + ': ' + statRow.label + ' を最大まで割り振る (' + val + '/' + cap + ')');
 					await probe().tap(statRow.maxCenter);
 					this.staged = true;
 					return true;
 				}
-				if (val >= cap && cap < targets[attr] && capRow && capRow.plusCenter && affordable(capRow)) {
+				if (val >= cap && capRow && capRow.plusCenter && affordable(capRow)) {
 					// pt 残高は手元で差し引きながら、上限 → ステータスの順に交互タップ
 					const rem = g.pts.slice();
 					const canPay = (row) => row.costs.every((c, i) => c == null || (rem[i] != null && rem[i] >= c));
 					const pay = (row) => { row.costs.forEach((c, i) => { if (c != null) rem[i] -= c; }); };
-					let v = val, cp = cap;
-					while (cp < targets[attr] && canPay(capRow)) {
-						await probe().tap(capRow.plusCenter); pay(capRow); cp += 10;
-						if (!statRow || !statRow.plusCenter || v >= cp || v >= targets[attr] || !canPay(statRow)) break;
-						await probe().tap(statRow.plusCenter); pay(statRow); v += 10;
+					let v = val, cp = cap, taps = 0;
+					const reserved = () => v >= baseVal && rem[ptIdx] != null && rem[ptIdx] < config.reservePt;
+					while (taps < 200 && canPay(capRow)) { // 200 は暴走防止の安全弁 (通常は pt 切れ / 温存ルールで先に止まる)
+						if (reserved()) break;
+						await probe().tap(capRow.plusCenter); pay(capRow); cp += 10; taps++;
+						if (!statRow || !statRow.plusCenter || v >= cp || !canPay(statRow)) break;
+						if (reserved()) break;
+						await probe().tap(statRow.plusCenter); pay(statRow); v += 10; taps++;
 					}
-					blog(tag + ': ' + capRow.label + ' / ' + (statRow ? statRow.label : '?') + ' を交互に (' + val + '/' + cap + ' → ' + v + '/' + cp + ' / 目標 ' + targets[attr] + ')');
+					if (!taps) continue;
+					blog(tag + ': ' + capRow.label + ' / ' + (statRow ? statRow.label : '?') + ' を交互に (' + val + '/' + cap + ' → ' + v + '/' + cp + ')');
 					this.staged = true;
 					return true;
 				}
 			}
-			blog(tag + ': 割り振れる pt がない / 全て目標到達 → 戻る');
+			blog(tag + ': 割り振れる pt がない → 戻る');
 			if (back) await probe().tap(back);
 			return true;
 		}

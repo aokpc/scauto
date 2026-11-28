@@ -707,11 +707,12 @@ test('Y: 成長は通常時もロックステップ (上限/ステータス交�
   assert.deepEqual(w2.taps, [{ x: 516, y: 183 }]);
   w2.halo.stop();
 
-  // Y3: Vo/Da/Vi が目標到達ならメンタルを強化する (メンタルのステータス行を max)
-  // (合成スナップではメンタル行のコスト欄に現在値表示が重なるため Vo pt も持たせる)
+  // Y3: Vo/Da/Vi が基準値到達 + pt 温存範囲ならメンタルを強化する (メンタルのステータス行を max)
+  // (合成スナップではメンタル行のコスト欄に現在値表示が重なるため Vo pt も持たせる。
+  //  Vo は値 700 = 基準値で pt 150 < 200 なので温存ルールでスキップされる)
   const w3 = makeWorld();
   w3.halo.start({ mode: 2 });
-  const g3 = growthSnap([200, 0, 0, 78, 0]);
+  const g3 = growthSnap([150, 0, 0, 78, 0]);
   g3.texts = g3.texts.map((t) => {
     if (t.center.y !== 578) return t;
     if (t.center.x === 214) return T('700', 214, 578);
@@ -722,6 +723,20 @@ test('Y: 成長は通常時もロックステップ (上限/ステータス交�
   await ticks(w3, g3, 1);
   assert.deepEqual(w3.taps, [{ x: 1032, y: 522 }]);
   w3.halo.stop();
+
+  // Y4: 基準値以上の属性は pt 残量が 200 未満になったら強化をやめる (温存ルール、制限は撤廃)
+  const w4 = makeWorld();
+  w4.halo.start({ mode: 2 });
+  const g4 = growthSnap([0, 250, 0, 0, 0], { danceCost: true, danceCapCost: true });
+  g4.texts = g4.texts.map((t) => {
+    if (t.center.x === 347 && t.center.y === 578) return T('1000', 347, 578); // Dance 値 1000 = 基準値
+    if (t.center.x === 347 && t.center.y === 604) return T('1000', 347, 604); // Dance 上限 1000
+    return t;
+  });
+  await ticks(w4, g4, 1);
+  // 交互タップ: 残量 250 → 230 → 210 → 190 (<200) で停止 = 3 ペア
+  assert.deepEqual(w4.taps, Array.from({ length: 6 }, (_, i) => (i % 2 === 0 ? { x: 992, y: 322 } : { x: 992, y: 296 })));
+  w4.halo.stop();
 });
 
 test('S: 約束の履行週は約束の施設が最優先 (wing の約束機構)', async () => {

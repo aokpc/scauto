@@ -46,7 +46,8 @@
 		auditionFanMin: { 2: 10000, 3: 50000, 4: 150000 }, // ファン増加がこれ未満のオーディションは受けず特化強化に行く (基準ちょうどは受ける)
 		growthThreshold: 50, // 成長 pt 合計がこれ以上溜まったら成長画面で割り振る
 		allocateGrowth: true,
-		valueTargets: { spec: 1000, other: 700, mental: 500 }, // 成長割り振りの目標値 (上限はこの値までしか上げない)
+		valueTargets: { spec: 1000, other: 700, mental: 500 }, // 成長の基準値: 現在値がこれ以上では pt 温存ルールが働く (値・上限の制限ではない)
+		reservePt: 200, // 基準値以上の属性は、その pt 残量がこれ未満になったら強化をやめる
 	};
 
 	/** @type {ScStepState} */
@@ -623,17 +624,21 @@
 				if (!row || !g.pts) return false;
 				return row.costs.every((c, i) => c == null || (g.pts[i] != null && g.pts[i] >= c));
 			};
-			// ロックステップ割り振り: 上限は現在値に追随させ、目標値までしか上げない。
-			// 現在値 < 上限 → ステータス行を max で埋める / 現在値 >= 上限 → 上限行と
-			// ステータス行を交互に plus し、pt が続く限り (目標到達まで) 一緒に上げる。
-			// 優先順は 特化 → その他 → メンタル
+			// ロックステップ割り振り (値・上限に制限なし): 優先順は 特化 → その他
+			// → メンタル。現在値 < 上限 → ステータス行を max で埋める / 現在値 >=
+			// 上限 → 上限行とステータス行を交互に plus し、pt が続く限り上げる。
+			// ただし現在値が基準値 (valueTargets) 以上では、その属性の pt 残量が
+			// reservePt 未満になったら強化をやめる
 			const spec = PT_TYPES[config.mode - 1];
 			const order = [spec].concat(PT_TYPES.slice(0, 4).filter((a) => a !== spec));
 			for (const attr of order) {
-				const targetVal = attr === spec ? config.valueTargets.spec : (attr === 'mental' ? config.valueTargets.mental : config.valueTargets.other);
+				const baseVal = attr === spec ? config.valueTargets.spec : (attr === 'mental' ? config.valueTargets.mental : config.valueTargets.other);
 				const val = g.stats ? g.stats[attr] : null;
 				const cap = g.caps ? g.caps[attr] : null;
-				if (val == null || cap == null || val >= targetVal) continue;
+				if (val == null || cap == null) continue;
+				const ptIdx = PT_TYPES.indexOf(attr);
+				const bal = g.pts ? g.pts[ptIdx] : null;
+				if (val >= baseVal && bal != null && bal < config.reservePt) continue; // 基準値到達後は pt を温存
 				const statRow = g.rows.find((r) => r.attr === attr && !r.cap);
 				const capRow = g.rows.find((r) => r.attr === attr && r.cap);
 				if (val < cap) {
@@ -645,17 +650,21 @@
 					}
 					continue;
 				}
-				if (capRow && capRow.plusCenter && cap < targetVal && affordable(capRow)) {
+				if (capRow && capRow.plusCenter && affordable(capRow)) {
 					// pt 残高は手元で差し引きながら、上限 → ステータスの順に交互タップ
 					const rem = g.pts.slice();
 					const canPay = (row) => row.costs.every((c, i) => c == null || (rem[i] != null && rem[i] >= c));
 					const pay = (row) => { row.costs.forEach((c, i) => { if (c != null) rem[i] -= c; }); };
-					let v = val, cp = cap;
-					while (cp < targetVal && canPay(capRow)) {
-						await probe().tap(capRow.plusCenter); pay(capRow); cp += 10;
-						if (!statRow || !statRow.plusCenter || v >= cp || v >= targetVal || !canPay(statRow)) break;
-						await probe().tap(statRow.plusCenter); pay(statRow); v += 10;
+					let v = val, cp = cap, taps = 0;
+					const reserved = () => v >= baseVal && rem[ptIdx] != null && rem[ptIdx] < config.reservePt;
+					while (taps < 200 && canPay(capRow)) { // 200 は暴走防止の安全弁 (通常は pt 切れ / 温存ルールで先に止まる)
+						if (reserved()) break;
+						await probe().tap(capRow.plusCenter); pay(capRow); cp += 10; taps++;
+						if (!statRow || !statRow.plusCenter || v >= cp || !canPay(statRow)) break;
+						if (reserved()) break;
+						await probe().tap(statRow.plusCenter); pay(statRow); v += 10; taps++;
 					}
+					if (!taps) continue;
 					blog('成長: ' + capRow.label + ' / ' + (statRow ? statRow.label : '?') + ' を交互に (' + val + '/' + cap + ' → ' + v + '/' + cp + ')');
 					this.staged = true;
 					return true;

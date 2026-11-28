@@ -34,8 +34,10 @@ interface ScStepConfig {
   growthThreshold: number;
   /** 成長画面での自動割り振りを行うか */
   allocateGrowth: boolean;
-  /** 成長割り振りの目標値 (上限はこの値までしか上げない) */
+  /** 成長の基準値: 現在値がこれ以上では pt 温存ルールが働く (値・上限の制限ではない) */
   valueTargets: { spec: number; other: number; mental: number };
+  /** 基準値以上の属性は、その pt 残量がこれ未満になったら強化をやめる */
+  reservePt: number;
 }
 
 /** ログ 1 行 */

@@ -18,14 +18,12 @@ interface ScHaloConfig {
   auditionMinRate: number;
   /** 特化2000 目標 (B) ロジックを使うか */
   spec2000: boolean;
-  /** spec2000: 特化属性の目標値 (値・上限とも) */
-  specTarget: number;
-  /** spec2000: 総合能力強化練習の解放条件 (他ジャンルの目標値) */
-  unlockTarget: number;
   /** spec2000: 総合能力強化練習の目標回数 (2〜4)。S2 の集め目安 (28/44/60) と連動 */
   sogoTarget: number;
-  /** 通常時の成長割り振りの目標値 (sc-step と同値) */
+  /** 成長の基準値 (sc-step と同値): 現在値がこれ以上では pt 温存ルールが働く (値・上限の制限ではない) */
   valueTargets: { spec: number; other: number; mental: number };
+  /** 基準値以上の属性は、その pt 残量がこれ未満になったら強化をやめる */
+  reservePt: number;
 }
 
 interface ScHaloLogEntry {
