@@ -636,15 +636,26 @@ test('U: 目途到達 → 全員離脱 (チーム情報→編集→離脱確定)
   w.halo.stop();
 });
 
-test('V: オーディションは一覧で特化pt最大 (成功率90%以上) を選んで決定する', async () => {
+// スナップ全体の中心 y を dy ずらす (スクロールで一覧が動いた状態の再現)
+const shiftedY = (snap, dy) => {
+  const c = JSON.parse(JSON.stringify(snap));
+  const sh = (o) => { if (o && o.center) o.center = { x: o.center.x, y: Math.round((o.center.y + dy) * 10) / 10 }; };
+  (c.images || []).forEach(sh); (c.texts || []).forEach(sh); (c.buttons || []).forEach(sh);
+  return c;
+};
+
+test('V: オーディションは一覧で特化pt最大 (成功率90%以上) を中央へ寄せて選んで決定する', async () => {
   const listSnap = JSON.parse(readFileSync(new URL('./fixtures/halo-88-audition-list.json', import.meta.url), 'utf8'));
   const closedSnap = { ...listSnap, images: listSnap.images.filter((i) => i.file !== 'audition_up_list_base.png') };
+  const centeredSnap = shiftedY(listSnap, -71); // 最良行 (625) の y を 391 → 320 (画面中央) へ
   const w = makeWorld();
   w.halo.start({ mode: 2 });
   await ticks(w, closedSnap, 1); // 中央カード → 一覧を開く
-  await ticks(w, listSnap, 1); // Da pt 最大は banner 625 (成功率99% / pt 88) → selectButton
+  await ticks(w, listSnap, 1); // Da pt 最大は banner 625 (成功率99% / pt 88) だが中央から外れている → スワイプで寄せる
+  await ticks(w, centeredSnap, 1); // 中央に来た → selectButton
   await ticks(w, closedSnap, 1); // パネルが閉じたら決定
-  assert.deepEqual(w.taps, [{ x: 682, y: 301 }, { x: 920, y: 390.7 }, 'decisionButton']);
+  assert.deepEqual(w.swipes, [{ from: { x: 700, y: 320 }, to: { x: 700, y: 249 } }]); // ずれ 71px 分を上へ
+  assert.deepEqual(w.taps, [{ x: 682, y: 301 }, { x: 920, y: 319.7 }, 'decisionButton']);
   w.halo.stop();
 });
 
@@ -661,18 +672,19 @@ test('W: 一覧に成功率90%以上の候補がなければ閉じてレッス�
   w.halo.stop();
 });
 
-test('X: 一覧の最良行が表示範囲外ならスワイプで寄せてから選ぶ', async () => {
+test('X: 一覧の最良行にボタンがなく中央から外れていればスワイプで寄せてから選ぶ', async () => {
   const raw = JSON.parse(readFileSync(new URL('./fixtures/halo-88-audition-list.json', import.meta.url), 'utf8'));
   const closedSnap = { ...raw, images: raw.images.filter((i) => i.file !== 'audition_up_list_base.png') };
   const noSel = { ...raw, buttons: raw.buttons.filter((b) => !(b.name === 'selectButton' && b.center && b.center.y === 390.7)) };
+  const centeredSnap = shiftedY(raw, -71); // 最良行 (625) の y を 391 → 320 (画面中央) へ
   const w = makeWorld();
   w.halo.start({ mode: 2 });
   await ticks(w, closedSnap, 1); // 一覧を開く
-  await ticks(w, noSel, 1); // 最良行 (625) のボタンが範囲外 → スワイプ
-  await ticks(w, raw, 1); // 範囲内になった → select
+  await ticks(w, noSel, 1); // 最良行 (625) のボタンがない + 中央から外れている → スワイプ
+  await ticks(w, centeredSnap, 1); // 中央 + ボタンあり → select
   await ticks(w, closedSnap, 1); // パネルが閉じたら決定
   assert.equal(w.swipes.length, 1);
-  assert.deepEqual(w.taps, [{ x: 682, y: 301 }, { x: 920, y: 390.7 }, 'decisionButton']);
+  assert.deepEqual(w.taps, [{ x: 682, y: 301 }, { x: 920, y: 319.7 }, 'decisionButton']);
   w.halo.stop();
 });
 

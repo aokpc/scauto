@@ -1031,21 +1031,25 @@
 			}
 			cands.sort((a, b) => (b.pts[specIdx] - a.pts[specIdx]) || ((b.successRate || 0) - (a.successRate || 0)) || ((b.fans || 0) - (a.fans || 0)));
 			const best = cands[0];
+			// 対象行は画面中央 (y=320) まで寄せてから選ぶ: 画面内でも一覧の枠の
+			// 上下端で見切れている行は、ボタンが読めてもタップが効かないため。
+			// 上限まで寄せきれなければ、下の表示中候補への切替に委ねる
+			const CENTER_Y = 320;
+			const bestY = best.selectImgCenter ? best.selectImgCenter.y : null;
+			if (bestY != null && Math.abs(bestY - CENTER_Y) > 60 && probe().swipe && this.audScrollCount < 12) {
+				if (S.ticks - this.audScrollTick < 3) return false;
+				this.audScrollTick = S.ticks;
+				this.audScrollCount++;
+				const dy = Math.max(-280, Math.min(280, Math.round(bestY - CENTER_Y)));
+				blog('オーディション: 対象行を中央へ寄せる (y=' + Math.round(bestY) + ' → ' + CENTER_Y + ', ' + this.audScrollCount + '回目)');
+				await probe().swipe({ x: 700, y: CENTER_Y }, { x: 700, y: CENTER_Y - dy }, { durationMs: 350 });
+				return true;
+			}
 			if (best.selectCenter) {
 				this.audPicked = key;
 				this.audPickTick = S.ticks;
 				blog('オーディション: 一覧から選択 (成功率' + best.successRate + '% / ' + GENRE_JA[config.mode] + 'pt ' + best.pts[specIdx] + ' / ファン +' + best.fans + ')');
 				await probe().tap(best.selectCenter);
-				return true;
-			}
-			// 対象行が表示範囲外ならスワイプで寄せる (上限を超えたら表示中の最良候補へ切替)
-			if (probe().swipe && this.audScrollCount < 8) {
-				if (S.ticks - this.audScrollTick < 3) return false;
-				this.audScrollTick = S.ticks;
-				this.audScrollCount++;
-				const y = best.selectImgCenter ? best.selectImgCenter.y : 320;
-				blog('オーディション: 対象行が表示範囲外 (y=' + Math.round(y) + ') → スワイプで寄せる (' + this.audScrollCount + ')');
-				await probe().swipe({ x: 700, y: 320 }, { x: 700, y: y > 320 ? 120 : 520 }, { durationMs: 350 });
 				return true;
 			}
 			const visible = cands.find((r) => r.selectCenter);
