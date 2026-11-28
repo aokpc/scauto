@@ -30,6 +30,13 @@ function makeWorld() {
         world.taps.push(typeof target === 'string' ? target : { x: target.x, y: target.y });
         return Promise.resolve({ changed: true });
       },
+      // シーケンサのモック: {tap: '名前'} ステップをタップとして記録する
+      run: (flow) => {
+        for (const step of [].concat(flow || [])) {
+          if (step && step.tap) world.taps.push(step.tap);
+        }
+        return Promise.resolve({});
+      },
     },
     document: {
       body: new El(),
@@ -135,7 +142,7 @@ test('A: fesTop → 難易度(hard) → Ready → 対戦 → fesTop で 1 周回
   await ticks(w, readySnap(), 8); // テンション決定 → ライブ開始 (cool 3 間隔で 2 回)
   await ticks(w, battleSnap(), 2); // 対戦中は何もしない
   await ticks(w, topSnap(14), 1); // 戻って周回カウント → 上限で停止
-  assert.deepEqual(w.taps, ['fesStartButton', 'fesMatchButton', { x: 816.5, y: 321.5 }, 'nextButton', 'nextButton']);
+  assert.deepEqual(w.taps, ['fesStartButton', 'fesMatchButton', 'consumeMultipleTicketsButton', { x: 816.5, y: 321.5 }, 'nextButton', 'nextButton']);
   assert.equal(w.fes.status().loops, 1, 'A: 1 周回');
   assert.equal(w.fes.status().running, false, 'A: maxLoops で停止');
   assert.ok(w.fes.status().stopReason.includes('周回数上限'), 'A: 停止理由');
