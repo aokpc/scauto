@@ -153,6 +153,7 @@
 				return;
 			}
 			if (st.screen === 'difficulty') {
+				await probe().run([{tap:"consumeMultipleTicketsButton"}]);
 				const d = DIFFICULTY[config.difficulty] || DIFFICULTY.hard;
 				const btn = (snap.buttons || []).find((b) => b && b.texture && b.texture.indexOf(d.file) >= 0 && b.center);
 				if (!btn) { blog('フェス: 難易度ボタンが見つからない'); return; }
