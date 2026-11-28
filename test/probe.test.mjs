@@ -212,7 +212,7 @@ assert.ok(sandbox.__scProbe, '__scProbe が公開される');
 const badgeEl = documentStub.body.children.find((c) => c.id === 'sc-probe-badge');
 assert.ok(badgeEl, 'バッジ: sc-probe-badge が body に付く');
 assert.ok(!documentStub.body.children.some((c) => c.id === 'sc-probe-panel'), 'バッジ: 旧パネルは付かない');
-assert.equal(sandbox.__scProbe.version, '0.15.1', 'version 0.15.1');
+assert.equal(sandbox.__scProbe.version, '0.16.0', 'version 0.16.0');
 
 // PIXI 本体が後から window に代入される (defineProperty トラップが発火する)
 sandbox.__mockPixi = mockPixi;
@@ -281,7 +281,7 @@ assert.deepEqual(gameCanvas.dispatched.map((e) => e.type), ['pointerdown', 'poin
   'tap(pointer): イベント列');
 assert.equal(gameCanvas.dispatched[0].clientX, 200, 'tap: 論理→CSS変換 X (400 * 375/750)');
 assert.equal(gameCanvas.dispatched[0].clientY, 462.5, 'tap: 論理→CSS変換 Y (925 * 667/1334)');
-assert.equal(repP.changed, false, 'tap: 反応なしの場合は changed=false');
+assert.equal(repP, undefined, 'tap: 戻り値なし');
 
 gameCanvas.dispatched.length = 0;
 await sandbox.__scProbe.tap('okButton', { seq: 'touch', wait: 10 });

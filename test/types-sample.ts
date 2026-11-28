@@ -78,8 +78,7 @@ async function main(): Promise<void> {
   const texts: string[] = __scProbe.textsUnder('(render-hook root)/0/0/12');
   const imgs = __scProbe.imagesUnderDetailed('(render-hook root)');
   console.log(texts.length, imgs[0]?.file, ctx, matched.length);
-  const rep = await __scProbe.tap('okButton', { seq: 'pointer', wait: 300 });
-  console.log(rep.changed, rep.client);
+  await __scProbe.tap('okButton', { seq: 'pointer', wait: 300 });
   const tree = await __scProbe.watchTree('(render-hook root)/0/0/12', 3);
   console.log(tree.moved[0]?.rangeX);
   __scProbe.flows.myFlow = flow;

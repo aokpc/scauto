@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ShinyColors Pixi Probe (Phase 0, read-only)
 // @namespace    https://shinycolors.enza.fun/probe
-// @version      0.15.1
+// @version      0.16.0
 // @description  シャニマス (enza-game.js / PixiJS) の描画構造を調査・操作するプローブ。Phase 4: rAF ゲートによるフリーズ/フレームステップ/スローモーション＋タイマーゲート。
 // @author       Muse (for Keisuke)
 // @match        https://shinycolors.enza.fun/*
@@ -53,7 +53,7 @@
 	if (typeof window === 'undefined') return;
 	if (window.__scProbe) return; // 二重インストール防止
 
-	const VERSION = '0.15.1';
+	const VERSION = '0.16.0';
 	const NATIVE_DATE = Date; // 包摂前のネイティブ Date (プローブ内部用)
 	const PREFIX = '[sc-probe]';
 
@@ -1257,28 +1257,6 @@
 		scrollBox.appendChild(els.status);
 		els.listBox = uiEl(doc, 'div', 'margin-top:4px');
 		scrollBox.appendChild(els.listBox);
-		// tap 実験
-		scrollBox.appendChild(uiEl(doc, 'div', 'margin-top:10px;color:#fc9', '■ tap 実験 (列は pointer 固定可)'));
-		const tapRow = uiEl(doc, 'div', '');
-		els.tapInput = uiEl(doc, 'input', 'width:180px');
-		els.tapInput.placeholder = 'ボタン名 (例: noticeButton)';
-		tapRow.appendChild(els.tapInput);
-		els.tapSel = doc.createElement('select');
-		['pointer', 'touch', 'mouse', 'full'].forEach(function (s) {
-			const o = doc.createElement('option');
-			o.value = s; o.textContent = s;
-			els.tapSel.appendChild(o);
-		});
-		tapRow.appendChild(els.tapSel);
-		tapRow.appendChild(uiBtn(doc, 'タップ実験', function () {
-			const name = els.tapInput.value;
-			if (!name) return;
-			tap(name, { seq: els.tapSel.value }).then(function (rep) {
-				els.status.textContent = 'tap 結果: ' + name + ' changed=' + rep.changed +
-					' href=' + rep.hrefAfter;
-			}, function (e) { els.status.textContent = 'tap 失敗: ' + e.message; });
-		}));
-		scrollBox.appendChild(tapRow);
 		// 部分木クエリ (条件分岐用)
 		scrollBox.appendChild(uiEl(doc, 'div', 'margin-top:10px;color:#fc9', '■ 部分木 (rootPath 以下のテキスト / 画像)'));
 		const subRow = uiEl(doc, 'div', '');
@@ -1559,10 +1537,10 @@
 		const cx = hit ? hit.center.x : lx;
 		const cy = hit ? hit.center.y : ly;
 		if (els.status) els.status.textContent = '記録: ' + JSON.stringify(step) + ' 実行中…';
-		return tap({ x: cx, y: cy }, { seq: 'pointer' }).then(function (rep) {
+		return tap({ x: cx, y: cy }, { seq: 'pointer' }).then(function () {
 			if (els.status) {
 				els.status.textContent = '記録: ' + JSON.stringify(step) +
-					' 実行完了 changed=' + rep.changed;
+					' 実行完了';
 			}
 			refreshUI();
 			return hit;
@@ -1694,24 +1672,11 @@
 		const rect = canvas.getBoundingClientRect();
 		const cx = (rect.left !== undefined ? rect.left : rect.x) + lx * (rect.width / canvas.width);
 		const cy = (rect.top !== undefined ? rect.top : rect.y) + ly * (rect.height / canvas.height);
-		const before = { href: location.href, sig: snapSig(snap) };
 		dispatchTapSeq(canvas, cx, cy, seq);
-		log('tap experiment:', label, 'seq=' + seq,
+		log('tap:', label, 'seq=' + seq,
 			'client=(' + cx.toFixed(1) + ',' + cy.toFixed(1) + ')');
 		return new Promise(function (resolve) {
-			setTimeout(function () {
-				let after = null;
-				try { after = snapshotNow(); } catch (e) { pushError('tap:after', e); }
-				const rep = {
-					target: label, seq: seq,
-					client: { x: Math.round(cx * 10) / 10, y: Math.round(cy * 10) / 10 },
-					hrefBefore: before.href, hrefAfter: location.href,
-					changed: after ? (before.href !== location.href || before.sig !== snapSig(after)) : null,
-					textsAfter: after ? after.texts.slice(0, 10).map(function (t) { return t.text; }) : [],
-				};
-				log('tap result:', JSON.stringify(rep));
-				resolve(rep);
-			}, opts.wait || 700);
+			setTimeout(resolve, opts.wait || 200);
 		});
 	}
 

@@ -174,27 +174,15 @@ interface ScSnapshot {
   };
 }
 
-// ------------------------------------------------------------- tap 実験
+// ------------------------------------------------------------- tap
 
 type ScTapSeq = 'pointer' | 'touch' | 'mouse' | 'full';
 
 interface ScTapOptions {
   /** イベント列 (シーケンサ内では 'pointer' 固定。既定 'pointer') */
   seq?: ScTapSeq;
-  /** タップ後の反応判定までの待ち ms (既定 700) */
+  /** イベント送信後の待ち ms (既定 200)。戻り値はなし */
   wait?: number;
-}
-
-interface ScTapReport {
-  target: string;
-  seq: ScTapSeq;
-  /** 実際に送ったクライアント座標 */
-  client: ScPoint;
-  hrefBefore: string;
-  hrefAfter: string;
-  /** 画面が変化したか (判定不能なら null) */
-  changed: boolean | null;
-  textsAfter: string[];
 }
 
 interface ScSwipeOptions {
@@ -463,9 +451,9 @@ interface ScProbe {
   snapshotWithTree(): ScSnapshotWithTree | null;
   downloadSnapshot(): ScSnapshot | null;
 
-  // tap 実験 (手動)。対象はボタン名 / id / "path:<パス>" /
-  // "名前 path:<パス>"、または論理座標 {x, y}
-  tap(target: string | ScPoint, opts?: ScTapOptions): Promise<ScTapReport>;
+  // tap (手動)。対象はボタン名 / id / "path:<パス>" /
+  // "名前 path:<パス>"、または論理座標 {x, y}。イベント送信のみで戻り値なし
+  tap(target: string | ScPoint, opts?: ScTapOptions): Promise<void>;
 
   // スワイプ (手動)。論理座標 from → to をドラッグ移動する
   // (横スクロールのリスト等、ドラッグでスクロールする UI 用)
