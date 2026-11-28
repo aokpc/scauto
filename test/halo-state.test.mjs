@@ -70,6 +70,12 @@ test('halo-16: S2 成長画面 (STEP と同型に読める)', () => {
 	assert.deepEqual(JSON.parse(JSON.stringify(st.growth.pts)), [30, 78, 10, 0, 9]);
 	assert.equal(st.growth.stats.dance, 120);
 	assert.equal(st.growth.caps.dance, 500);
+	// 最下段のメンタル行: コスト帯がステータスバーの現在値行と重なっても
+	// ステータス値 (120/115) を拾わず、本来のコスト (集中力 10) だけを読む
+	const me = st.growth.rows.find((r) => r.label === 'メンタル＋10');
+	assert.deepEqual(JSON.parse(JSON.stringify(me.costs)), [null, null, null, 10, null]);
+	const meCap = st.growth.rows.find((r) => r.label === 'メンタル上限＋10');
+	assert.deepEqual(JSON.parse(JSON.stringify(meCap.costs)), [null, null, null, 10, null]);
 	assert.equal(st.sp, 0);
 });
 
