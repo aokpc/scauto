@@ -46,3 +46,38 @@ interface ScClaimAllArgs {
   /** プレゼントを受け取る (規定値 true) */
   present?: boolean;
 }
+
+/** beginnerMission で進めきれなかったミッション 1 件 */
+interface ScBeginnerMissionStop {
+  /** ミッション番号 (1-25) */
+  mission: number;
+  /** 止まった画面の scene.path */
+  scene: string;
+  /**
+   * 理由: 'locked' (ロック中) / 'no-button' (詳細にボタンなし) /
+   * 'guidance-ended' (ガイダンス終了) / 'no-guidance' (バナーのみで
+   * ガイダンスなし) / 'no-banner' / 'stall' (停滞) / 'error' /
+   * 'unconfirmed' (達成ポップアップは出たがボード未反映)
+   */
+  reason: string;
+}
+
+/** beginnerMission の結果 */
+interface ScBeginnerMissionResult {
+  /** 受け取ったミッション番号 */
+  claimed: number[];
+  /** ガイダンス追従で達成したミッション番号 */
+  achieved: number[];
+  /** 進めきれなかったミッション */
+  stopped: ScBeginnerMissionStop[];
+  /** エラーで打ち切った場合の理由 ('error-dialog' / 'no-board') */
+  error?: string;
+}
+
+/** beginnerMission の引数 (beginnerMission.args の解決済みの形) */
+interface ScBeginnerMissionArgs {
+  /** 受取可能なミッションを受け取る (規定値 true) */
+  claim?: boolean;
+  /** ロックされていない未達成ミッションをガイダンス追従で進める (規定値 true) */
+  progress?: boolean;
+}
