@@ -4,7 +4,10 @@
 // evolutionButton → 確認 (evolution_start_button) で特訓し、一覧に戻る。
 // 特訓したアイドルは一覧から消える (素材を使い切るか最大まで特訓) ので、
 // 一覧が空になるまで繰り返す。終わったらサポートアイドル一覧も同様に行う。
-// 素材不足などで選択数が 0 のアイドルはスキップして結果に記録する。
+// 素材は同カード行のみ使う。はづき行 (アイテム) は使わない:
+// はづき行の maxButton は押さず、確認ダイアログの「特訓を有効にする」
+// チェックも入れない。同カードが 0 枚で選択数が 0 のアイドルは
+// スキップして結果に記録する。
 async function autoEvolution(ctx) {
 	const args = (ctx && ctx.args) || {};
 	const log = (ctx && ctx.log) || function (m) { console.log('[sc-tools] ' + m); };
@@ -92,23 +95,21 @@ async function autoEvolution(ctx) {
 		return false;
 	}
 
-	// 実行画面で選択中の素材数の合計。素材行は複数あることがある
-	// (同カード行 + はづき行など、行ごとに数値テキスト @ (859, 161/274))
-	function selectedTotal(s) {
-		let total = 0;
-		let found = false;
-		(s.texts || []).forEach(function (x) {
-			if (x.center && /^\d+$/.test((x.text || '').trim()) &&
-				x.center.x >= 790 && x.center.x <= 930 && x.center.y >= 130 && x.center.y <= 330) {
-				total += parseInt(x.text, 10);
-				found = true;
-			}
-		});
-		return found ? total : null;
+	// 実行画面で選択中の同カード行の素材数。素材行は複数あることがある
+	// (同カード行 + はづき行など、行ごとに数値テキスト @ (859, 161/274))。
+	// 同カード行は最上段なので、最も上の数値テキストを読む
+	function selectedCount(s) {
+		const rows = (s.texts || []).filter(function (x) {
+			return x.center && /^\d+$/.test((x.text || '').trim()) &&
+				x.center.x >= 790 && x.center.x <= 930 && x.center.y >= 130 && x.center.y <= 330;
+		}).sort(function (a, b) { return a.center.y - b.center.y; });
+		return rows.length ? parseInt(rows[0].text, 10) : null;
 	}
-	// 素材行ごとの maxButton (同名ボタンが複数ある)
-	function maxButtons(s) {
-		return (s.buttons || []).filter(function (b) { return b.name === 'maxButton' && b.center; });
+	// 同カード行 (最上段) の maxButton。はづき行の maxButton は押さない
+	function dupeMaxButton(s) {
+		const rows = (s.buttons || []).filter(function (b) { return b.name === 'maxButton' && b.center; })
+			.sort(function (a, b) { return a.center.y - b.center.y; });
+		return rows.length ? rows[0] : null;
 	}
 
 	// 結果オーバーレイ (特訓結果) の close を全ページ分閉じる
@@ -137,15 +138,14 @@ async function autoEvolution(ctx) {
 		let s = await waitFor(function (x) { return isExec(x); }, 14);
 		if (!s) { if (!isList(snap())) await backToList(); return 'skip'; }
 		if (errorDialog(s)) return 'error';
-		// 全ての素材行の maxButton を押す (無効な行は無反応)。
-		// 反映が遅れることがあるので、合計が増えるまで少し待って読み直す
-		const maxes = maxButtons(s);
-		for (const mb of maxes) { await tapBtn(mb); await sleepMs(300); }
+		// 同カード行の maxButton だけを押す (はづき行は使わない)。
+		// 反映が遅れることがあるので、選択数が増えるまで少し待って読み直す
+		await tapBtn(dupeMaxButton(s));
 		let n = null;
 		for (let i = 0; i < 6; i++) {
 			await sleepMs(500);
 			s = snap();
-			n = s ? selectedTotal(s) : null;
+			n = s ? selectedCount(s) : null;
 			if (n) break;
 		}
 		if (!n) {
@@ -156,14 +156,8 @@ async function autoEvolution(ctx) {
 		await tapBtn(btn(s, 'evolutionButton'));
 		s = await waitFor(function (x) { return !!texBtn(x, 'evolution_start_button.png'); }, 12);
 		if (!s) { await backToList(); return 'skip'; }
-		// はづきを含む場合、確認ダイアログの「特訓を有効にする」チェックを
-		// 入れないと特訓開始ボタンが有効にならない
-		const chk = btn(s, 'check');
-		if (chk) {
-			await tapBtn(chk);
-			await sleepMs(700);
-			s = snap();
-		}
+		// はづきは使わないので「特訓を有効にする」チェックは入れない
+		// (同カードのみの特訓ではこのダイアログ自体が出ない)
 		await tapBtn(texBtn(s, 'evolution_start_button.png'));
 		s = await waitFor(function (x) { return hasText(x, '特訓結果') || !!texBtn(x, 'close_button.png'); }, 24);
 		if (!s) return 'error';

@@ -43,6 +43,8 @@ let selectedRows = [];
 let checked = false; // 確認ダイアログの「特訓を有効にする」チェック
 const tapCalls = [];
 const evoTaps = []; // evolutionButton を押したカード
+const maxTaps = []; // maxButton を押した行 (y)
+const checkTaps = []; // 「特訓を有効にする」チェックを押した回数
 
 function iconId(kind, id) {
   return 'tex:images/content/' + (kind === 'support' ? 'support_idols' : 'idols') + '/icon/abcd_' + id + '.png';
@@ -102,6 +104,7 @@ function handleTap(pt) {
   }
   const rowIdx = [159, 273].indexOf(pt.y);
   if (pt.x === 1038 && rowIdx >= 0 && current.rows[rowIdx] !== undefined) {
+    maxTaps.push(pt.y);
     selectedRows[rowIdx] = current.rows[rowIdx]; // maxButton (行ごと)
     return;
   }
@@ -110,7 +113,7 @@ function handleTap(pt) {
     if (selectedRows.reduce((a, b) => a + b, 0) > 0) screen = 'confirm';
     return;
   } // evolutionButton
-  if (at(563, 420) && screen === 'confirm' && current.needsCheck) { checked = true; return; }
+  if (at(563, 420) && screen === 'confirm' && current.needsCheck) { checkTaps.push(1); checked = true; return; }
   if (at(657, 452) && screen === 'confirm') {
     if (current.needsCheck && !checked) return; // チェックなしでは開始できない
     tabs[tab] = tabs[tab].filter((c) => c !== current);
@@ -158,10 +161,14 @@ assert.equal(sandbox.__scProbe.tools.autoEvolution.args.support, 'bool[true]', '
 const result = await sandbox.__scProbe.tools.autoEvolution({ args: {}, log: () => {} });
 
 assert.deepEqual(result.produce, ['1020010010'], 'プロデュースのカード A を特訓: ' + JSON.stringify(result));
-assert.deepEqual(result.support, ['2020010010', '2020020010', '2020030010'], 'サポートのカード C・D・E を特訓: ' + JSON.stringify(result));
-assert.deepEqual(result.skipped, ['1020020010'], '選択数 0 のカード B はスキップ: ' + JSON.stringify(result));
+assert.deepEqual(result.support, ['2020010010'], 'サポートのカード C のみ特訓: ' + JSON.stringify(result));
+// はづき行しかない (同カード 0 枚) D・E はアイテムを使わずスキップ
+assert.deepEqual(result.skipped, ['1020020010', '2020020010', '2020030010'], 'B・D・E はスキップ: ' + JSON.stringify(result));
 assert.equal(result.error, undefined, 'エラーなし');
-// evolutionButton を押したのは特訓できたカードだけ (B は押していない)
-assert.deepEqual(evoTaps, ['1020010010', '2020010010', '2020020010', '2020030010'], 'evolutionButton は A・C・D・E のみ: ' + JSON.stringify(evoTaps));
+// evolutionButton を押したのは特訓できたカードだけ
+assert.deepEqual(evoTaps, ['1020010010', '2020010010'], 'evolutionButton は A・C のみ: ' + JSON.stringify(evoTaps));
+// はづき行 (2 行目, y=273) の maxButton は押していない / チェックも入れていない
+assert.ok(maxTaps.every((y) => y === 159), 'maxButton は同カード行 (y=159) のみ: ' + JSON.stringify(maxTaps));
+assert.deepEqual(checkTaps, [], '「特訓を有効にする」チェックは入れていない');
 
 console.log('auto-evolution.test.mjs: ok');
