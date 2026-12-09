@@ -81,3 +81,23 @@ interface ScBeginnerMissionArgs {
   /** ロックされていない未達成ミッションをガイダンス追従で進める (規定値 true) */
   progress?: boolean;
 }
+
+/** autoEvolution の結果 */
+interface ScAutoEvolutionResult {
+  /** 特訓したプロデュースアイドルのカード ID (10 桁) */
+  produce: string[];
+  /** 特訓したサポートアイドルのカード ID (10 桁) */
+  support: string[];
+  /** 選択数 0 などで特訓できなかったカード ID */
+  skipped: string[];
+  /** エラーで打ち切った場合の理由 ('no-route' / 'tab-switch' / 'error-dialog' / 'no-list' / 'evolution-failed') */
+  error?: string;
+}
+
+/** autoEvolution の引数 (autoEvolution.args の解決済みの形) */
+interface ScAutoEvolutionArgs {
+  /** プロデュースアイドルを特訓する (規定値 true) */
+  produce?: boolean;
+  /** サポートアイドルを特訓する (規定値 true) */
+  support?: boolean;
+}
