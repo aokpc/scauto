@@ -101,3 +101,19 @@ interface ScAutoEvolutionArgs {
   /** サポートアイドルを特訓する (規定値 true) */
   support?: boolean;
 }
+
+/** idolRoad の結果 */
+interface ScIdolRoadResult {
+  /** アイドル (カード ID) ごとの進行段数 */
+  advanced: Record<string, number>;
+  /** 進行段数の合計 */
+  total: number;
+  /** エラーで打ち切った場合の理由 ('no-route' / 'error-dialog') */
+  error?: string;
+}
+
+/** idolRoad の引数 (idolRoad.args の解決済みの形) */
+interface ScIdolRoadArgs {
+  /** 進行段数の上限 (暴走防止。規定値 400) */
+  maxSteps?: number;
+}
