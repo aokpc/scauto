@@ -233,7 +233,7 @@ async function pokerProduce(ctx) {
 		}
 		// 目標ペース: 累計と目標が読めれば使う。読めなければ固定閾値
 		const goal = numText(s, 1079, 200, 60);
-		const pace = 800;
+		const pace = 400;
 		const wantChange = changesLeft > 0 && best.ev.score < pace &&
 			(best.ev.hand === 'high' || best.ev.hand === 'pair' || best.ev.hand === 'twoPair');
 		log('pokerProduce: 手札' + hand.map(function (c) { return c.rank; }).join(',') +
@@ -317,7 +317,7 @@ async function pokerProduce(ctx) {
 				return i.cost != null && i.cost <= exp && i.score > 0 && result.bought.indexOf(i.name) < 0;
 			})
 				.sort(function (a, b) { return b.score / b.cost - a.score / a.cost; });
-			if (ownedN < 5 && buyable.length && buyable[0].score / buyable[0].cost > 1.2) {
+			if (ownedN < 5 && buyable.length && buyable[0].score / buyable[0].cost > 0.8) {
 				const target = buyable[0];
 				await tapPt(target.center);
 				await sleepMs(900);
@@ -438,6 +438,12 @@ async function pokerProduce(ctx) {
 			await sleepMs(2000);
 			continue;
 		}
+		// コミュシーン
+		if (btn(s, 'skipButton')) {
+			await tapBtn(btn(s, 'skipButton'));
+			await sleepMs(3000);
+			continue;
+		}
 		// チュートリアル
 		const tut = (s.images || []).some(function (i) { return /tutorial\//.test(i.file || ''); });
 		if (tut) {
@@ -486,7 +492,7 @@ async function pokerProduce(ctx) {
 		// レッスン入口
 		if (btn(s, 'pokerLessonStartButton') && btn(s, 'vocalButton')) {
 			result.lessons++;
-			const genre = ['vocalButton', 'danceButton', 'visualButton'][(mode - 1 + result.lessons - 1) % 3];
+			const genre = ['vocalButton', 'danceButton', 'visualButton'][mode - 1];
 			if (btn(s, genre)) { await tapBtn(btn(s, genre)); await sleepMs(800); }
 			const s2 = snap();
 			const ok = await tapUntil(btn(s2, 'pokerLessonStartButton'), function (x) { return !!btn(x, 'openButton'); });
