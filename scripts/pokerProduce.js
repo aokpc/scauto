@@ -486,7 +486,7 @@ async function pokerProduce(ctx) {
 		// レッスン入口
 		if (btn(s, 'pokerLessonStartButton') && btn(s, 'vocalButton')) {
 			result.lessons++;
-			const genre = ['vocalButton', 'danceButton', 'visualButton'][mode - 1];
+			const genre = ['vocalButton', 'danceButton', 'visualButton'][(mode - 1 + result.lessons - 1) % 3];
 			if (btn(s, genre)) { await tapBtn(btn(s, genre)); await sleepMs(800); }
 			const s2 = snap();
 			const ok = await tapUntil(btn(s2, 'pokerLessonStartButton'), function (x) { return !!btn(x, 'openButton'); });
