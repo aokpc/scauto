@@ -226,12 +226,27 @@ async function pokerProduce(ctx) {
 		const confirmsLeft = counterNear(s, openB);
 		const changesLeft = counterNear(s, changeB);
 		// 全部分集合で最良の確定組み合わせを探す
+		// 「[ツーペア]しか得点されません」等の役限定ステージ対応
+		const handOnly = (function () {
+			const map = { 'ハイカード': 'high', 'ワンペア': 'pair', 'ツーペア': 'twoPair', 'スリーカード': 'three', 'ストレート': 'straight', 'フラッシュ': 'flush', 'フルハウス': 'fullHouse', 'フォーカード': 'four' };
+			for (const t of s.texts) {
+				const m = t.text.match(/\[(.+?)\]しか得点/);
+				if (m && map[m[1]]) return map[m[1]];
+			}
+			return null;
+		})();
 		let best = null;
 		const n = hand.length;
 		for (let mask = 1; mask < (1 << n); mask++) {
 			const sub = hand.filter(function (_, i) { return mask & (1 << i); });
 			const ev = evaluate(sub, kokoroe, { changesLeft: changesLeft, confirmsLeft: confirmsLeft });
-			if (ev && (!best || ev.score > best.ev.score)) best = { sub: sub, ev: ev };
+			if (!ev) continue;
+			if (handOnly && ev.hand !== handOnly) continue;
+			if (!best || ev.score > best.ev.score) best = { sub: sub, ev: ev };
+		}
+		if (!best) {
+			// 限定役が作れない: 変更で引き直すため最弱を仮置き
+			best = { sub: hand.slice(0, 1), ev: { hand: 'high', score: 0 } };
 		}
 		// 目標ペース: 累計と目標が読めれば使う。読めなければ固定閾値
 		const goal = numText(s, 1079, 200, 60);
