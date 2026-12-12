@@ -117,3 +117,31 @@ interface ScIdolRoadArgs {
   /** 進行段数の上限 (暴走防止。規定値 400) */
   maxSteps?: number;
 }
+
+/** pokerProduce の結果 */
+interface ScPokerProduceResult {
+  /** 結果画面を通過した回数 */
+  weeks: number;
+  /** レッスン開始回数 */
+  lessons: number;
+  /** ステージ開始回数 */
+  stages: number;
+  /** 自主練ショップ入店回数 */
+  shops: number;
+  /** 自由行動回数 */
+  freeActions: number;
+  /** 購入した心得名 */
+  bought: string[];
+  /** 正常停止の理由 ('produce-end:<path>' / 'maxMinutes') */
+  stopped?: string;
+  /** エラーで打ち切った場合の理由 */
+  error?: string;
+}
+
+/** pokerProduce の引数 (pokerProduce.args の解決済みの形) */
+interface ScPokerProduceArgs {
+  /** 特化ジャンル 1 vocal / 2 dance / 3 visual (規定値 1) */
+  mode?: number;
+  /** 実行時間の上限・分 (暴走防止。規定値 180) */
+  maxMinutes?: number;
+}
