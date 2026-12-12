@@ -72,7 +72,7 @@ function snapshot() {
 		B('openButton', 498, 585);
 		B('changeButton', 716, 585);
 		T('5', 553, 587);
-		T('3', 771, 587);
+		T('0', 771, 587);
 		handRanks.forEach((r, i) => {
 			candidates.push({
 				id: 'tex:100010' + handSuits[i] + '_' + String(r).padStart(2, '0') + '.png',

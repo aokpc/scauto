@@ -233,9 +233,9 @@ async function pokerProduce(ctx) {
 		}
 		// 目標ペース: 累計と目標が読めれば使う。読めなければ固定閾値
 		const goal = numText(s, 1079, 200, 60);
-		const pace = 1600;
+		const pace = 800;
 		const wantChange = changesLeft > 0 && best.ev.score < pace &&
-			(best.ev.hand === 'high' || best.ev.hand === 'pair');
+			(best.ev.hand === 'high' || best.ev.hand === 'pair' || best.ev.hand === 'twoPair');
 		log('pokerProduce: 手札' + hand.map(function (c) { return c.rank; }).join(',') +
 			' 最良=' + best.ev.hand + ' 推定' + best.ev.score +
 			' 確定残' + confirmsLeft + ' 変更残' + changesLeft + (wantChange ? ' →変更' : ' →確定'));
