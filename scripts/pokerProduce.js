@@ -158,6 +158,7 @@ async function pokerProduce(ctx) {
 			else if (k === '二重のアンサンブル' && containsTwoPair) tech += 80;
 			else if (k === 'ブレないテクニック') tech += 60;
 			else if (k === '好奇心旺盛' && ctx2 && ctx2.changesLeft >= 1) sense += 10;
+			else if (k === 'ファーストテイク' && ctx2 && ctx2.changesLeft <= 0) sense += 10;
 			else if (k === '三重奏のシンクロ' && groups[0] >= 3) tech += 150;
 			else if (k === 'ミニマリスト' && ctx2 && ctx2.confirmsLeft <= 2) sense += 10;
 			else if (k === '輝きはシャイニー') {
