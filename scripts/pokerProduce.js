@@ -86,7 +86,7 @@ async function pokerProduce(ctx) {
 	function rankPoint(r) { return r === 1 ? 11 : Math.min(r, 10); }
 	// cards: [{rank, subRank, suit, almighty, multiplier, sensePlus, techPlus}]
 	// 戻り値 {hand, tech, sense, score} (心得・リーダー込み推定)
-	function evaluate(cards, kokoroe) {
+	function evaluate(cards, kokoroe, ctx2) {
 		if (!cards.length) return null;
 		// ダブルカードのランク選択肢を展開 (最大 2^枚数、実用上少数)
 		let variants = [[]];
@@ -98,12 +98,12 @@ async function pokerProduce(ctx) {
 		}
 		let best = null;
 		for (const cs of variants) {
-			const ev = evaluateFixed(cs, kokoroe);
+			const ev = evaluateFixed(cs, kokoroe, ctx2);
 			if (ev && (!best || HAND_ORDER.indexOf(ev.hand) < HAND_ORDER.indexOf(best.hand))) best = ev;
 		}
 		return best;
 	}
-	function evaluateFixed(cs, kokoroe) {
+	function evaluateFixed(cs, kokoroe, ctx2) {
 		const n = cs.length;
 		const counts = {};
 		for (const c of cs) counts[c.rank] = (counts[c.rank] || 0) + 1;
@@ -157,7 +157,12 @@ async function pokerProduce(ctx) {
 			if (k === '響き合う星々' && containsPair) sense += 6;
 			else if (k === '二重のアンサンブル' && containsTwoPair) tech += 80;
 			else if (k === 'ブレないテクニック') tech += 60;
-			else if (k === '好奇心旺盛') sense = Math.floor(sense * 1.05);
+			else if (k === '好奇心旺盛' && ctx2 && ctx2.changesLeft >= 1) sense += 10;
+			else if (k === '三重奏のシンクロ' && groups[0] >= 3) tech += 150;
+			else if (k === 'ミニマリスト' && ctx2 && ctx2.confirmsLeft <= 2) sense += 10;
+			else if (k === '輝きはシャイニー') {
+				for (const c of scoring) if (c.rank === 4 || c.rank === 1 || c.rank === 2) { sense += 4; tech += 12; }
+			}
 			else if (k === 'フィルムに焼き付く一瞬') { /* 全カード対象化は簡略化で無視 */ }
 		}
 		if (hand === 'twoPair') tech += 9; // リーダースキル前提
@@ -171,11 +176,14 @@ async function pokerProduce(ctx) {
 		for (const b of s.candidates || []) {
 			const m = /^tex:(\d+)_(\d\d)\.png$/.exec(b.id || '');
 			if (!m || !b.center || b.center.y < 380 || b.center.y > 560) continue;
-			const card = { btn: b, id: m[1], rank: parseInt(m[2], 10), suit: 0, selected: b.center.y < 440 };
+			// スートはカード ID 末尾で決まる (02→4, 03→1, 04→2, 05→3。実機確認)
+			const suitById = { '02': 4, '03': 1, '04': 2, '05': 3 };
+			const card = {
+				btn: b, id: m[1], rank: parseInt(m[2], 10),
+				suit: suitById[m[1].slice(-2)] || 0, selected: b.center.y < 440,
+			};
 			for (const img of s.images || []) {
 				if (!img.center || Math.abs(img.center.x - b.center.x) > 45) continue;
-				const sm = /rank_suit(\d)_/.exec(img.file || '');
-				if (sm && Math.abs(img.center.y - (b.center.y - 62)) < 40) card.suit = parseInt(sm[1], 10);
 				const sub = /sub_rank_suit\d_(\d\d)/.exec(img.file || '');
 				if (sub) card.subRank = parseInt(sub[1], 10);
 				if ((img.file || '').indexOf('card_effect_label_almighty') >= 0) card.almighty = true;
@@ -213,7 +221,7 @@ async function pokerProduce(ctx) {
 		const n = hand.length;
 		for (let mask = 1; mask < (1 << n); mask++) {
 			const sub = hand.filter(function (_, i) { return mask & (1 << i); });
-			const ev = evaluate(sub, kokoroe);
+			const ev = evaluate(sub, kokoroe, { changesLeft: changesLeft, confirmsLeft: confirmsLeft });
 			if (ev && (!best || ev.score > best.ev.score)) best = { sub: sub, ev: ev };
 		}
 		// 目標ペース: 累計と目標が読めれば使う。読めなければ固定閾値
@@ -228,9 +236,16 @@ async function pokerProduce(ctx) {
 		const target = wantChange
 			? hand.filter(function (c) { return best.sub.indexOf(c) < 0; })
 			: best.sub;
-		for (const c of hand) {
-			const should = target.indexOf(c) >= 0;
-			if (should !== c.selected) { await tapBtn(c.btn); await sleepMs(450); }
+		const targetX = target.map(function (c) { return Math.round(c.btn.center.x); });
+		for (let round = 0; round < 3; round++) {
+			const cur = round === 0 ? hand : readHand(snap());
+			let mismatch = 0;
+			for (const c of cur) {
+				const should = targetX.indexOf(Math.round(c.btn.center.x)) >= 0;
+				if (should !== c.selected) { mismatch++; await tapBtn(c.btn); await sleepMs(500); }
+			}
+			if (!mismatch) break;
+			await sleepMs(600);
 		}
 		await sleepMs(400);
 		const s2 = snap();
@@ -339,8 +354,11 @@ async function pokerProduce(ctx) {
 		if (mental != null && mental < 380) choice = 'restButton';
 		else if (exp >= 700) choice = 'addCardButton';
 		log('pokerProduce: 自由行動 メンタル' + mental + ' 経験' + exp + ' → ' + choice);
-		await tapBtn(btn(s, choice));
-		await sleepMs(1200);
+		for (const seq of [undefined, 'touch', 'mouse']) {
+			const cur = snap();
+			await tapBtn(btn(cur, choice), seq);
+			await sleepMs(900);
+		}
 		s = snap();
 		const ok = await tapUntil(btn(s, 'freeTimeActButton'), function (x) {
 			return hasText(x, '確認') || !!btn(x, 'goToBusinessButton') || !!btn(x, 'decisionButton') ||
@@ -453,13 +471,13 @@ async function pokerProduce(ctx) {
 		// ショップ内
 		if (btn(s, 'leaveShopButton')) { await doShop(); continue; }
 		// ショップ入口 (レッスン/ステージ入口と同時に出ることがあるので後回し)
-		if (btn(s, 'goToShopButton') && !btn(s, 'pokerLessonStartButton') && !btn(s, 'pokerLiveStartButton')) {
+		if (btn(s, 'goToShopButton') && btn(s, 'shopSkipButton')) {
 			const ok = await tapUntil(btn(s, 'goToShopButton'), function (x) { return !!btn(x, 'leaveShopButton'); });
 			if (!ok) { log('pokerProduce: ショップ入口で停滞、再判定'); await sleepMs(3000); }
 			continue;
 		}
 		// レッスン入口
-		if (btn(s, 'pokerLessonStartButton')) {
+		if (btn(s, 'pokerLessonStartButton') && btn(s, 'vocalButton')) {
 			result.lessons++;
 			const genre = ['vocalButton', 'danceButton', 'visualButton'][mode - 1];
 			if (btn(s, genre)) { await tapBtn(btn(s, genre)); await sleepMs(800); }
@@ -469,7 +487,7 @@ async function pokerProduce(ctx) {
 			continue;
 		}
 		// ステージ入口
-		if (btn(s, 'pokerLiveStartButton')) {
+		if (btn(s, 'pokerLiveStartButton') && btn(s, 'pokerChangeStageEffectButton')) {
 			result.stages++;
 			const eff = (s.texts || []).map(function (t) { return t.text; }).join(' ');
 			log('pokerProduce: ステージ開始 ' + eff.slice(0, 120));

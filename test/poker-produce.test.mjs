@@ -17,8 +17,9 @@ const items = [
 	{ x: 893, cost: 300, name: '二重のアンサンブル', effect: '確定した役にツーペアを含む場合、テクニック＋80' },
 	{ x: 1003, cost: 200, name: 'ブレないテクニック', effect: 'テクニック＋60' },
 ];
-// 手札: K K Q Q 8 7 6 5 (ツーペアが最良)
+// 手札: K K Q Q 8 7 6 5 (ツーペアが最良、スートは ID 末尾で決まる)
 const handRanks = [13, 13, 12, 12, 8, 7, 6, 5];
+const handSuits = ['03', '04', '03', '04', '05', '02', '05', '02'];
 const handX = [229, 305, 381, 457, 533, 609, 685, 761];
 const selectedCards = new Set();
 const taps = [];
@@ -74,7 +75,7 @@ function snapshot() {
 		T('3', 771, 587);
 		handRanks.forEach((r, i) => {
 			candidates.push({
-				id: 'tex:10001003_' + String(r).padStart(2, '0') + '.png',
+				id: 'tex:100010' + handSuits[i] + '_' + String(r).padStart(2, '0') + '.png',
 				center: { x: handX[i], y: selectedCards.has(i) ? 423 : 452 },
 				via: ['tap', 'interactive'],
 			});
