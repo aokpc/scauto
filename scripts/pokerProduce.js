@@ -25,6 +25,7 @@
 async function pokerProduce(ctx) {
 	const args = (ctx && ctx.args) || {};
 	const log = (ctx && ctx.log) || function (m) { console.log('[sc-tools] ' + m); };
+	const state = {};
 	const result = { weeks: 0, lessons: 0, stages: 0, shops: 0, freeActions: 0, bought: [], stopped: undefined, error: undefined };
 	const mode = args.mode || 1; // 1 vocal / 2 dance / 3 visual
 	const maxMinutes = args.maxMinutes || 180;
@@ -521,6 +522,14 @@ async function pokerProduce(ctx) {
 			result.stages++;
 			const eff = (s.texts || []).map(function (t) { return t.text; }).join(' ');
 			log('pokerProduce: ステージ開始 ' + eff.slice(0, 120));
+			// 役限定・変更0等の不利効果は経験値で変更を試みる (1入口1回)
+			if (/1種類の役しか|変更回数が0/.test(eff) && state.effectChangeTried !== eff) {
+				state.effectChangeTried = eff;
+				log('pokerProduce: 不利効果のため効果変更を試行');
+				await tapBtn(btn(s, 'pokerChangeStageEffectButton'));
+				await sleepMs(2500);
+				continue;
+			}
 			const ok = await tapUntil(btn(s, 'pokerLiveStartButton'), function (x) { return !!btn(x, 'openButton'); });
 			if (!ok) { log('pokerProduce: ステージ入口で停滞、再判定'); await sleepMs(3000); }
 			continue;
