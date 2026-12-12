@@ -160,6 +160,7 @@ async function pokerProduce(ctx) {
 			else if (k === '好奇心旺盛' && ctx2 && ctx2.changesLeft >= 1) sense += 10;
 			else if (k === 'ファーストテイク' && ctx2 && ctx2.changesLeft <= 0) sense += 10;
 			else if (k === '三重奏のシンクロ' && groups[0] >= 3) tech += 150;
+			else if (k === '交錯するファンサービス' && groups[0] === 2 && groups[1] === 2) sense += 8;
 			else if (k === 'ミニマリスト' && ctx2 && ctx2.confirmsLeft <= 2) sense += 10;
 			else if (k === '輝きはシャイニー') {
 				for (const c of scoring) if (c.rank === 4 || c.rank === 1 || c.rank === 2) { sense += 4; tech += 12; }
