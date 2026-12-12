@@ -210,8 +210,15 @@ async function pokerProduce(ctx) {
 	// ---- ポーカー 1 ターン ----
 	async function playTurn(s) {
 		const kokoroe = readKokoroe(s);
-		const hand = readHand(s);
+		let hand = readHand(s);
 		if (!hand.length) return false;
+		// ドローアニメーション中は手札が欠ける。安定するまで待つ
+		if (hand.length < 8) {
+			await sleepMs(2500);
+			const s2 = snap();
+			const hand2 = s2 ? readHand(s2) : [];
+			if (hand2.length > hand.length) { s = s2; hand = hand2; }
+		}
 		const openB = btn(s, 'openButton');
 		const changeB = btn(s, 'changeButton');
 		const confirmsLeft = counterNear(s, openB);
