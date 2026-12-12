@@ -274,6 +274,17 @@ async function pokerProduce(ctx) {
 		}
 		await sleepMs(400);
 		const s2 = snap();
+		// ステージ終盤はゾーン (メンタル200) を使う
+		if (!wantChange && confirmsLeft <= 2 &&
+			s.texts.some(function (t) { return t.text === 'ステージ'; })) {
+			const mental = numText(s2, 1048, 38, 60);
+			const strongB = btn(s2, 'strongPlayOpenButton');
+			if (strongB && mental != null && mental >= 400) {
+				log('pokerProduce: ゾーン使用 メンタル' + mental);
+				await tapBtn(strongB);
+				await sleepMs(2500);
+			}
+		}
 		const actB = wantChange ? btn(s2, 'changeButton') : btn(s2, 'openButton');
 		await tapBtn(actB);
 		await sleepMs(wantChange ? 3500 : 9000);
