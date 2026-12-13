@@ -391,10 +391,13 @@ async function pokerProduce(ctx) {
 		if (mental != null && mental < 380) choice = 'restButton';
 		else if (exp >= 700) choice = 'addCardButton';
 		log('pokerProduce: 自由行動 メンタル' + mental + ' 経験' + exp + ' → ' + choice);
-		for (const seq of [undefined, 'touch', 'mouse']) {
+		const wantText = choice === 'restButton' ? 'メンタルを回復' :
+			choice === 'businessButton' ? 'メンタルを消費' : 'フォトライブラリーに新しい';
+		for (const seq of [undefined, 'touch', 'mouse', 'pointer']) {
 			const cur = snap();
+			if (hasText(cur, wantText)) break;
 			await tapBtn(btn(cur, choice), seq);
-			await sleepMs(900);
+			await sleepMs(1200);
 		}
 		s = snap();
 		const ok = await tapUntil(btn(s, 'freeTimeActButton'), function (x) {
