@@ -1,5 +1,8 @@
 # シャニマス Pixi プローブ (Phase 0 / 読み取り専用)
 
+> **本リポジトリは教育用リポジトリです。** PixiJS のシーングラフや
+> ユーザースクリプト等の技術を学習・検証する目的で公開しています。
+
 `shinycolors.enza.fun`（enza-game.js / PixiJS）の描画構造を調べるための
 Tampermonkey / Violentmonkey 用ユーザースクリプト。
 Phase 0 の目的は自動操作ではなく、検討メモの5つの分岐点に実機で答えること。
