@@ -236,6 +236,7 @@ async function pokerProduce(ctx) {
 			}
 			return null;
 		})();
+		const rankCap = s.texts.some(function (t) { return t.text.trim() === '/30'; }) ? 30 : null;
 		let best = null;
 		const n = hand.length;
 		for (let mask = 1; mask < (1 << n); mask++) {
@@ -243,6 +244,7 @@ async function pokerProduce(ctx) {
 			const ev = evaluate(sub, kokoroe, { changesLeft: changesLeft, confirmsLeft: confirmsLeft });
 			if (!ev) continue;
 			if (handOnly && ev.hand !== handOnly) continue;
+			if (rankCap != null && sub.reduce(function (a, c) { return a + c.rank; }, 0) > rankCap) continue;
 			if (!best || ev.score > best.ev.score) best = { sub: sub, ev: ev };
 		}
 		if (!best) {
@@ -538,7 +540,7 @@ async function pokerProduce(ctx) {
 			const eff = (s.texts || []).map(function (t) { return t.text; }).join(' ');
 			log('pokerProduce: ステージ開始 ' + eff.slice(0, 120));
 			// 役限定・変更0等の不利効果は経験値で変更を試みる (1入口1回)
-			if (/1種類の役しか|変更回数が0/.test(eff) && state.effectChangeTried !== eff) {
+			if (/1種類の役しか|変更回数が0|合計ランクが30以下/.test(eff) && state.effectChangeTried !== eff) {
 				state.effectChangeTried = eff;
 				log('pokerProduce: 不利効果のため効果変更を試行');
 				await tapBtn(btn(s, 'pokerChangeStageEffectButton'));
