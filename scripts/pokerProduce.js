@@ -540,7 +540,7 @@ async function pokerProduce(ctx) {
 			const eff = (s.texts || []).map(function (t) { return t.text; }).join(' ');
 			log('pokerProduce: ステージ開始 ' + eff.slice(0, 120));
 			// 役限定・変更0等の不利効果は経験値で変更を試みる (1入口1回)
-			if (/1種類の役しか|変更回数が0|合計ランクが30以下/.test(eff) && state.effectChangeTried !== eff) {
+			if (/1種類の役しか|変更回数が0|合計ランクが30以下|裏向きで配られる/.test(eff) && state.effectChangeTried !== eff) {
 				state.effectChangeTried = eff;
 				log('pokerProduce: 不利効果のため効果変更を試行');
 				await tapBtn(btn(s, 'pokerChangeStageEffectButton'));
