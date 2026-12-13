@@ -277,9 +277,10 @@ async function pokerProduce(ctx) {
 		// ステージ終盤はゾーン (メンタル200) を使う
 		if (!wantChange && confirmsLeft <= 2 &&
 			s.texts.some(function (t) { return t.text === 'ステージ'; })) {
-			const mental = numText(s2, 1048, 38, 60);
+			const mentalT = s2.texts.find(t => /^\d+\/\d+$/.test(t.text.trim()));
+			const mental = mentalT ? parseInt(mentalT.text) : null;
 			const strongB = btn(s2, 'strongPlayOpenButton');
-			if (strongB && mental != null && mental >= 400) {
+			if (strongB && mental != null && mental >= 450) {
 				log('pokerProduce: ゾーン使用 メンタル' + mental);
 				await tapBtn(strongB);
 				await sleepMs(2500);
