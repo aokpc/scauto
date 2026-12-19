@@ -3,7 +3,6 @@
 // @namespace    https://shinycolors.enza.fun/probe
 // @version      0.16.0
 // @description  シャニマス (enza-game.js / PixiJS) の描画構造を調査・操作するプローブ。Phase 4: rAF ゲートによるフリーズ/フレームステップ/スローモーション＋タイマーゲート。
-// @author       Muse (for Keisuke)
 // @match        https://shinycolors.enza.fun/*
 // @match        https://enza.fun/*
 // @run-at       document-start
